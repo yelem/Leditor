@@ -7,7 +7,7 @@ Leditor keeps your whole book in one place: parts, chapters, notes and synopses.
 An AI assistant can discuss your story with you and proofread your prose. It works
 with any AI provider you choose, including fully local ones.
 
-![Leditor — main window](docs/screenshots/editor-light.png)
+![Leditor — main window](docs/screenshots/main-window.png)
 
 ## Features
 
@@ -67,7 +67,7 @@ with any AI provider you choose, including fully local ones.
   silently.
 - Streaming responses, cancellable requests, and generated chapter summaries.
 
-![AI assistant: tracked suggestions and chat](docs/screenshots/ai-suggestions.png)
+![AI assistant: tracked suggestions and chat](docs/screenshots/ai-assistant.png)
 
 ### Data safety
 - Projects are plain folders (`*.bookproj`) with JSON files inside. There is no
@@ -98,11 +98,11 @@ with any AI provider you choose, including fully local ones.
 
 | Dark theme, language and accent color | Export to docx / EPUB / FB2 |
 | --- | --- |
-| ![Dark theme and appearance settings](docs/screenshots/settings-dark.png) | ![Export dialog](docs/screenshots/export.png) |
+| ![Dark theme and appearance settings](docs/screenshots/appearance-dark.png) | ![Export dialog](docs/screenshots/export-dialog.png) |
 
 Autosave and automatic backups (on open/close, on an interval, and manually):
 
-![Backup settings](docs/screenshots/backups.png)
+![Backup settings](docs/screenshots/saving-backups.png)
 
 ## Installation
 
