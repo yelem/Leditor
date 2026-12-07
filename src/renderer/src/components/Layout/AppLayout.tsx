@@ -4,11 +4,15 @@ import { Toolbar } from '@renderer/components/Toolbar'
 import { FileTree } from '@renderer/components/FileTree'
 import { Editor } from '@renderer/components/Editor'
 import { CombinedView } from '@renderer/components/Combined/CombinedView'
+import { Board } from '@renderer/components/Board/Board'
+import { ProjectSearch } from '@renderer/components/Search/ProjectSearch'
+import { CommandHost } from '@renderer/components/Palette/CommandHost'
 import { RightPanel } from '@renderer/components/RightPanel'
 import { Resizer } from './Resizer'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
 import './layout.css'
+import { Icon } from '@renderer/components/common/Icon'
 
 /** Application shell: toolbar on top + three working panels. */
 export function AppLayout(): JSX.Element {
@@ -21,10 +25,18 @@ export function AppLayout(): JSX.Element {
     focusMode,
     resizeLeft,
     resizeRight,
-    setFocus
+    setFocus,
+    leftTab
   } = useUi()
-  const { error, clearError, reportBackupError, projectPath, combinedScope, openProjectByPath } =
-    useProject()
+  const {
+    error,
+    clearError,
+    reportBackupError,
+    projectPath,
+    combinedScope,
+    boardScope,
+    openProjectByPath
+  } = useProject()
   const { settings } = useSettings()
   const backupInterval = settings.backup.intervalMinutes
 
@@ -37,6 +49,28 @@ export function AppLayout(): JSX.Element {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [focusMode, setFocus])
+
+  // While a mouse button is held, the title bar is not a window-drag area
+  // (toolbar.css): otherwise a text selection dragged up over it stops, as the
+  // system takes the mouse there.
+  useEffect(() => {
+    const body = document.body
+    const down = (e: PointerEvent): void => {
+      if (e.button === 0) body.classList.add('is-pointer-down')
+    }
+    const up = (): void => body.classList.remove('is-pointer-down')
+    window.addEventListener('pointerdown', down, true)
+    window.addEventListener('pointerup', up, true)
+    window.addEventListener('pointercancel', up, true)
+    window.addEventListener('blur', up)
+    return () => {
+      window.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerup', up, true)
+      window.removeEventListener('pointercancel', up, true)
+      window.removeEventListener('blur', up)
+      up()
+    }
+  }, [])
 
   // Dragging a *.bookproj folder onto the window opens the project.
   useEffect(() => {
@@ -82,13 +116,16 @@ export function AppLayout(): JSX.Element {
 
   return (
     <div className={`app${focusMode ? ' app--focus' : ''}`}>
-      {!focusMode && <Toolbar />}
+      {/* In focus mode a bare strip stays: it drags the window and keeps the
+          system window buttons off the text. */}
+      {focusMode ? <div className="titlebar-strip" /> : <Toolbar />}
+      <CommandHost />
 
       {error && (
         <div className="app__error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={clearError} aria-label={t('common.close')}>
-            ✕
+            <Icon name="x" />
           </button>
         </div>
       )}
@@ -97,14 +134,14 @@ export function AppLayout(): JSX.Element {
         {showLeft && (
           <>
             <aside className="panel panel--left" style={{ width: leftWidth }}>
-              <FileTree />
+              {leftTab === 'search' ? <ProjectSearch /> : <FileTree />}
             </aside>
             <Resizer onResize={resizeLeft} ariaLabel={t('app.resizeLeft')} />
           </>
         )}
 
         <main className="panel panel--center">
-          {combinedScope ? <CombinedView /> : <Editor />}
+          {boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
         </main>
 
         {showRight && (

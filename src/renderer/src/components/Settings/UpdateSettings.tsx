@@ -46,13 +46,15 @@ export function UpdateSettingsSection(): JSX.Element {
         <span>{version}</span>
       </div>
 
-      <label className="settings__field settings__field--checkbox">
+      <label className="settings__field settings__field--switch">
+        <span>{t('update.autoCheck')}</span>
         <input
           type="checkbox"
+          role="switch"
+          className="switch"
           checked={settings.autoUpdate.enabled}
           onChange={(e) => patch({ autoUpdate: { enabled: e.target.checked } })}
         />
-        <span>{t('update.autoCheck')}</span>
       </label>
 
       <div className="settings__path-actions">

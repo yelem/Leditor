@@ -1,0 +1,224 @@
+/* Command palette / chapter switcher — a floating box near the top, like Obsidian's. */
+.palette__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: calc(100vw - 40px);
+  max-height: 62vh;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.palette__input {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  outline: none;
+}
+
+.palette__input::placeholder {
+  color: var(--text-faint);
+}
+
+.palette__list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.palette__item.is-selected {
+  background: var(--bg-selected);
+}
+
+.palette__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.palette__title {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette__title.is-active {
+  color: var(--accent);
+}
+
+.palette__detail {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette__kbd,
+.shortcuts__kbd {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--btn-bg);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--btn-shadow);
+}
+
+.palette__empty {
+  padding: 14px 10px;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.palette__footer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 18px;
+  padding: 7px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+.palette__footer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A key in the footer hints, drawn as a key cap. */
+.palette__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.palette__key + .palette__key {
+  margin-left: -1px;
+}
+
+.palette__key + :not(.palette__key) {
+  margin-left: 2px;
+}
+
+/* Keyboard shortcuts dialog. */
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  width: 620px;
+  max-width: calc(100vw - 40px);
+  max-height: 80vh;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+}
+
+.shortcuts__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shortcuts__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.shortcuts__close {
+  width: 26px;
+  height: 26px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.shortcuts__close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.shortcuts__body {
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+  column-count: 2;
+  column-gap: 24px;
+}
+
+.shortcuts__body section {
+  break-inside: avoid;
+}
+
+.shortcuts__group {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.shortcuts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcuts__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--text);
+}

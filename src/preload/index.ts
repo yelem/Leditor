@@ -16,7 +16,10 @@ const api: AppApi = {
     openPath: (projectPath) => ipcRenderer.invoke(IpcChannels.projectOpenPath, projectPath),
     save: (projectPath, manifest) =>
       ipcRenderer.invoke(IpcChannels.projectSave, projectPath, manifest),
-    stats: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStats, projectPath)
+    stats: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStats, projectPath),
+    statsReport: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStatsReport, projectPath),
+    search: (projectPath, query, caseSensitive) =>
+      ipcRenderer.invoke(IpcChannels.projectSearch, projectPath, query, caseSensitive)
   },
   document: {
     load: (projectPath, nodeId) =>
@@ -34,7 +37,9 @@ const api: AppApi = {
     move: (projectPath, nodeId, newParentId, index) =>
       ipcRenderer.invoke(IpcChannels.treeMove, projectPath, nodeId, newParentId, index),
     duplicate: (projectPath, nodeId) =>
-      ipcRenderer.invoke(IpcChannels.treeDuplicate, projectPath, nodeId)
+      ipcRenderer.invoke(IpcChannels.treeDuplicate, projectPath, nodeId),
+    setSynopsis: (projectPath, nodeId, synopsis) =>
+      ipcRenderer.invoke(IpcChannels.treeSynopsis, projectPath, nodeId, synopsis)
   },
   trash: {
     move: (projectPath, nodeIds) => ipcRenderer.invoke(IpcChannels.trashMove, projectPath, nodeIds),
@@ -67,7 +72,8 @@ const api: AppApi = {
   },
   export: {
     run: (projectPath, options) => ipcRenderer.invoke(IpcChannels.exportRun, projectPath, options),
-    lastDir: (projectPath) => ipcRenderer.invoke(IpcChannels.exportLastDir, projectPath),
+    lastDir: (projectPath, workId) =>
+      ipcRenderer.invoke(IpcChannels.exportLastDir, projectPath, workId ?? null),
     onProgress: (callback) => {
       const listener = (_e: unknown, progress: ExportProgress): void => callback(progress)
       ipcRenderer.on(IpcChannels.exportProgress, listener)
@@ -86,6 +92,7 @@ const api: AppApi = {
       return () => ipcRenderer.removeListener(IpcChannels.appWillClose, listener)
     },
     closeReady: () => ipcRenderer.invoke(IpcChannels.appCloseReady),
+    setTheme: (theme, dim) => ipcRenderer.invoke(IpcChannels.appSetTheme, theme, dim),
     pathForFile: (file) => {
       try {
         return webUtils.getPathForFile(file)
@@ -125,7 +132,7 @@ const api: AppApi = {
   },
   editor: {
     onAiAction: (callback) => {
-      const listener = (_e: unknown, kind: 'rewrite' | 'grammar'): void => callback(kind)
+      const listener = (_e: unknown, kind: 'grammar'): void => callback(kind)
       ipcRenderer.on(IpcChannels.editorAiAction, listener)
       return () => ipcRenderer.removeListener(IpcChannels.editorAiAction, listener)
     },

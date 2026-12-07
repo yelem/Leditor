@@ -17,7 +17,7 @@
   max-height: calc(100vh - 60px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
   overflow: hidden;
 }
@@ -47,7 +47,7 @@
   color: var(--text-muted);
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 
 .settings__nav-item:hover {
@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -79,11 +79,11 @@
 .settings__close {
   width: 28px;
   height: 28px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .settings__close:hover {
@@ -99,7 +99,7 @@
 }
 
 .settings__section {
-  padding: 14px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -109,11 +109,9 @@
 
 .settings__heading {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .settings__note {
@@ -142,9 +140,10 @@
   gap: 6px;
 }
 
-.settings__field--checkbox {
-  justify-content: flex-start;
-  gap: 8px;
+/* On/off option: label on the left, switch on the right. */
+.settings__field--switch {
+  justify-content: space-between;
+  gap: 16px;
   cursor: pointer;
 }
 
@@ -166,7 +165,7 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .settings__path {
@@ -175,7 +174,7 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -192,18 +191,19 @@
 }
 
 .settings__minor-btn {
-  height: 30px;
+  height: var(--control-h);
   padding: 0 12px;
   font-size: 12px;
   color: var(--text);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  background: var(--btn-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
 }
 
 .settings__minor-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--btn-bg-hover);
 }
 
 .settings__minor-btn:disabled {
@@ -219,13 +219,13 @@
 
 .dict-input {
   flex: 1;
-  height: 30px;
+  height: var(--control-h);
   padding: 0 9px;
   font-size: 13px;
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   outline: none;
 }
 
@@ -244,7 +244,7 @@
   overflow-y: auto;
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .dict-list__item {
@@ -256,7 +256,7 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 13px;
+  border-radius: var(--radius);
 }
 
 .dict-list__remove {
@@ -266,7 +266,7 @@
   color: var(--text-muted);
   background: transparent;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
 }
 
 .dict-list__remove:hover {
@@ -291,7 +291,7 @@
   padding: 8px 10px;
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .ai-list__active {
@@ -345,7 +345,7 @@
   max-height: calc(100vh - 60px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
   overflow: hidden;
 }
@@ -354,7 +354,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -365,7 +365,7 @@
 }
 
 .ai-editor__body {
-  padding: 14px 18px;
+  padding: 10px 14px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -387,7 +387,7 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .ai-editor__field input:focus,
@@ -424,7 +424,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
 
@@ -432,7 +432,7 @@
   display: inline-flex;
   align-self: flex-start;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -460,7 +460,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
 
@@ -470,15 +470,35 @@
 }
 
 .settings__done {
-  height: 32px;
+  height: var(--control-h-lg);
   padding: 0 16px;
   font-size: 13px;
   color: var(--accent-contrast);
   background: var(--accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .settings__done:hover {
   background: var(--accent-hover);
+}
+
+/* Accent color picker. */
+.settings__swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.settings__swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.settings__swatch.is-active {
+  border-color: var(--bg-elevated);
+  box-shadow: 0 0 0 2px var(--text);
 }

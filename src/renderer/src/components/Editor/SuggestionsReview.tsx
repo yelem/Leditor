@@ -1,5 +1,6 @@
 import type { SuggestionItem } from './suggestions'
 import { useT } from '@renderer/lib/i18n'
+import { Icon } from '@renderer/components/common/Icon'
 
 interface SuggestionsReviewProps {
   items: SuggestionItem[]
@@ -43,7 +44,7 @@ export function SuggestionsReview({
               title={t('sg.goto')}
             >
               {it.original && <span className="sg-review__old">{it.original}</span>}
-              {it.original && it.suggestion && <span className="sg-review__arrow">→</span>}
+              {it.original && it.suggestion && <Icon name="arrowRight" size={12} className="sg-review__arrow" />}
               {it.suggestion && <span className="sg-review__new">{it.suggestion}</span>}
               {it.reason && <span className="sg-review__reason">{it.reason}</span>}
             </div>
@@ -54,7 +55,7 @@ export function SuggestionsReview({
                 title={t('sg.accept')}
                 onClick={() => onAccept(it.sid)}
               >
-                ✓
+                <Icon name="check" size={13} />
               </button>
               <button
                 type="button"
@@ -62,7 +63,7 @@ export function SuggestionsReview({
                 title={t('sg.reject')}
                 onClick={() => onReject(it.sid)}
               >
-                ✕
+                <Icon name="x" />
               </button>
             </div>
           </li>

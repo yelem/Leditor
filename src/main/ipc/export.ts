@@ -22,12 +22,21 @@ export function registerExportIpc(): void {
         event.sender.send(IpcChannels.exportProgress, { done, total })
       )
       // Failing to remember the folder must not turn a finished export into an error.
-      await rememberExportLocation(project, outputDir).catch(() => undefined)
+      await rememberExportLocation(project, outputDir, workKey(options.workId)).catch(
+        () => undefined
+      )
       return result
     }
   )
 
-  ipcMain.handle(IpcChannels.exportLastDir, (_event, projectPath: string): Promise<string | null> =>
-    recallExportLocation(assertProject(projectPath))
+  ipcMain.handle(
+    IpcChannels.exportLastDir,
+    (_event, projectPath: string, workId: unknown): Promise<string | null> =>
+      recallExportLocation(assertProject(projectPath), workKey(workId))
   )
+}
+
+/** A work id from the renderer, used only as a lookup key (tree ids are short). */
+function workKey(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 && value.length <= 200 ? value : null
 }

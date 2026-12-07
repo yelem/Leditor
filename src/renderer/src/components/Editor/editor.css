@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-faint);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 /* --- Formatting toolbar --- */
@@ -21,17 +21,43 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 42px;
+  height: var(--header-h);
   padding: 0 10px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
-.fmt::-webkit-scrollbar {
-  height: 6px;
+.fmt__group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Groups that did not fit on the toolbar. */
+.fmt__overflow {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.fmt__overflow-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.fmt__overflow-group + .fmt__overflow-group {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
 }
 
 .fmt__btn {
@@ -46,13 +72,18 @@
   color: var(--text);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .fmt__btn--wide {
+  gap: 4px;
   width: auto;
   padding: 0 9px;
   white-space: nowrap;
+}
+
+.fmt__caret {
+  opacity: 0.6;
 }
 
 .fmt__btn:hover:not(:disabled) {
@@ -89,7 +120,7 @@
   padding: 4px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
@@ -102,7 +133,7 @@
   color: var(--text);
   background: transparent;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius);
 }
 
 .fmt__menu-item:hover {
@@ -129,7 +160,7 @@
   padding: 6px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
@@ -141,7 +172,7 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   outline: none;
 }
 
@@ -154,7 +185,7 @@
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--bg-panel);
   color: var(--text);
@@ -175,16 +206,16 @@
 .appearance {
   position: absolute;
   right: 10px;
-  top: 44px;
+  top: 38px;
   z-index: 50;
-  width: 280px;
+  width: 316px;
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
@@ -210,12 +241,16 @@
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
-.appearance__row--checkbox {
-  justify-content: flex-start;
-  gap: 8px;
+.appearance__row > span {
+  white-space: nowrap;
+}
+
+.appearance__row--switch {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
   cursor: pointer;
 }
 
@@ -224,8 +259,8 @@
   flex: 1;
   overflow-y: auto;
   padding: 32px 24px 64px;
-  /* Background around the page — slightly deeper than the base. */
-  background: var(--editor-bg);
+  /* The desk around the page. */
+  background: var(--canvas-bg);
 }
 
 .editor__scroll.is-typewriter {
@@ -237,7 +272,7 @@
   max-width: 700px;
   margin: 40px auto;
   color: var(--text-faint);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 /* The paper sheet: text width = editorWidth (content-box), plus padding and shadow. */
@@ -246,14 +281,10 @@
   margin: 0 auto;
   padding: 56px 64px;
   color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  box-shadow: 0 3px 22px rgba(0, 0, 0, 0.12);
-}
-
-:root[data-theme='dark'] .editor__page {
-  box-shadow: 0 3px 22px rgba(0, 0, 0, 0.4);
+  background: var(--page-bg);
+  border: 1px solid var(--page-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--page-shadow);
 }
 
 .editor__doc-title {
@@ -324,7 +355,7 @@
 }
 
 .editor__prose mark {
-  background: rgba(217, 160, 102, 0.35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 2px;
   padding: 0 1px;
 }
@@ -334,7 +365,7 @@
   font-size: 0.9em;
   background: var(--bg-hover);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 0.05em 0.35em;
 }
 
@@ -343,7 +374,7 @@
   font-size: 0.9em;
   background: var(--bg-hover);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   padding: 0.8em 1em;
   overflow-x: auto;
   white-space: pre;
@@ -396,10 +427,12 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  height: 30px;
+  height: 26px;
   padding: 0 16px;
   flex: 0 0 auto;
   font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
   color: var(--text-muted);
   background: var(--bg-panel);
   border-top: 1px solid var(--border);
@@ -409,26 +442,33 @@
   color: var(--text-faint);
 }
 
-.editor__focus-btn {
+/* Right end of the status bar: the save state, then the focus-mode toggle. */
+.editor__status-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-left: auto;
-  height: 22px;
-  padding: 0 10px;
-  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.editor__status-save.is-error {
+  color: #d0675e;
+}
+
+.editor__status-btn {
+  width: 22px;
+  height: 20px;
+  margin: 0 -6px 0 -8px;
+  padding: 0;
   color: var(--text-muted);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: none;
+  border-radius: var(--radius);
 }
 
-.editor__focus-btn:hover {
-  color: var(--accent);
-  border-color: var(--border-strong);
-}
-
-.editor__status-hint {
-  color: var(--text-faint);
-  min-width: 84px;
-  text-align: right;
+.editor__status-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
 /* In focus mode, center the column and add breathing room. */
@@ -454,7 +494,7 @@
 
 /* Search result highlighting. */
 .editor__prose .pm-search {
-  background: rgba(217, 160, 102, 0.3);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 2px;
 }
 .editor__prose .pm-search--current {
@@ -481,13 +521,13 @@
 
 .find__input {
   flex: 1;
-  height: 30px;
+  height: var(--control-h);
   padding: 0 9px;
   font-size: 13px;
   color: var(--text);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   outline: none;
 }
 
@@ -505,13 +545,14 @@
 .find__nav,
 .find__close,
 .find__btn {
-  height: 30px;
+  height: var(--control-h);
   padding: 0 10px;
   font-size: 12px;
   color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background: var(--btn-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
 }
 
 .find__nav {
@@ -522,8 +563,8 @@
 .find__nav:hover:not(:disabled),
 .find__btn:hover:not(:disabled),
 .find__close:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--btn-bg-hover);
 }
 
 .find__nav:disabled,
@@ -551,7 +592,7 @@
   font-size: 12px;
   color: var(--accent-contrast);
   background: var(--accent);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 
@@ -562,7 +603,7 @@
   color: var(--accent-contrast);
   background: rgba(255, 255, 255, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -625,7 +666,7 @@
   height: 26px;
   padding: 0 10px;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text);
@@ -652,7 +693,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .sg-review__item:hover {
@@ -697,7 +738,7 @@
 .sg-review__buttons button {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   font-size: 12px;

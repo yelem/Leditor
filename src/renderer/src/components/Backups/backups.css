@@ -16,7 +16,7 @@
   max-height: calc(100vh - 60px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
   overflow: hidden;
 }
@@ -25,7 +25,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -39,11 +39,11 @@
 .backups__close {
   width: 28px;
   height: 28px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .backups__close:hover {
@@ -70,7 +70,7 @@
   margin: 8px 0 0;
   padding: 8px 10px;
   border: 1px solid #d05a52;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-size: 12px;
   line-height: 1.4;
   color: #d05a52;
@@ -109,6 +109,8 @@
 }
 
 .backups__meta {
+  display: flex;
+  gap: 10px;
   font-size: 12px;
   color: var(--text-faint);
 }
@@ -120,18 +122,19 @@
 }
 
 .backups__btn {
-  height: 30px;
+  height: var(--control-h);
   padding: 0 12px;
   font-size: 13px;
   color: var(--text);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  background: var(--btn-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
 }
 
 .backups__btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
+  border-color: transparent;
+  background: var(--btn-bg-hover);
 }
 
 .backups__btn--danger {
@@ -150,7 +153,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
 
@@ -162,13 +165,13 @@
 
 .backups__snapshot {
   flex: 0 0 auto;
-  height: 32px;
+  height: var(--control-h-lg);
   padding: 0 16px;
   font-size: 13px;
   color: var(--accent-contrast);
   background: var(--accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .backups__snapshot:hover:not(:disabled) {

@@ -7,7 +7,7 @@ import { useProject } from '@renderer/store'
 import { findNodeTitle } from '@renderer/lib/tree'
 import { registerFlusher } from '@renderer/lib/flush-registry'
 import { useT, tGlobal } from '@renderer/lib/i18n'
-import { NumberField } from '@renderer/components/common/NumberField'
+import { NumberField, FONT_PX_PRESETS } from '@renderer/components/common/NumberField'
 import { Icon, type IconName } from '../Editor/Icons'
 import { clipboardFragment } from '../Editor/clipboard-fragment'
 import { sliceToPlainText } from '../Editor/plain-text-clipboard'
@@ -232,6 +232,7 @@ export function NotesPanel(): JSX.Element {
         {fontSizeOpen && (
           <div className="notes__fontsize-pop" ref={fontSizeRef}>
             <NumberField
+              presets={FONT_PX_PRESETS}
               value={notesFontSize}
               min={10}
               max={32}
@@ -255,6 +256,7 @@ export function NotesPanel(): JSX.Element {
         {selFontSizeOpen && (
           <div className="notes__fontsize-pop" ref={selFontSizeRef}>
             <NumberField
+              presets={FONT_PX_PRESETS}
               value={selectionFontSize ? parseInt(selectionFontSize, 10) : notesFontSize}
               min={10}
               max={72}

@@ -3,9 +3,11 @@ import type { NodeType, TreeNode } from '@shared/project-types'
 import { useProject } from '@renderer/store'
 import { indexTree, isDescendant } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
+import { LeftTabs } from '@renderer/components/Search/LeftTabs'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
 import { useT } from '@renderer/lib/i18n'
 import './file-tree.css'
+import { Icon } from '@renderer/components/common/Icon'
 
 type DropPos = 'before' | 'inside' | 'after'
 
@@ -39,7 +41,8 @@ export function FileTree(): JSX.Element {
     emptyTrash,
     moveTreeNode,
     duplicateTreeNode,
-    showCombined
+    showCombined,
+    showBoard
   } = useProject()
 
   const tree = manifest?.tree ?? []
@@ -386,9 +389,9 @@ export function FileTree(): JSX.Element {
           onDragEnd={clearDrag}
         >
           <span className="tree__twisty" onClick={(e) => { e.stopPropagation(); toggleCollapse(node.id) }}>
-            {isFolder ? (isCollapsed ? '▸' : '▾') : ''}
+            {isFolder && <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={12} />}
           </span>
-          <span className="tree__icon">{isFolder ? '📁' : '📄'}</span>
+          <Icon name={isFolder ? 'folder' : 'file'} size={14} className="tree__icon" />
           {isEditing ? (
             <input
               ref={inputRef}
@@ -404,7 +407,9 @@ export function FileTree(): JSX.Element {
               onBlur={submitRename}
             />
           ) : (
-            <span className="tree__label">{node.title}</span>
+            <span className="tree__label" title={node.synopsis || undefined}>
+              {node.title}
+            </span>
           )}
         </div>
         {isFolder && !isCollapsed && node.children.length > 0 && (
@@ -422,7 +427,7 @@ export function FileTree(): JSX.Element {
   return (
     <div className="tree">
       <div className="panel__header">
-        <span className="panel__title">{t('tree.panelTitle')}</span>
+        <LeftTabs />
         {manifest && (
           <div className="tree__actions">
             <button
@@ -474,8 +479,8 @@ export function FileTree(): JSX.Element {
             className="trash__header"
             onClick={() => setTrashOpen((o) => !o)}
           >
-            <span className="trash__twisty">{trashOpen ? '▾' : '▸'}</span>
-            <span className="trash__icon">🗑</span>
+            <Icon name={trashOpen ? 'chevronDown' : 'chevronRight'} size={12} className="trash__twisty" />
+            <Icon name="trash" size={13} className="trash__icon" />
             <span className="trash__title">{t('tree.trash')}</span>
             {trash.length > 0 && <span className="trash__count">{trash.length}</span>}
           </button>
@@ -488,7 +493,7 @@ export function FileTree(): JSX.Element {
                   <ul className="trash__list">
                     {trash.map((item) => (
                       <li className="trash__item" key={item.node.id}>
-                        <span className="tree__icon">{item.node.type === 'folder' ? '📁' : '📄'}</span>
+                        <Icon name={item.node.type === 'folder' ? 'folder' : 'file'} size={14} className="tree__icon" />
                         <span className="trash__label" title={item.node.title}>
                           {item.node.title}
                         </span>
@@ -498,7 +503,7 @@ export function FileTree(): JSX.Element {
                           title={t('tree.restore')}
                           onClick={() => void restoreFromTrash(item.node.id)}
                         >
-                          ↩
+                          <Icon name="undo" size={13} />
                         </button>
                         <button
                           type="button"
@@ -508,7 +513,7 @@ export function FileTree(): JSX.Element {
                             setConfirmPermanent({ type: 'one', id: item.node.id, title: item.node.title })
                           }
                         >
-                          ✕
+                          <Icon name="x" />
                         </button>
                       </li>
                     ))}
@@ -564,6 +569,17 @@ export function FileTree(): JSX.Element {
                   }}
                 >
                   {t('tree.showCombined')}
+                </li>
+              )}
+              {menuNode.type === 'folder' && (
+                <li
+                  className="ctx__item"
+                  onClick={() => {
+                    setMenu(null)
+                    showBoard({ type: 'folder', id: menuNode.id })
+                  }}
+                >
+                  {t('tree.showBoard')}
                 </li>
               )}
               <li className="ctx__sep" />

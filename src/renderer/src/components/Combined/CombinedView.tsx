@@ -6,6 +6,7 @@ import { collectDocuments, findNode } from '@renderer/lib/tree'
 import { editorExtensions } from '../Editor/extensions'
 import { useT } from '@renderer/lib/i18n'
 import './combined.css'
+import { Icon } from '@renderer/components/common/Icon'
 
 /** Combined view of all chapters (or one folder) as a single page. Read-only. */
 export function CombinedView(): JSX.Element {
@@ -63,8 +64,13 @@ export function CombinedView(): JSX.Element {
   return (
     <div className="combined">
       <div className="combined__bar">
-        <span className="combined__title">{t('combined.title', { title: scopeTitle })}</span>
+        <span className="combined__title">
+          <span className="combined__crumb">{t('combined.title')}</span>
+          <Icon name="chevronRight" size={12} className="combined__crumb-sep" />
+          <span className="combined__crumb-current">{scopeTitle}</span>
+        </span>
         <button type="button" className="combined__close" onClick={closeCombined}>
+          <Icon name="x" size={13} />
           {t('combined.close')}
         </button>
       </div>

@@ -25,6 +25,8 @@ import type {
 } from './ai-types'
 import type { ExportOptions, ExportProgress, ExportResult } from './export-types'
 import type { UpdateStatus } from './update-types'
+import type { ProjectSearchResult } from './search-types'
+import type { ProjectStatsReport } from './stats-types'
 
 export const IpcChannels = {
   /** Renderer → main health check. Returns the string "pong". */
@@ -40,6 +42,10 @@ export const IpcChannels = {
   projectSave: 'project:save',
   /** Word/character stats for the whole project. */
   projectStats: 'project:stats',
+  /** Per-chapter counts and the daily writing log. */
+  projectStatsReport: 'project:statsReport',
+  /** Full-text search across all chapters. */
+  projectSearch: 'project:search',
 
   /** Load document contents. */
   documentLoad: 'document:load',
@@ -56,6 +62,8 @@ export const IpcChannels = {
   treeMove: 'tree:move',
   /** Duplicate a node (with subtree and contents). */
   treeDuplicate: 'tree:duplicate',
+  /** Set a node's synopsis. */
+  treeSynopsis: 'tree:synopsis',
 
   /** Move nodes to trash (with subtrees). */
   trashMove: 'trash:move',
@@ -104,6 +112,8 @@ export const IpcChannels = {
   appWillClose: 'app:willClose',
   /** Renderer confirmation: unsaved changes written, safe to close. */
   appCloseReady: 'app:closeReady',
+  /** Theme changed: main recolors the window frame (title-bar buttons). */
+  appSetTheme: 'app:setTheme',
 
   /** AI action on the selection, chosen in the context menu (main → renderer). */
   editorAiAction: 'editor:aiAction',
@@ -178,6 +188,10 @@ export interface ProjectApi {
   save: (projectPath: string, manifest: ProjectManifest) => Promise<ProjectManifest>
   /** Words/characters across the project (sum over all documents). */
   stats: (projectPath: string) => Promise<ProjectStats>
+  /** Per-chapter counts and the daily writing log. */
+  statsReport: (projectPath: string) => Promise<ProjectStatsReport>
+  /** Search the text of every chapter (as saved on disk). */
+  search: (projectPath: string, query: string, caseSensitive: boolean) => Promise<ProjectSearchResult>
 }
 
 /** Document API (chapter/scene texts). */
@@ -235,8 +249,12 @@ export interface DialogApi {
 /** Project export API. */
 export interface ExportApi {
   run: (projectPath: string, options: ExportOptions) => Promise<ExportResult>
-  /** Folder this project last exported to (or the last one used at all), if it still exists. */
-  lastDir: (projectPath: string) => Promise<string | null>
+  /**
+   * Folder to offer for an export: the one this work (see exportWorkId) last
+   * exported to, else this project's, else the last one used at all, if it
+   * still exists.
+   */
+  lastDir: (projectPath: string, workId?: string | null) => Promise<string | null>
   /** Subscribe to export progress. Returns an unsubscribe function. */
   onProgress: (callback: (progress: ExportProgress) => void) => () => void
 }
@@ -254,12 +272,17 @@ export interface AppEventsApi {
    * is gone since Electron 32; webUtils is the replacement and lives in preload.
    */
   pathForFile: (file: File) => string
+  /**
+   * Match the window frame (title-bar buttons, background) to the theme;
+   * `dim` (0..1) darkens it like a modal backdrop of that opacity.
+   */
+  setTheme: (theme: 'light' | 'dark', dim?: number) => Promise<void>
 }
 
 /** Editor link to the native context menu and dictionary. */
 export interface EditorApi {
   /** Subscribe to AI actions from the context menu. Returns an unsubscribe function. */
-  onAiAction: (callback: (kind: 'rewrite' | 'grammar') => void) => () => void
+  onAiAction: (callback: (kind: 'grammar') => void) => () => void
   /** Words of the custom dictionary. */
   listDictionary: () => Promise<string[]>
   /** Add a word to the dictionary. */
@@ -349,6 +372,8 @@ export interface TreeApi {
   ) => Promise<ProjectManifest>
   /** Duplicate a node (with subtree and a copy of contents). */
   duplicate: (projectPath: string, nodeId: string) => Promise<CreateNodeResult>
+  /** Set a node's synopsis (empty text clears it). */
+  setSynopsis: (projectPath: string, nodeId: string, synopsis: string) => Promise<ProjectManifest>
 }
 
 /**

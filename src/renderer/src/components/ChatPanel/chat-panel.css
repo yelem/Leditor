@@ -4,23 +4,10 @@
   height: 100%;
 }
 
-.chat__model {
-  font-size: 11px;
-  color: var(--accent);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1px 8px;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Context controls */
+/* Context controls: a quiet strip of toggle pills. */
 .chat__context {
-  padding: 8px 12px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-panel);
 }
 
 .chat__context-head {
@@ -31,15 +18,14 @@
 }
 
 .chat__context-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .chat__ctx-size {
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -50,50 +36,74 @@
   gap: 6px;
 }
 
-/* Chip-style toggles matching the app look. */
+/* A toggle pill; the checkbox inside stays for keyboard and screen readers. */
 .chat__chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 11px;
   font-size: 12px;
   color: var(--text-muted);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 13px;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
   cursor: pointer;
   user-select: none;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.chat__chip:hover {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
 .chat__chip input {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  accent-color: var(--accent);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chat__chip:has(input:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 1px;
 }
 
 .chat__chip.is-on {
+  padding-left: 9px;
   color: var(--text);
-  border-color: var(--accent);
-  background: var(--bg-selected);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.chat__gen {
-  height: 26px;
-  padding: 0 10px;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-}
-
-.chat__gen:hover:not(:disabled) {
-  border-color: var(--accent);
+.chat__chip.is-on .icon {
   color: var(--accent);
 }
 
-.chat__gen:disabled {
-  opacity: 0.55;
+/* "Summaries": a plain text action at the end of the row. */
+.chat__gen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.chat__gen:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
 .chat__messages {
@@ -132,22 +142,22 @@
   padding: 9px 12px;
   font-size: 13px;
   line-height: 1.5;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .chat__msg--user .chat__bubble {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-bottom-right-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+  color: var(--text);
+  border-bottom-right-radius: var(--radius-sm);
 }
 
 .chat__msg--assistant .chat__bubble {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   color: var(--text);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: var(--radius-sm);
 }
 
 /* Placeholder in a reply that has not started yet ("…", "the model is
@@ -213,13 +223,13 @@
   font-size: 0.92em;
   background: var(--bg-hover);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 0 3px;
 }
 .chat__md pre {
   background: var(--bg-hover);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 8px 10px;
   overflow-x: auto;
 }
@@ -235,60 +245,177 @@
   color: var(--accent);
 }
 
+/* Composer: one rounded field with its actions inside. */
 .chat__composer {
   flex: 0 0 auto;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
+  padding: 0 10px 10px;
+}
+
+.chat__field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  padding: 8px 8px 6px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  cursor: text;
+  transition:
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.chat__field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .chat__input {
   width: 100%;
-  resize: none;
-  padding: 9px 10px;
+  /* Two lines to start with; grows with the text. */
+  min-height: 44px;
+  max-height: 220px;
+  padding: 2px 0;
   font-family: inherit;
   font-size: 13px;
+  line-height: 1.5;
   color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.chat__input:focus {
+  background: transparent;
+  border: none;
   outline: none;
-  border-color: var(--accent);
+  resize: none;
 }
 
-.chat__composer-row {
+.chat__input::placeholder {
+  color: var(--text-faint);
+}
+
+.chat__field-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 2px;
 }
 
-.chat__clear {
-  height: 30px;
-  padding: 0 12px;
+.chat__field-spacer {
+  flex: 1 1 auto;
+}
+
+/* Model picker: a quiet button that opens upwards. */
+.chat__model {
+  position: relative;
+  min-width: 0;
+}
+
+.chat__model-btn {
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 8px;
   font-size: 12px;
   color: var(--text-muted);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: none;
+  border-radius: var(--radius);
 }
 
-.chat__clear:disabled {
-  opacity: 0.5;
+.chat__model-btn:hover,
+.chat__model-btn.is-open {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
+.chat__model-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__model-btn .chat__model-name {
+  max-width: 170px;
+}
+
+.chat__model-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 200px;
+  max-width: 280px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.chat__model-item {
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.chat__model-item:hover {
+  background: var(--bg-hover);
+}
+
+.chat__model-item .icon {
+  color: var(--accent);
+}
+
+.chat__model-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
+.chat__icon-btn {
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  color: var(--text-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.chat__icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.chat__icon-btn:disabled {
+  opacity: 0.4;
+}
+
+/* Send: a round accent button; Stop takes its place while a reply streams. */
 .chat__send {
-  height: 32px;
-  padding: 0 16px;
-  font-size: 13px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   color: var(--accent-contrast);
   background: var(--accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
+  transition:
+    background 0.12s ease,
+    opacity 0.12s ease;
 }
 
 .chat__send:hover:not(:disabled) {
@@ -296,5 +423,16 @@
 }
 
 .chat__send:disabled {
-  opacity: 0.55;
+  color: var(--text-faint);
+  background: var(--bg-selected);
+  opacity: 1;
+}
+
+.chat__send.is-stop {
+  color: var(--text);
+  background: var(--bg-selected);
+}
+
+.chat__send.is-stop .icon {
+  fill: currentColor;
 }

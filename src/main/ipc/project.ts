@@ -19,7 +19,17 @@ import {
   createEmptyDocument
 } from '@shared/project-types'
 import { getSettings } from '../services/settings'
-import { projectStats, rememberDocumentStats } from '../services/doc-stats'
+import {
+  documentStats,
+  documentStatsMap,
+  projectStats,
+  rememberDocumentStats
+} from '../services/doc-stats'
+import { searchProject } from '../services/project-search'
+import { readWritingLog, recordSave } from '../services/writing-log'
+import { countDocument } from '@shared/document-text'
+import type { ProjectSearchResult } from '@shared/search-types'
+import type { ProjectStatsReport } from '@shared/stats-types'
 import { IpcChannels, type CreateNodeResult } from '@shared/ipc-contract'
 import {
   collectDocumentIds,
@@ -36,6 +46,7 @@ import {
   removeNode,
   renameNode,
   restoreFromTrash,
+  setNodeSynopsis,
   trashNodes
 } from '../domain/project-model'
 import {
@@ -131,6 +142,30 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
   )
 
   ipcMain.handle(
+    IpcChannels.projectStatsReport,
+    async (_event, projectPath: string): Promise<ProjectStatsReport> => {
+      const manifest = await readManifest(assertProject(projectPath))
+      const perDoc = await documentStatsMap(projectPath, collectDocumentIds(manifest.tree))
+      const log = await readWritingLog(projectPath)
+      return { perDoc, days: log.days }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.projectSearch,
+    async (
+      _event,
+      projectPath: string,
+      query: unknown,
+      caseSensitive: unknown
+    ): Promise<ProjectSearchResult> => {
+      const manifest = await readManifest(assertProject(projectPath))
+      const q = typeof query === 'string' ? query.slice(0, 500) : ''
+      return searchProject(projectPath, collectDocumentIds(manifest.tree), q, caseSensitive === true)
+    }
+  )
+
+  ipcMain.handle(
     IpcChannels.documentLoad,
     async (_event, projectPath: string, nodeId: string): Promise<DocumentContent | null> => {
       return readDocument(assertProject(projectPath), nodeId)
@@ -150,8 +185,14 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       // were sent — otherwise the older content could be renamed in last.
       const key = `${assertProject(projectPath)}\u0000doc\u0000${nodeId}`
       await withLock(key, async () => {
+        // The count before this save, for the daily writing log.
+        const before = await documentStats(projectPath, nodeId).catch(() => null)
         await writeDocument(projectPath, nodeId, content)
         await rememberDocumentStats(projectPath, nodeId, content)
+        // Statistics must never make a save fail.
+        await recordSave(projectPath, before?.words ?? 0, countDocument(content).words).catch(
+          () => undefined
+        )
       })
     }
   )
@@ -187,6 +228,17 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       withLock(assertProject(projectPath), async () => {
         const manifest = await readManifest(projectPath)
         const tree = renameNode(manifest.tree, nodeId, title)
+        return writeManifest(projectPath, { ...manifest, tree })
+      })
+  )
+
+  ipcMain.handle(
+    IpcChannels.treeSynopsis,
+    async (_event, projectPath: string, nodeId: string, synopsis: unknown): Promise<ProjectManifest> =>
+      withLock(assertProject(projectPath), async () => {
+        const manifest = await readManifest(projectPath)
+        const text = typeof synopsis === 'string' ? synopsis.trim().slice(0, 4000) : ''
+        const tree = setNodeSynopsis(manifest.tree, nodeId, text)
         return writeManifest(projectPath, { ...manifest, tree })
       })
   )

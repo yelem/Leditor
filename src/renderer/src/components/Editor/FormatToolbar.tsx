@@ -1,11 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useEditorState, type Editor } from '@tiptap/react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { Editor } from '@tiptap/react'
 import { Icon, type IconName } from './Icons'
 import { useT } from '@renderer/lib/i18n'
+import { Icon as UiIcon } from '@renderer/components/common/Icon'
 
 const MARKS = ['bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'link', 'superscript', 'subscript']
 const BLOCKS = ['paragraph', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock']
 const ALIGNS = ['left', 'center', 'right', 'justify']
+
+/** Toolbar groups left to right, and the order they give way when space runs out. */
+const FMT_GROUP_ORDER = ['history', 'style', 'blocks', 'marks', 'script', 'align']
+const FMT_HIDE_ORDER = ['align', 'script', 'blocks', 'style', 'history', 'marks']
+/** Width reserved for the "⋯" button, and the minimum gap before "View". */
+const FMT_MORE_WIDTH = 36
+const FMT_SPACER_MIN = 12
 
 /** Everything the toolbar shows as active, as one comparable string. */
 function toolbarStateKey(ed: Editor): string {
@@ -16,6 +24,52 @@ function toolbarStateKey(ed: Editor): string {
     ...ALIGNS.map((a) => ed.isActive({ textAlign: a }))
   ]
   return flags.map((f) => (f ? '1' : '0')).join('')
+}
+
+/**
+ * Re-render the toolbar when its active marks/blocks change.
+ *
+ * Each isActive() walks the whole selected range, and the toolbar asks ~26 of
+ * them. Running that synchronously on every transaction made drag-selecting
+ * long passages stutter, so the check is coalesced to one per frame and
+ * postponed while the mouse button is held (a drag selection), then done once
+ * on release.
+ */
+function useToolbarState(editor: Editor | null): void {
+  const [, setKey] = useState('')
+  useEffect(() => {
+    if (!editor) return
+    let frame = 0
+    let pointerDown = false
+    const recompute = (): void => {
+      frame = 0
+      if (!editor.isDestroyed) setKey(toolbarStateKey(editor))
+    }
+    const schedule = (): void => {
+      if (pointerDown || frame) return
+      frame = requestAnimationFrame(recompute)
+    }
+    const onDown = (e: MouseEvent): void => {
+      if (e.button === 0) pointerDown = true
+    }
+    const onUp = (): void => {
+      if (!pointerDown) return
+      pointerDown = false
+      schedule()
+    }
+    editor.on('transaction', schedule)
+    window.addEventListener('mousedown', onDown, true)
+    window.addEventListener('mouseup', onUp, true)
+    window.addEventListener('blur', onUp)
+    recompute()
+    return () => {
+      editor.off('transaction', schedule)
+      window.removeEventListener('mousedown', onDown, true)
+      window.removeEventListener('mouseup', onUp, true)
+      window.removeEventListener('blur', onUp)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [editor])
 }
 
 interface FormatToolbarProps {
@@ -31,10 +85,7 @@ export function FormatToolbar({
 }: FormatToolbarProps): JSX.Element {
   const t = useT()
   // Re-render only when the active marks/blocks change, not on every keystroke.
-  useEditorState({
-    editor,
-    selector: ({ editor: ed }) => (ed ? toolbarStateKey(ed) : '')
-  })
+  useToolbarState(editor)
   const disabled = !editor
   const [styleOpen, setStyleOpen] = useState(false)
   const [menuPos, setMenuPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 })
@@ -45,6 +96,80 @@ export function FormatToolbar({
   const [linkValue, setLinkValue] = useState('')
   const [linkPos, setLinkPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 })
   const linkBtnRef = useRef<HTMLButtonElement>(null)
+
+  // Overflow: groups that do not fit go into the "⋯" menu.
+  const barRef = useRef<HTMLDivElement>(null)
+  const viewBtnRef = useRef<HTMLButtonElement>(null)
+  const moreRef = useRef<HTMLDivElement>(null)
+  const moreBtnRef = useRef<HTMLButtonElement>(null)
+  const groupWidths = useRef<Record<string, number>>({})
+  const [hidden, setHidden] = useState<string[]>([])
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [morePos, setMorePos] = useState<{ right: number; top: number }>({ right: 0, top: 0 })
+
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const fit = (): void => {
+      // Remember the width of every group on screen; hidden ones keep the
+      // width they had when last shown (button sizes do not change).
+      bar.querySelectorAll<HTMLElement>('.fmt__group').forEach((el) => {
+        const key = el.dataset.group
+        if (key) groupWidths.current[key] = el.offsetWidth
+      })
+      const style = getComputedStyle(bar)
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      const fixed = (viewBtnRef.current?.offsetWidth ?? 0) + FMT_SPACER_MIN
+      const all = FMT_GROUP_ORDER.reduce((sum, k) => sum + (groupWidths.current[k] ?? 0), 0)
+      let room = bar.clientWidth - padding - fixed
+      const next: string[] = []
+      let used = all
+      if (used > room) {
+        room -= FMT_MORE_WIDTH
+        for (const key of FMT_HIDE_ORDER) {
+          if (used <= room) break
+          next.push(key)
+          used -= groupWidths.current[key] ?? 0
+        }
+      }
+      setHidden((prev) => (prev.join() === next.join() ? prev : next))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (e: MouseEvent): void => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setMoreOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [moreOpen])
+
+  // The menu closes by itself once everything fits again.
+  useEffect(() => {
+    if (hidden.length === 0) setMoreOpen(false)
+  }, [hidden])
+
+  const toggleMore = (): void => {
+    if (moreOpen) {
+      setMoreOpen(false)
+      return
+    }
+    const rect = moreBtnRef.current?.getBoundingClientRect()
+    if (rect) setMorePos({ right: window.innerWidth - rect.right, top: rect.bottom + 4 })
+    setMoreOpen(true)
+  }
 
   useEffect(() => {
     if (!styleOpen) return
@@ -105,6 +230,8 @@ export function FormatToolbar({
     setLinkValue(prev || 'https://')
     const rect = linkBtnRef.current?.getBoundingClientRect()
     if (rect) setLinkPos({ left: rect.left, top: rect.bottom + 4 })
+    // From the "⋯" menu: the link box takes its place.
+    setMoreOpen(false)
     setLinkOpen(true)
   }
 
@@ -140,101 +267,166 @@ export function FormatToolbar({
     </button>
   )
 
+  // Button groups, in display order. The toolbar never scrolls: groups that
+  // do not fit are moved, whole, into the "⋯" menu, the least used first.
+  const groups: Array<{ key: string; content: JSX.Element }> = [
+    {
+      key: 'history',
+      content: (
+        <>
+          {iconBtn('undo', t('fmt.undo'), () => chain()?.undo().run())}
+          {iconBtn('redo', t('fmt.redo'), () => chain()?.redo().run())}
+        </>
+      )
+    },
+    {
+      key: 'style',
+      content: (
+        <div className="fmt__dropdown" ref={styleRef}>
+          <button
+            ref={toggleRef}
+            type="button"
+            className={`fmt__btn fmt__btn--wide${styleOpen ? ' is-active' : ''}`}
+            title={t('fmt.paragraphStyle')}
+            disabled={disabled}
+            onClick={toggleStyleMenu}
+          >
+            {styleLabel()}
+            <UiIcon name="chevronDown" size={12} className="fmt__caret" />
+          </button>
+          {styleOpen && editor && (
+            <div className="fmt__menu" style={{ left: menuPos.left, top: menuPos.top }}>
+              {styleItem(
+                t('fmt.paragraph'),
+                () => editor.chain().focus().setParagraph().run(),
+                editor.isActive('paragraph')
+              )}
+              {styleItem(
+                t('fmt.heading1'),
+                () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+                editor.isActive('heading', { level: 1 })
+              )}
+              {styleItem(
+                t('fmt.heading2'),
+                () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+                editor.isActive('heading', { level: 2 })
+              )}
+              {styleItem(
+                t('fmt.heading3'),
+                () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+                editor.isActive('heading', { level: 3 })
+              )}
+            </div>
+          )}
+        </div>
+      )
+    },
+    {
+      key: 'blocks',
+      content: (
+        <>
+          {iconBtn('listBullet', t('fmt.bulletList'), () => chain()?.toggleBulletList().run(), editor?.isActive('bulletList'))}
+          {iconBtn('listOrdered', t('fmt.orderedList'), () => chain()?.toggleOrderedList().run(), editor?.isActive('orderedList'))}
+          {iconBtn('listTask', t('fmt.taskList'), () => chain()?.toggleTaskList().run(), editor?.isActive('taskList'))}
+          {iconBtn('quote', t('fmt.quote'), () => chain()?.toggleBlockquote().run(), editor?.isActive('blockquote'))}
+          {iconBtn('codeBlock', t('fmt.codeBlock'), () => chain()?.toggleCodeBlock().run(), editor?.isActive('codeBlock'))}
+        </>
+      )
+    },
+    {
+      key: 'marks',
+      content: (
+        <>
+          {iconBtn('bold', t('fmt.bold'), () => chain()?.toggleBold().run(), editor?.isActive('bold'))}
+          {iconBtn('italic', t('fmt.italic'), () => chain()?.toggleItalic().run(), editor?.isActive('italic'))}
+          {iconBtn('underline', t('fmt.underline'), () => chain()?.toggleUnderline().run(), editor?.isActive('underline'))}
+          {iconBtn('strike', t('fmt.strike'), () => chain()?.toggleStrike().run(), editor?.isActive('strike'))}
+          {iconBtn('code', t('fmt.code'), () => chain()?.toggleCode().run(), editor?.isActive('code'))}
+          {iconBtn('highlight', t('fmt.highlight'), () => chain()?.toggleHighlight().run(), editor?.isActive('highlight'))}
+          <button
+            ref={linkBtnRef}
+            type="button"
+            className={`fmt__btn${editor?.isActive('link') ? ' is-active' : ''}`}
+            title={t('fmt.link')}
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={openLink}
+          >
+            <Icon name="link" />
+          </button>
+        </>
+      )
+    },
+    {
+      key: 'script',
+      content: (
+        <>
+          {btn(<span>x²</span>, t('fmt.superscript'), () => chain()?.toggleSuperscript().run(), editor?.isActive('superscript'))}
+          {btn(<span>x₂</span>, t('fmt.subscript'), () => chain()?.toggleSubscript().run(), editor?.isActive('subscript'))}
+        </>
+      )
+    },
+    {
+      key: 'align',
+      content: (
+        <>
+          {iconBtn('alignLeft', t('fmt.alignLeft'), () => chain()?.setTextAlign('left').run(), editor?.isActive({ textAlign: 'left' }))}
+          {iconBtn('alignCenter', t('fmt.alignCenter'), () => chain()?.setTextAlign('center').run(), editor?.isActive({ textAlign: 'center' }))}
+          {iconBtn('alignRight', t('fmt.alignRight'), () => chain()?.setTextAlign('right').run(), editor?.isActive({ textAlign: 'right' }))}
+          {iconBtn('alignJustify', t('fmt.alignJustify'), () => chain()?.setTextAlign('justify').run(), editor?.isActive({ textAlign: 'justify' }))}
+        </>
+      )
+    }
+  ]
+  const shown = groups.filter((g) => !hidden.includes(g.key))
+  const overflow = groups.filter((g) => hidden.includes(g.key))
+
   return (
-    <div className="fmt">
-      {iconBtn('undo', t('fmt.undo'), () => chain()?.undo().run())}
-      {iconBtn('redo', t('fmt.redo'), () => chain()?.redo().run())}
-
-      <span className="fmt__sep" />
-
-      {/* Paragraph style picker */}
-      <div className="fmt__dropdown" ref={styleRef}>
-        <button
-          ref={toggleRef}
-          type="button"
-          className={`fmt__btn fmt__btn--wide${styleOpen ? ' is-active' : ''}`}
-          title={t('fmt.paragraphStyle')}
-          disabled={disabled}
-          onClick={toggleStyleMenu}
-        >
-          {styleLabel()} ▾
-        </button>
-        {styleOpen && editor && (
-          <div className="fmt__menu" style={{ left: menuPos.left, top: menuPos.top }}>
-            {styleItem(
-              t('fmt.paragraph'),
-              () => editor.chain().focus().setParagraph().run(),
-              editor.isActive('paragraph')
-            )}
-            {styleItem(
-              t('fmt.heading1'),
-              () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-              editor.isActive('heading', { level: 1 })
-            )}
-            {styleItem(
-              t('fmt.heading2'),
-              () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-              editor.isActive('heading', { level: 2 })
-            )}
-            {styleItem(
-              t('fmt.heading3'),
-              () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-              editor.isActive('heading', { level: 3 })
-            )}
-          </div>
-        )}
-      </div>
-
-      <span className="fmt__sep" />
-
-      {iconBtn('listBullet', t('fmt.bulletList'), () => chain()?.toggleBulletList().run(), editor?.isActive('bulletList'))}
-      {iconBtn('listOrdered', t('fmt.orderedList'), () => chain()?.toggleOrderedList().run(), editor?.isActive('orderedList'))}
-      {iconBtn('listTask', t('fmt.taskList'), () => chain()?.toggleTaskList().run(), editor?.isActive('taskList'))}
-      {iconBtn('quote', t('fmt.quote'), () => chain()?.toggleBlockquote().run(), editor?.isActive('blockquote'))}
-      {iconBtn('codeBlock', t('fmt.codeBlock'), () => chain()?.toggleCodeBlock().run(), editor?.isActive('codeBlock'))}
-
-      <span className="fmt__sep" />
-
-      {iconBtn('bold', t('fmt.bold'), () => chain()?.toggleBold().run(), editor?.isActive('bold'))}
-      {iconBtn('italic', t('fmt.italic'), () => chain()?.toggleItalic().run(), editor?.isActive('italic'))}
-      {iconBtn('underline', t('fmt.underline'), () => chain()?.toggleUnderline().run(), editor?.isActive('underline'))}
-      {iconBtn('strike', t('fmt.strike'), () => chain()?.toggleStrike().run(), editor?.isActive('strike'))}
-      {iconBtn('code', t('fmt.code'), () => chain()?.toggleCode().run(), editor?.isActive('code'))}
-      {iconBtn('highlight', t('fmt.highlight'), () => chain()?.toggleHighlight().run(), editor?.isActive('highlight'))}
-      <button
-        ref={linkBtnRef}
-        type="button"
-        className={`fmt__btn${editor?.isActive('link') ? ' is-active' : ''}`}
-        title={t('fmt.link')}
-        disabled={disabled}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={openLink}
-      >
-        <Icon name="link" />
-      </button>
-
-      <span className="fmt__sep" />
-
-      {btn(<span>x²</span>, t('fmt.superscript'), () => chain()?.toggleSuperscript().run(), editor?.isActive('superscript'))}
-      {btn(<span>x₂</span>, t('fmt.subscript'), () => chain()?.toggleSubscript().run(), editor?.isActive('subscript'))}
-
-      <span className="fmt__sep" />
-
-      {iconBtn('alignLeft', t('fmt.alignLeft'), () => chain()?.setTextAlign('left').run(), editor?.isActive({ textAlign: 'left' }))}
-      {iconBtn('alignCenter', t('fmt.alignCenter'), () => chain()?.setTextAlign('center').run(), editor?.isActive({ textAlign: 'center' }))}
-      {iconBtn('alignRight', t('fmt.alignRight'), () => chain()?.setTextAlign('right').run(), editor?.isActive({ textAlign: 'right' }))}
-      {iconBtn('alignJustify', t('fmt.alignJustify'), () => chain()?.setTextAlign('justify').run(), editor?.isActive({ textAlign: 'justify' }))}
+    <div className="fmt" ref={barRef}>
+      {shown.map((g, i) => (
+        <div key={g.key} className="fmt__group" data-group={g.key}>
+          {i > 0 && <span className="fmt__sep" />}
+          {g.content}
+        </div>
+      ))}
 
       <span className="fmt__spacer" />
 
+      {overflow.length > 0 && (
+        <div className="fmt__dropdown" ref={moreRef}>
+          <button
+            ref={moreBtnRef}
+            type="button"
+            className={`fmt__btn${moreOpen ? ' is-active' : ''}`}
+            title={t('fmt.more')}
+            aria-label={t('fmt.more')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleMore}
+          >
+            <UiIcon name="more" size={16} />
+          </button>
+          {moreOpen && (
+            <div className="fmt__overflow" style={{ right: morePos.right, top: morePos.top }}>
+              {overflow.map((g) => (
+                <div key={g.key} className="fmt__overflow-group">
+                  {g.content}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <button
+        ref={viewBtnRef}
         type="button"
         className={`fmt__btn fmt__btn--wide${appearanceOpen ? ' is-active' : ''}`}
         title={t('fmt.viewTitle')}
         disabled={disabled}
         onClick={onToggleAppearance}
       >
-        {t('fmt.view')} ▾
+        {t('fmt.view')}
+        <UiIcon name="chevronDown" size={12} className="fmt__caret" />
       </button>
 
       {linkOpen && (

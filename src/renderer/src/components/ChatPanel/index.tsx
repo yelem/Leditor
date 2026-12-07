@@ -2,12 +2,13 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import type { AiChatMessage } from '@shared/ai-types'
 import { documentToText } from '@shared/document-text'
-import { useDocVersion, useProject, useSettings } from '@renderer/store'
+import { useDocVersion, useProject, useSettings, useUi } from '@renderer/store'
 import { collectDocuments, findNodeTitle } from '@renderer/lib/tree'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import './chat-panel.css'
+import { Icon } from '@renderer/components/common/Icon'
 
 // Guard against oversized sends (a typical chapter fits entirely).
 const MAX_DOC_CONTEXT = 200000
@@ -107,6 +108,7 @@ export function ChatPanel(): JSX.Element {
   const pathRef = useRef(projectPath)
   pathRef.current = projectPath
   const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   // Streaming buffer: accumulated deltas are applied to state once per frame
   // (requestAnimationFrame), not per token — with a fast stream this keeps
   // re-rendering of the growing reply within the frame budget.
@@ -358,6 +360,14 @@ export function ChatPanel(): JSX.Element {
     }
   }
 
+  // The input grows with its text, up to a limit, then scrolls.
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`
+  }, [input])
+
   const stopSummaries = (): void => {
     const id = genReqRef.current
     genReqRef.current = 'stopped'
@@ -366,7 +376,7 @@ export function ChatPanel(): JSX.Element {
 
   return (
     <div className="chat">
-      {/* Context controls — what the model sees */}
+      {/* Context controls: what the model sees. */}
       <div className="chat__context">
         <div className="chat__context-head">
           <span className="chat__context-title">{t('chat.contextTitle')}</span>
@@ -381,6 +391,7 @@ export function ChatPanel(): JSX.Element {
               checked={includeDoc}
               onChange={(e) => setIncludeDoc(e.target.checked)}
             />
+            {includeDoc && <Icon name="check" size={12} />}
             <span>{t('chat.currentChapter')}</span>
           </label>
           <label className={`chat__chip${includeSummaries ? ' is-on' : ''}`}>
@@ -389,6 +400,7 @@ export function ChatPanel(): JSX.Element {
               checked={includeSummaries}
               onChange={(e) => setIncludeSummaries(e.target.checked)}
             />
+            {includeSummaries && <Icon name="check" size={12} />}
             <span>{t('chat.otherChapters')}</span>
           </label>
           <button
@@ -398,6 +410,7 @@ export function ChatPanel(): JSX.Element {
             disabled={!projectPath}
             title={t('chat.genTitle')}
           >
+            {!genBusy && <Icon name="refresh" size={12} />}
             {genBusy ? t('chat.stopGen') : t('chat.generate')}
           </button>
         </div>
@@ -431,48 +444,149 @@ export function ChatPanel(): JSX.Element {
         )}
       </div>
 
+      {/* Composer: one field with its actions inside, like modern chat panels. */}
       <div className="chat__composer">
-        <textarea
-          className="chat__input"
-          rows={3}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              void send()
-            }
-          }}
-          placeholder={
-            activeProfile ? t('chat.inputPlaceholder') : t('chat.configureFirst')
+        <div className="chat__field" onMouseDown={(e) => {
+          // A click on the field's padding focuses the text, not nothing.
+          if (e.target === e.currentTarget) {
+            e.preventDefault()
+            inputRef.current?.focus()
           }
-          disabled={!projectPath || !activeProfile}
-        />
-        <div className="chat__composer-row">
-          <button
-            type="button"
-            className="chat__clear"
-            onClick={clearChat}
-            disabled={messages.length === 0}
-          >
-            {t('chat.clear')}
-          </button>
-          {streaming ? (
-            <button type="button" className="chat__send" onClick={stop}>
-              {t('chat.stop')}
-            </button>
-          ) : (
+        }}>
+          <textarea
+            ref={inputRef}
+            className="chat__input"
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                void send()
+              }
+            }}
+            placeholder={activeProfile ? t('chat.inputPlaceholder') : t('chat.configureFirst')}
+            disabled={!projectPath || !activeProfile}
+          />
+          <div className="chat__field-row">
             <button
               type="button"
-              className="chat__send"
-              onClick={() => void send()}
-              disabled={!input.trim() || !projectPath || !activeProfile}
+              className="chat__icon-btn"
+              onClick={clearChat}
+              disabled={messages.length === 0}
+              title={t('chat.clear')}
+              aria-label={t('chat.clear')}
             >
-              {t('chat.send')}
+              <Icon name="trash" size={14} />
             </button>
-          )}
+            <ModelPicker />
+            <span className="chat__field-spacer" />
+            {streaming ? (
+              <button
+                type="button"
+                className="chat__send is-stop"
+                onClick={stop}
+                title={t('chat.stop')}
+                aria-label={t('chat.stop')}
+              >
+                <Icon name="stop" size={12} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="chat__send"
+                onClick={() => void send()}
+                disabled={!input.trim() || !projectPath || !activeProfile}
+                title={t('chat.send')}
+                aria-label={t('chat.send')}
+              >
+                <Icon name="arrowUp" size={15} stroke={2.4} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The AI profile in use, switchable where the message is written (as chat
+ * panels in code editors do): a menu of the profiles and a way to settings.
+ */
+function ModelPicker(): JSX.Element {
+  const t = useT()
+  const { settings, patch } = useSettings()
+  const { openDialog } = useUi()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const { ai } = settings
+  const active = ai.profiles.find((p) => p.id === ai.activeProfileId)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent): void => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className="chat__model" ref={ref}>
+      <button
+        type="button"
+        className={`chat__model-btn${open ? ' is-open' : ''}`}
+        title={active ? `${t('chat.model')}: ${active.name}` : t('chat.configureAi')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (ai.profiles.length > 0 ? setOpen((o) => !o) : openDialog('settings'))}
+      >
+        <span className="chat__model-name">{active ? active.name : t('chat.configureAi')}</span>
+        {ai.profiles.length > 0 && <Icon name="chevronDown" size={12} />}
+      </button>
+      {open && (
+        <ul className="chat__model-menu" role="menu">
+          {ai.profiles.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={p.id === ai.activeProfileId}
+                className="chat__model-item"
+                onClick={() => {
+                  patch({ ai: { ...ai, activeProfileId: p.id } })
+                  setOpen(false)
+                }}
+              >
+                <span className="chat__model-name">{p.name}</span>
+                {p.id === ai.activeProfileId && <Icon name="check" size={13} />}
+              </button>
+            </li>
+          ))}
+          <li className="chat__model-sep" role="separator" />
+          <li>
+            <button
+              type="button"
+              role="menuitem"
+              className="chat__model-item"
+              onClick={() => {
+                setOpen(false)
+                openDialog('settings')
+              }}
+            >
+              {t('chat.configureAi')}
+            </button>
+          </li>
+        </ul>
+      )}
     </div>
   )
 }

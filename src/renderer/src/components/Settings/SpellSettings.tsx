@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useT } from '@renderer/lib/i18n'
+import { Icon } from '@renderer/components/common/Icon'
 
 /** Custom spelling dictionary management (list/add/remove). */
 export function SpellSettingsSection(): JSX.Element {
@@ -84,7 +85,7 @@ export function SpellSettingsSection(): JSX.Element {
                 title={t('spell.removeWord')}
                 onClick={() => void remove(w)}
               >
-                ✕
+                <Icon name="x" />
               </button>
             </li>
           ))}

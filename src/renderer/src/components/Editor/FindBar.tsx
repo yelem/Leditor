@@ -2,26 +2,42 @@ import { useEffect, useRef, useState } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { searchKey } from './search-extension'
 import { useT } from '@renderer/lib/i18n'
+import { Icon } from '@renderer/components/common/Icon'
 
 interface FindBarProps {
   editor: Editor | null
   onClose: () => void
   /** Called after jumping to a match — to center it in the window. */
   onNavigate?: () => void
+  /** Start with this search (from the project search) and select its n-th match. */
+  initial?: { query: string; caseSensitive: boolean; index: number }
 }
 
 /** Find & replace bar (Ctrl+F). */
-export function FindBar({ editor, onClose, onNavigate }: FindBarProps): JSX.Element {
+export function FindBar({ editor, onClose, onNavigate, initial }: FindBarProps): JSX.Element {
   const t = useT()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initial?.query ?? '')
   const [replace, setReplace] = useState('')
-  const [caseSensitive, setCaseSensitive] = useState(false)
+  const [caseSensitive, setCaseSensitive] = useState(initial?.caseSensitive ?? false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [])
+
+  // A search handed over from the project search: run it and go to the hit.
+  useEffect(() => {
+    // An empty query only opens the bar (the "find in chapter" command).
+    if (!initial || !editor || !initial.query) return
+    // Two separate commands: inside one chain the search plugin's state is
+    // still the old one, so searchGoto would not see the new matches.
+    editor.commands.setSearch(initial.query, initial.caseSensitive)
+    editor.commands.searchGoto(initial.index)
+    onNavigate?.()
+    // Runs once per handed-over search; onNavigate is stable enough here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial, editor])
 
   // Subscribe to the match counter (the editor itself no longer re-renders
   // its children on every transaction).
@@ -104,7 +120,7 @@ export function FindBar({ editor, onClose, onNavigate }: FindBarProps): JSX.Elem
           Aa
         </label>
         <button type="button" className="find__close" title={t('find.close')} onClick={onClose}>
-          ✕
+          <Icon name="x" />
         </button>
       </div>
 

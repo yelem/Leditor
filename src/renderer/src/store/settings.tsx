@@ -1,3 +1,4 @@
+import { setFrameTheme } from '@renderer/lib/frame-dim'
 import {
   createContext,
   useCallback,
@@ -8,7 +9,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { type GlobalSettings, DEFAULT_GLOBAL_SETTINGS } from '@shared/settings-types'
+import { type GlobalSettings, ACCENT_PALETTE, DEFAULT_GLOBAL_SETTINGS } from '@shared/settings-types'
 import { setRendererLanguage } from '@renderer/lib/i18n'
 
 interface SettingsContextValue {
@@ -45,10 +46,21 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
     }
   }, [])
 
-  // Apply the theme to the document root.
+  // Apply the theme and its accent shades to the document root.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', settings.theme)
-  }, [settings.theme])
+    const root = document.documentElement
+    root.setAttribute('data-theme', settings.theme)
+    const shades = (ACCENT_PALETTE[settings.accent] ?? ACCENT_PALETTE.amber)[settings.theme]
+    root.style.setProperty('--accent', shades.accent)
+    root.style.setProperty('--accent-hover', shades.hover)
+    root.style.setProperty('--accent-contrast', shades.contrast)
+  }, [settings.theme, settings.accent])
+
+  // The window frame (title-bar buttons) follows the theme. Not before the
+  // saved settings arrive: main already starts the frame in the saved theme.
+  useEffect(() => {
+    if (loaded) setFrameTheme(settings.theme)
+  }, [settings.theme, loaded])
 
   // Language for non-React consumers (editor placeholder, etc.). The document
   // lang follows it too: index.html can only carry a static one, and the

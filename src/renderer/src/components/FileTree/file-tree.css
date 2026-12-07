@@ -15,9 +15,10 @@
   outline: none;
 }
 
-/* The document open in the editor while the selection is on another node. */
-.tree__row.is-open {
-  box-shadow: inset 2px 0 0 var(--border-strong);
+/* The document open in the editor while the selection is on another node:
+   a lighter tint of the selection color. */
+.tree__row.is-open:not(.is-selected) {
+  background: color-mix(in srgb, var(--bg-selected) 55%, transparent);
 }
 
 .tree__root,
@@ -42,7 +43,9 @@
   align-items: center;
   gap: 4px;
   height: 28px;
+  margin: 0 6px;
   padding-right: 8px;
+  border-radius: var(--radius);
   font-size: 13px;
   color: var(--text);
   cursor: pointer;
@@ -55,7 +58,19 @@
 
 .tree__row.is-selected {
   background: var(--bg-selected);
-  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Several selected rows in a row read as one block: no rounded corners (and
+   so no notches) where two of them meet. */
+.tree__item:has(> .tree__row.is-selected) + .tree__item > .tree__row.is-selected {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.tree__item:has(> .tree__row.is-selected):has(+ .tree__item > .tree__row.is-selected)
+  > .tree__row.is-selected {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .tree__row.is-dragging {
@@ -67,17 +82,22 @@
 }
 
 .tree__twisty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 14px;
   flex: 0 0 auto;
-  text-align: center;
-  font-size: 10px;
-  color: var(--text-muted);
+  color: var(--text-faint);
 }
 
 .tree__icon {
-  font-size: 13px;
-  line-height: 1;
   flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--text-faint);
+}
+
+.tree__row--folder > .tree__icon {
+  color: var(--text-muted);
 }
 
 .tree__label {
@@ -93,7 +113,7 @@
   color: var(--text);
   background: var(--bg-elevated);
   border: 1px solid var(--accent);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 1px 4px;
   outline: none;
 }
@@ -144,7 +164,9 @@
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 7px 10px;
+  /* Same height as the editor status bar, so the bottom lines up. */
+  height: 25px;
+  padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
@@ -159,15 +181,13 @@
 }
 
 .trash__twisty {
-  width: 12px;
   flex: 0 0 auto;
-  font-size: 10px;
-  color: var(--text-muted);
+  color: var(--text-faint);
 }
 
 .trash__icon {
   flex: 0 0 auto;
-  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .trash__title {
@@ -180,9 +200,10 @@
   padding: 0 6px;
   font-size: 11px;
   text-align: center;
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-radius: 9px;
+  line-height: 16px;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  border-radius: var(--radius-sm);
 }
 
 .trash__body {
@@ -230,7 +251,7 @@
   color: var(--text-muted);
   background: transparent;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius);
   cursor: pointer;
   opacity: 0;
 }
@@ -255,7 +276,7 @@
   color: var(--text-muted);
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -274,7 +295,7 @@
   list-style: none;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
   /* Last resort for a very short window: the menu scrolls instead of
      spilling past the edge (position is clamped in JS). */
@@ -286,7 +307,7 @@
   padding: 7px 10px;
   font-size: 13px;
   color: var(--text);
-  border-radius: 5px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 

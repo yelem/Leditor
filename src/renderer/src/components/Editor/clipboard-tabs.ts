@@ -1,7 +1,8 @@
 /**
  * Clipboard html shaping for Word, in both directions.
  *
- * Copy (`wordSafeTabHtml`). Word's HTML paste importer ignores CSS
+ * Copy (`wordSafeHtml`, which also inlines the editor's paragraph look, then
+ * `wordSafeTabHtml`). Word's HTML paste importer ignores CSS
  * `white-space`, so whitespace that matters in a manuscript gets collapsed:
  *   • A run of tabs opening a block becomes `text-indent` on that block — the
  *     professional equivalent of a leading tab, which Word maps straight to
@@ -94,6 +95,47 @@ export function wordSafeTabHtml(html: string): string {
     const count = run.length
     return `<span style="mso-tab-count:${count}">${'&nbsp;'.repeat(count * 4)}</span>`
   })
+}
+
+/** The editor's text look, carried into copied html. */
+export interface CopyLook {
+  fontFamily: string
+  /** CSS px. */
+  fontSize: number
+  lineHeight: number
+}
+
+/**
+ * Inline the editor's paragraph look into copied html. Without it Word gives
+ * every pasted <p> its own "Normal (Web)" spacing (about a line before and
+ * after) and its default font, so the text pasted with source formatting looks
+ * nothing like the manuscript: here paragraphs have no gaps between them.
+ */
+function inlineLook(root: Element, look: CopyLook): void {
+  const pt = `${Math.round(look.fontSize * 0.75 * 2) / 2}pt`
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('p, h1, h2, h3, li, blockquote'))) {
+    if (el.closest('pre')) continue
+    if (el.tagName === 'P') {
+      el.style.marginTop = '0'
+      el.style.marginBottom = '0'
+      el.style.lineHeight = String(look.lineHeight)
+    }
+    // Headings keep their own size; everything else takes the editor's.
+    if (!/^H[1-3]$/.test(el.tagName)) el.style.fontSize = pt
+    el.style.fontFamily = look.fontFamily
+  }
+}
+
+/**
+ * Copied html as Word should receive it: the editor's look inlined, then
+ * tabs and space runs in Word's own markup (`wordSafeTabHtml`).
+ */
+export function wordSafeHtml(html: string, look: CopyLook): string {
+  const container = inertContainer()
+  container.innerHTML = html
+  inlineLook(container, look)
+  const styled = container.innerHTML
+  return styled.includes('\t') || / {2}/.test(styled) ? wordSafeTabHtml(styled) : styled
 }
 
 // --------------------------------------------------------------- paste ----

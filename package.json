@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.34",
+  "version": "1.0.35",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -27,7 +27,8 @@
     "dist:mac:publish": "electron-vite build && electron-builder --mac --publish always",
     "dist:dir": "electron-vite build && electron-builder --dir",
     "test:e2e": "electron-vite build && node tests/editor-e2e/suite.mjs current",
-    "test:e2e:compare": "node tests/editor-e2e/compare.mjs"
+    "test:e2e:compare": "node tests/editor-e2e/compare.mjs",
+    "test:ui": "electron-vite build && node tests/ui-audit/audit.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
@@ -57,7 +58,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^44.10.2",
-    "electron-builder": "^26.15.3",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^5.0.0",
     "playwright-core": "^1.55.0",
     "png2icons": "^2.0.1",
@@ -65,5 +66,10 @@
     "react-dom": "^18.3.1",
     "typescript": "^5.9.3",
     "vite": "^7.3.7"
+  },
+  "overrides": {
+    "tar": "^8.1.4",
+    "minimatch@^9.0.0": "^11.0.10",
+    "minimatch@^10.0.0": "^11.0.10"
   }
 }

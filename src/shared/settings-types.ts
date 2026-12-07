@@ -14,6 +14,42 @@ export const SETTINGS_SCHEMA_VERSION = 1
 
 export type Theme = 'light' | 'dark'
 
+/** Accent color of the interface (buttons, active items, highlights). */
+export type AccentColor = 'amber' | 'purple' | 'blue' | 'green' | 'rose' | 'graphite'
+
+export const ACCENT_COLORS: AccentColor[] = ['amber', 'purple', 'blue', 'green', 'rose', 'graphite']
+
+/** Accent shades per theme: base, hover, and text drawn on an accent fill. */
+export const ACCENT_PALETTE: Record<
+  AccentColor,
+  Record<Theme, { accent: string; hover: string; contrast: string }>
+> = {
+  amber: {
+    light: { accent: '#a9763a', hover: '#946531', contrast: '#ffffff' },
+    dark: { accent: '#d6a05f', hover: '#e3b074', contrast: '#1c1c1c' }
+  },
+  purple: {
+    light: { accent: '#7b4fe8', hover: '#6a3fd6', contrast: '#ffffff' },
+    dark: { accent: '#8a5cf5', hover: '#9d78f7', contrast: '#ffffff' }
+  },
+  blue: {
+    light: { accent: '#2f6fdc', hover: '#255fc4', contrast: '#ffffff' },
+    dark: { accent: '#4f8ff7', hover: '#6aa1f8', contrast: '#ffffff' }
+  },
+  green: {
+    light: { accent: '#2e8a57', hover: '#26774a', contrast: '#ffffff' },
+    dark: { accent: '#4caf7a', hover: '#5fbe8a', contrast: '#1c1c1c' }
+  },
+  rose: {
+    light: { accent: '#c7405f', hover: '#b13553', contrast: '#ffffff' },
+    dark: { accent: '#e0607e', hover: '#e77893', contrast: '#ffffff' }
+  },
+  graphite: {
+    light: { accent: '#555555', hover: '#444444', contrast: '#ffffff' },
+    dark: { accent: '#b3b3b3', hover: '#c8c8c8', contrast: '#1c1c1c' }
+  }
+}
+
 /** Interface language. */
 export type UiLanguage = 'en' | 'uk' | 'ru'
 
@@ -58,6 +94,8 @@ export interface AutoUpdateSettings {
 export interface GlobalSettings {
   schemaVersion: number
   theme: Theme
+  /** Interface accent color. */
+  accent: AccentColor
   /** Interface language (English by default). */
   language: UiLanguage
   /** Default writing-area values for new projects. */
@@ -99,6 +137,7 @@ export const DEFAULT_AUTO_UPDATE_SETTINGS: AutoUpdateSettings = {
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   schemaVersion: SETTINGS_SCHEMA_VERSION,
   theme: 'light',
+  accent: 'amber',
   language: 'en',
   defaults: { ...DEFAULT_PROJECT_SETTINGS },
   autosaveDelayMs: 600,

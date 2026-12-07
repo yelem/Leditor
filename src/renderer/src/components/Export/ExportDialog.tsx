@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type ChapterTitleMode,
   type ExportFormat,
@@ -10,6 +10,7 @@ import {
   pxToPt
 } from '@shared/export-types'
 import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
+import { exportWorkId } from '@shared/export-work'
 import { useProject, useSettings } from '@renderer/store'
 import { type TranslationKey } from '@shared/i18n'
 import { useT } from '@renderer/lib/i18n'
@@ -18,12 +19,24 @@ import { flushAll } from '@renderer/lib/flush-registry'
 import { NumberField } from '@renderer/components/common/NumberField'
 import { FontSelect } from '@renderer/components/common/FontSelect'
 import './export.css'
+import { Icon } from '@renderer/components/common/Icon'
+import { useFrameDim } from '@renderer/lib/frame-dim'
 
 const FORMATS: Array<{ value: ExportFormat; label: string; hintKey: TranslationKey }> = [
-  { value: 'docx', label: 'Word (.docx)', hintKey: 'export.docxHint' },
-  { value: 'fb2', label: 'FB2 (.fb2)', hintKey: 'export.fb2Hint' },
-  { value: 'epub', label: 'EPUB (.epub)', hintKey: 'export.epubHint' }
+  { value: 'docx', label: 'Word', hintKey: 'export.docxHint' },
+  { value: 'epub', label: 'EPUB', hintKey: 'export.epubHint' },
+  { value: 'fb2', label: 'FB2', hintKey: 'export.fb2Hint' }
 ]
+
+/** Common values offered in the dropdowns, as in Word. */
+const SIZE_PRESETS = [8, 9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 24]
+const LINE_PRESETS = [1, 1.15, 1.5, 2, 2.5, 3]
+
+const TITLE_HINTS: Record<ChapterTitleMode, TranslationKey> = {
+  heading: 'export.titleHint.heading',
+  centered: 'export.titleHint.centered',
+  none: 'export.titleHint.none'
+}
 
 const MARGIN_SIDES: Array<{ key: keyof PageMarginsCm; labelKey: TranslationKey }> = [
   { key: 'top', labelKey: 'export.marginTop' },
@@ -39,6 +52,8 @@ interface ExportDialogProps {
 }
 
 export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.Element {
+  // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
+  useFrameDim(true)
   const t = useT()
   const { projectPath, activeDocId, manifest } = useProject()
   const { settings, patch } = useSettings()
@@ -63,6 +78,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
     setStyle((s) => ({ ...s, ...partial }))
     setPresetId('')
   }
+
 
   const applyPreset = (id: string): void => {
     setPresetId(id)
@@ -104,28 +120,38 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // Preselect the folder this project exported to last time. A folder the
-  // user already picked in the meantime wins.
+  // Preselect the folder this work (else this project) exported to last time.
+  // Each work of a project has its folder remembered apart from the others.
+  const workId = useMemo(
+    () => (manifest ? exportWorkId(manifest.tree, granularity, activeDocId, selectionIds) : null),
+    [manifest, granularity, activeDocId, selectionIds]
+  )
+  const workTitle = workId ? manifest?.tree.find((n) => n.id === workId)?.title ?? null : null
+  // Once the user picks a folder by hand, switching the scope keeps it.
+  const pickedRef = useRef(false)
   useEffect(() => {
     if (!projectPath) return
     let cancelled = false
     window.api.export
-      .lastDir(projectPath)
+      .lastDir(projectPath, workId)
       .then((dir) => {
-        if (!cancelled && dir) setOutputDir((current) => current || dir)
+        if (!cancelled && dir && !pickedRef.current) setOutputDir(dir)
       })
       .catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [projectPath])
+  }, [projectPath, workId])
 
   // Subscribe to export progress.
   useEffect(() => window.api.export.onProgress(setProgress), [])
 
   const pickDir = async (): Promise<void> => {
     const dir = await window.api.dialog.pickDirectory()
-    if (dir) setOutputDir(dir)
+    if (dir) {
+      pickedRef.current = true
+      setOutputDir(dir)
+    }
   }
 
   const run = async (): Promise<void> => {
@@ -143,6 +169,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
         outputDir,
         currentDocId: activeDocId ?? undefined,
         nodeIds: selectionIds,
+        workId,
         style
       })
       setResult(res)
@@ -154,20 +181,56 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
     }
   }
 
-  const granularities: Array<{ value: ExportGranularity; label: string; disabled?: boolean }> = [
+  const granularities: Array<{
+    value: ExportGranularity
+    label: string
+    meta: string
+    disabled?: boolean
+  }> = [
     ...(hasSelection
       ? [
           {
             value: 'selection' as const,
-            label: t('export.selectionN', { n: selectionIds?.length ?? 0 })
+            label: t('export.selectionN', { n: selectionIds?.length ?? 0 }),
+            meta: t('export.filePerItem')
           }
         ]
       : []),
-    { value: 'project', label: t('export.wholeProject') },
-    { value: 'perFolder', label: t('export.perFolder') },
-    { value: 'perChapter', label: t('export.perChapter') },
-    { value: 'current', label: t('export.currentOnly'), disabled: !activeDocId }
+    { value: 'project', label: t('export.wholeProject'), meta: t('export.oneFile') },
+    { value: 'perFolder', label: t('export.perFolder'), meta: t('export.filePerFolder') },
+    { value: 'perChapter', label: t('export.perChapter'), meta: t('export.filePerChapter') },
+    {
+      value: 'current',
+      label: t('export.currentOnly'),
+      meta: t('export.oneFile'),
+      disabled: !activeDocId
+    }
   ]
+
+  const isDocx = format === 'docx'
+
+  const row = (label: string, control: JSX.Element, hint?: string): JSX.Element => (
+    <div className="export__row">
+      <span className="export__row-label">
+        {label}
+        {hint && <span className="export__row-hint">{hint}</span>}
+      </span>
+      {control}
+    </div>
+  )
+
+  const switchRow = (label: string, checked: boolean, onChange: (v: boolean) => void): JSX.Element => (
+    <label className="export__row export__row--switch">
+      <span className="export__row-label">{label}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
+  )
 
   return (
     <div className="export__backdrop" onMouseDown={onClose}>
@@ -175,292 +238,315 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
         <header className="export__header">
           <h2 className="export__title">{t('export.title')}</h2>
           <button type="button" className="settings__close" onClick={onClose} aria-label={t('common.close')}>
-            ✕
+            <Icon name="x" />
           </button>
         </header>
 
         <div className="export__body">
-          <section className="export__section">
-            <h3 className="export__heading">{t('export.format')}</h3>
-            <div className="export__formats">
-              {FORMATS.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  className={`export__format${format === f.value ? ' is-active' : ''}`}
-                  onClick={() => setFormat(f.value)}
+          {/* What and where. */}
+          <div className="export__col export__col--side">
+            <section>
+              <h3 className="export__heading">{t('export.format')}</h3>
+              <div className="export__tabs" role="radiogroup">
+                {FORMATS.map((f) => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={format === f.value}
+                    className={`export__format${format === f.value ? ' is-active' : ''}`}
+                    onClick={() => setFormat(f.value)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="export__caption">
+                {t(FORMATS.find((f) => f.value === format)!.hintKey)}
+              </p>
+            </section>
+
+            <section>
+              <h3 className="export__heading">{t('export.what')}</h3>
+              <div className="export__card">
+                {granularities.map((g) => (
+                  <label
+                    key={g.value}
+                    className={`export__radio${granularity === g.value ? ' is-active' : ''}${g.disabled ? ' is-disabled' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="granularity"
+                      checked={granularity === g.value}
+                      disabled={g.disabled}
+                      onChange={() => setGranularity(g.value)}
+                    />
+                    <span className="export__radio-label">{g.label}</span>
+                    <span className="export__radio-meta">{g.meta}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h3 className="export__heading">{t('export.destination')}</h3>
+              <div className="export__card export__dir">
+                <Icon name="folder" className="export__dir-icon" />
+                <span
+                  className={`export__dir-path${outputDir ? '' : ' is-empty'}`}
+                  title={outputDir || undefined}
                 >
-                  <span className="export__format-label">{f.label}</span>
-                  <span className="export__format-hint">{t(f.hintKey)}</span>
+                  {outputDir ? <bdi>{outputDir}</bdi> : t('export.notChosen')}
+                </span>
+                <button type="button" className="settings__minor-btn" onClick={() => void pickDir()}>
+                  {t('export.choose')}
                 </button>
-              ))}
-            </div>
-          </section>
+              </div>
+              {workTitle && (
+                <p className="export__caption">{t('export.dirForWork', { name: workTitle })}</p>
+              )}
+            </section>
+          </div>
 
-          <section className="export__section">
-            <h3 className="export__heading">{t('export.what')}</h3>
-            {granularities.map((g) => (
-              <label key={g.value} className={`export__radio${g.disabled ? ' is-disabled' : ''}`}>
-                <input
-                  type="radio"
-                  name="granularity"
-                  checked={granularity === g.value}
-                  disabled={g.disabled}
-                  onChange={() => setGranularity(g.value)}
-                />
-                <span>{g.label}</span>
-              </label>
-            ))}
-          </section>
+          {/* How it looks (DOCX/EPUB typography). */}
+          <div className="export__col export__col--main">
+            {format === 'fb2' ? (
+              <div className="export__empty">{t('export.fb2NoStyle')}</div>
+            ) : (
+              <>
+                <div className="export__main-head">
+                  <h3 className="export__heading">{t('export.styleHeading')}</h3>
+                  <div className="export__preset">
+                    {naming ? (
+                      <>
+                        <input
+                          className="export__control export__preset-field"
+                          autoFocus
+                          value={presetName}
+                          placeholder={t('export.presetNamePlaceholder')}
+                          onChange={(e) => setPresetName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') savePreset()
+                            else if (e.key === 'Escape') setNaming(false)
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="export__icon-btn"
+                          title={t('export.presetSaveConfirm')}
+                          aria-label={t('export.presetSaveConfirm')}
+                          disabled={!presetName.trim()}
+                          onClick={savePreset}
+                        >
+                          <Icon name="check" />
+                        </button>
+                        <button
+                          type="button"
+                          className="export__icon-btn"
+                          title={t('common.cancel')}
+                          aria-label={t('common.cancel')}
+                          onClick={() => setNaming(false)}
+                        >
+                          <Icon name="x" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <select
+                          className="export__control export__preset-field"
+                          value={presetId}
+                          title={t('export.preset')}
+                          aria-label={t('export.preset')}
+                          onChange={(e) => applyPreset(e.target.value)}
+                        >
+                          <option value="">{t('export.presetNone')}</option>
+                          {presets.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="export__icon-btn"
+                          title={t('export.presetSave')}
+                          aria-label={t('export.presetSave')}
+                          onClick={() => setNaming(true)}
+                        >
+                          <Icon name="plus" />
+                        </button>
+                        <button
+                          type="button"
+                          className="export__icon-btn"
+                          title={presetId ? t('export.presetDelete') : t('export.styleReset')}
+                          aria-label={presetId ? t('export.presetDelete') : t('export.styleReset')}
+                          onClick={() => {
+                            if (presetId) deletePreset()
+                            else setStyle(editorStyle())
+                          }}
+                        >
+                          <Icon name={presetId ? 'trash' : 'reset'} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
 
-          {format !== 'fb2' && (
-            <section className="export__section">
-              <h3 className="export__heading">{t('export.styleHeading')}</h3>
-              <p className="settings__note">{t('export.styleNote')}</p>
-
-              <div className="settings__field settings__field--stack">
-                <span className="settings__label">{t('export.preset')}</span>
-                <select
-                  className="settings__select"
-                  value={presetId}
-                  onChange={(e) => applyPreset(e.target.value)}
-                >
-                  <option value="">{t('export.presetNone')}</option>
-                  {presets.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <div className="settings__path-actions">
-                  {naming ? (
-                    <>
-                      <input
-                        className="settings__select"
-                        autoFocus
-                        value={presetName}
-                        placeholder={t('export.presetNamePlaceholder')}
-                        onChange={(e) => setPresetName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') savePreset()
-                          else if (e.key === 'Escape') setNaming(false)
-                        }}
-                      />
-                      <button type="button" className="settings__minor-btn" onClick={savePreset}>
-                        {t('export.presetSaveConfirm')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="settings__minor-btn"
-                        onClick={() => setNaming(true)}
-                      >
-                        {t('export.presetSave')}
-                      </button>
-                      <button
-                        type="button"
-                        className="settings__minor-btn"
-                        disabled={!presetId}
-                        onClick={deletePreset}
-                      >
-                        {t('export.presetDelete')}
-                      </button>
-                    </>
+                <h4 className="export__subheading">{t('export.groupText')}</h4>
+                <div className="export__card">
+                  {row(
+                    t('settings.font'),
+                    <FontSelect
+                      className="export__control"
+                      value={style.fontFamily}
+                      onChange={(v) => changeStyle({ fontFamily: v })}
+                    />
+                  )}
+                  {row(
+                    t('export.fontSizePt'),
+                    <NumberField
+                      value={style.fontSizePt}
+                      min={6}
+                      max={72}
+                      step={0.5}
+                      presets={SIZE_PRESETS}
+                      suffix={t('export.pt')}
+                      onCommit={(v) => changeStyle({ fontSizePt: v })}
+                    />
+                  )}
+                  {row(
+                    t('export.lineSpacing'),
+                    <NumberField
+                      value={style.lineHeight}
+                      min={1}
+                      max={4}
+                      step={0.05}
+                      presets={LINE_PRESETS}
+                      onCommit={(v) => changeStyle({ lineHeight: v })}
+                    />
                   )}
                 </div>
-              </div>
 
-              <div className="settings__field settings__field--stack">
-                <span className="settings__label">{t('settings.font')}</span>
-                <FontSelect
-                  className="settings__select"
-                  value={style.fontFamily}
-                  onChange={(v) => changeStyle({ fontFamily: v })}
-                />
-              </div>
-
-              <div className="settings__field">
-                <span className="settings__label">{t('export.fontSizePt')}</span>
-                <NumberField
-                  value={style.fontSizePt}
-                  min={6}
-                  max={72}
-                  step={0.5}
-                  suffix={t('export.pt')}
-                  onCommit={(v) => changeStyle({ fontSizePt: v })}
-                />
-              </div>
-
-              <div className="settings__field settings__field--stack">
-                <span className="settings__label">{t('export.paragraphSpacing')}</span>
-                <div className="export__margins">
-                  <label className="export__margin">
-                    <span>{t('export.spaceBefore')}</span>
+                <h4 className="export__subheading">{t('export.groupParagraphs')}</h4>
+                <div className="export__card">
+                  {row(
+                    t('export.spaceBefore'),
                     <NumberField
                       value={style.spaceBeforePt}
                       min={0}
                       max={72}
-                      step={1}
+                      step={6}
                       suffix={t('export.pt')}
                       onCommit={(v) => changeStyle({ spaceBeforePt: v })}
                     />
-                  </label>
-                  <label className="export__margin">
-                    <span>{t('export.spaceAfter')}</span>
+                  )}
+                  {row(
+                    t('export.spaceAfter'),
                     <NumberField
                       value={style.spaceAfterPt}
                       min={0}
                       max={72}
-                      step={1}
+                      step={6}
                       suffix={t('export.pt')}
                       onCommit={(v) => changeStyle({ spaceAfterPt: v })}
                     />
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings__field">
-                <span className="settings__label">{t('settings.lineHeight')}</span>
-                <NumberField
-                  value={style.lineHeight}
-                  min={1}
-                  max={4}
-                  step={0.1}
-                  onCommit={(v) => changeStyle({ lineHeight: v })}
-                />
-              </div>
-
-              <label className="settings__field settings__field--checkbox">
-                <input
-                  type="checkbox"
-                  checked={style.justify}
-                  onChange={(e) => changeStyle({ justify: e.target.checked })}
-                />
-                <span>{t('export.justify')}</span>
-              </label>
-
-              <label className="settings__field settings__field--checkbox">
-                <input
-                  type="checkbox"
-                  checked={style.hyphenation}
-                  onChange={(e) => changeStyle({ hyphenation: e.target.checked })}
-                />
-                <span>{t('export.hyphenation')}</span>
-              </label>
-
-              <div className="settings__field settings__field--stack">
-                <span className="settings__label">{t('export.chapterTitle')}</span>
-                <select
-                  className="settings__select"
-                  value={style.chapterTitle}
-                  onChange={(e) => changeStyle({ chapterTitle: e.target.value as ChapterTitleMode })}
-                >
-                  <option value="heading">{t('export.titleHeading')}</option>
-                  <option value="centered">{t('export.titleCentered')}</option>
-                  <option value="none">{t('export.titleNone')}</option>
-                </select>
-              </div>
-
-              {format === 'docx' && (
-                <>
-                  <div className="settings__field">
-                    <span className="settings__label">{t('export.pageSize')}</span>
+                  )}
+                  {switchRow(t('export.justify'), style.justify, (v) => changeStyle({ justify: v }))}
+                  {switchRow(t('export.hyphenation'), style.hyphenation, (v) =>
+                    changeStyle({ hyphenation: v })
+                  )}
+                  {row(
+                    t('export.chapterTitle'),
                     <select
-                      className="settings__select"
-                      value={style.pageSize}
-                      onChange={(e) => changeStyle({ pageSize: e.target.value as PageSize })}
+                      className="export__control"
+                      value={style.chapterTitle}
+                      onChange={(e) => changeStyle({ chapterTitle: e.target.value as ChapterTitleMode })}
                     >
-                      <option value="a4">A4</option>
-                      <option value="a5">A5</option>
-                      <option value="letter">Letter</option>
-                    </select>
-                  </div>
+                      <option value="heading">{t('export.titleHeading')}</option>
+                      <option value="centered">{t('export.titleCentered')}</option>
+                      <option value="none">{t('export.titleNone')}</option>
+                    </select>,
+                    t(TITLE_HINTS[style.chapterTitle])
+                  )}
+                </div>
 
-                  <div className="settings__field settings__field--stack">
-                    <span className="settings__label">{t('export.margins')}</span>
-                    <div className="export__margins">
+                {isDocx && (
+                  <>
+                    <h4 className="export__subheading">{t('export.groupPage')}</h4>
+                    <div className="export__card">
+                      {row(
+                        t('export.pageSize'),
+                        <select
+                          className="export__control"
+                          value={style.pageSize}
+                          onChange={(e) => changeStyle({ pageSize: e.target.value as PageSize })}
+                        >
+                          <option value="a4">A4</option>
+                          <option value="a5">A5</option>
+                          <option value="letter">Letter</option>
+                        </select>
+                      )}
                       {MARGIN_SIDES.map(({ key, labelKey }) => (
-                        <label key={key} className="export__margin">
-                          <span>{t(labelKey)}</span>
-                          <NumberField
-                            value={style.margins[key]}
-                            min={0}
-                            max={10}
-                            step={0.5}
-                            suffix={t('export.cm')}
-                            onCommit={(v) => changeStyle({ margins: { ...style.margins, [key]: v } })}
-                          />
-                        </label>
+                        <Fragment key={key}>
+                          {row(
+                            t(labelKey),
+                            <NumberField
+                              value={style.margins[key]}
+                              min={0}
+                              max={10}
+                              step={0.5}
+                              suffix={t('export.cm')}
+                              onCommit={(v) => changeStyle({ margins: { ...style.margins, [key]: v } })}
+                            />
+                          )}
+                        </Fragment>
                       ))}
                     </div>
-                  </div>
-                </>
-              )}
-
-              <button
-                type="button"
-                className="settings__minor-btn"
-                onClick={() => {
-                  setStyle(editorStyle())
-                  setPresetId('')
-                }}
-              >
-                {t('export.styleReset')}
-              </button>
-            </section>
-          )}
-
-          <section className="export__section">
-            <h3 className="export__heading">{t('export.destination')}</h3>
-            <div className="export__dir">
-              <span className="export__dir-path" title={outputDir || undefined}>
-                {outputDir || t('export.notChosen')}
-              </span>
-              <button type="button" className="settings__minor-btn" onClick={() => void pickDir()}>
-                {t('export.choose')}
-              </button>
-            </div>
-          </section>
-
-          {busy && progress && (
-            <div className="export__progress-wrap">
-              <div className="export__progress">
-                <div
-                  className="export__progress-fill"
-                  style={{
-                    width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%`
-                  }}
-                />
-              </div>
-              <span className="export__progress-text">
-                {t('export.progress', { done: progress.done, total: progress.total })}
-              </span>
-            </div>
-          )}
-          {error && <p className="export__error">{error}</p>}
-          {result && (
-            <p className="export__ok">
-              {t('export.doneN', { n: result.files.length })}{' '}
-              <button
-                type="button"
-                className="export__link"
-                onClick={() => void window.api.dialog.openPath(outputDir)}
-              >
-                {t('export.openFolder')}
-              </button>
-            </p>
-          )}
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         <footer className="export__footer">
-          <button type="button" className="settings__minor-btn" onClick={onClose}>
+          <div className="export__status">
+            {busy && progress ? (
+              <>
+                <div className="export__progress">
+                  <div
+                    className="export__progress-fill"
+                    style={{
+                      width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%`
+                    }}
+                  />
+                </div>
+                <span className="export__muted">
+                  {t('export.progress', { done: progress.done, total: progress.total })}
+                </span>
+              </>
+            ) : error ? (
+              <span className="export__error">{error}</span>
+            ) : result ? (
+              <span className="export__ok">
+                <Icon name="check" />
+                {t('export.doneN', { n: result.files.length })}
+                <button
+                  type="button"
+                  className="export__link"
+                  onClick={() => void window.api.dialog.openPath(outputDir)}
+                >
+                  {t('export.openFolder')}
+                </button>
+              </span>
+            ) : null}
+          </div>
+          <button type="button" className="btn" onClick={onClose}>
             {t('common.close')}
           </button>
           <button
             type="button"
-            className="export__run"
+            className="btn btn--primary export__run"
             disabled={busy || !outputDir || !projectPath}
             onClick={() => void run()}
           >

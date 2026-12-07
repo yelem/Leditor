@@ -24,6 +24,8 @@ export interface TreeNode {
   type: NodeType
   title: string
   children: TreeNode[]
+  /** Short summary of a chapter, shown on the card board. */
+  synopsis?: string
 }
 
 /** Writing-area settings specific to the project. */

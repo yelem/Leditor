@@ -2,42 +2,78 @@
    Global tokens, themes and base styles
    ============================================================ */
 
+/* Palettes follow Obsidian's base scales: neutral greys, sidebars a step
+   apart from the writing area, one accent color (chosen in settings and set
+   on the root by the settings store; the values here are the fallback). */
 :root,
 :root[data-theme='light'] {
-  --bg: #f4f2ec;
-  --bg-panel: #fbfaf6;
+  color-scheme: light;
+  --bg: #f0f0f0;
+  --bg-panel: #f6f6f6;
   --bg-elevated: #ffffff;
-  --bg-hover: #ece8df;
-  --bg-selected: #e6ddcb;
-  --text: #211f1b;
-  --text-muted: #6f6a60;
-  --text-faint: #9a9488;
-  --border: #e0dccf;
-  --border-strong: #cfc9b8;
+  --bg-hover: #ebebeb;
+  --bg-selected: #e3e3e3;
+  --text: #222222;
+  --text-muted: #5c5c5c;
+  --select-arrow: url('../assets/chevron-down-light.svg');
+  --text-faint: #ababab;
+  --border: #e0e0e0;
+  --border-strong: #d4d4d4;
   --accent: #a9763a;
   --accent-hover: #946531;
   --accent-contrast: #ffffff;
-  --shadow: 0 1px 3px rgba(40, 32, 18, 0.08);
-  /* Background around the editor page — deeper than the base. */
-  --editor-bg: #e7e3d8;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* The writing area. */
+  --editor-bg: #ffffff;
+  /* The desk around the page, and the page itself. */
+  --canvas-bg: #e8e8e8;
+  --page-bg: #ffffff;
+  --page-border: #dddddd;
+  --page-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 28px rgba(0, 0, 0, 0.07);
+  /* Regular (non-accent) buttons. */
+  --btn-bg: #ffffff;
+  --btn-bg-hover: #f2f2f2;
+  --btn-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+
+  /* Shared sizes (both themes). */
+  /* One radius scale for the whole UI: small details (keys, counters, the
+     page), controls (buttons, fields, tabs, rows), surfaces (cards, menus,
+     the chat field), dialogs. */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --control-h: 28px;
+  --control-h-lg: 30px;
+  /* Height of every column header, so their bottom borders line up. */
+  --header-h: 36px;
 }
 
 :root[data-theme='dark'] {
-  --bg: #17150f;
-  --bg-panel: #201d16;
-  --bg-elevated: #29251c;
-  --bg-hover: #2c2820;
-  --bg-selected: #3a3328;
-  --text: #ece7da;
-  --text-muted: #a39c8c;
-  --text-faint: #756f61;
-  --border: #322d23;
-  --border-strong: #443e30;
+  color-scheme: dark;
+  --bg: #232323;
+  --bg-panel: #262626;
+  --bg-elevated: #2b2b2b;
+  --bg-hover: #303030;
+  --bg-selected: #363636;
+  --text: #dadada;
+  --text-muted: #b3b3b3;
+  --select-arrow: url('../assets/chevron-down-dark.svg');
+  --text-faint: #666666;
+  --border: #333333;
+  --border-strong: #3f3f3f;
   --accent: #d6a05f;
   --accent-hover: #e3b074;
-  --accent-contrast: #1a1610;
-  --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  --editor-bg: #100e09;
+  --accent-contrast: #1c1c1c;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --editor-bg: #1e1e1e;
+  --canvas-bg: #1a1a1a;
+  --page-bg: #242424;
+  --page-border: #2f2f2f;
+  --page-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 10px 32px rgba(0, 0, 0, 0.45);
+  --btn-bg: #363636;
+  --btn-bg-hover: #3f3f3f;
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 * {
@@ -53,7 +89,7 @@ body,
 
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -82,6 +118,19 @@ button {
   cursor: pointer;
 }
 
+/* Everything else that reacts to a click shows the same hand cursor. */
+input[type='checkbox'],
+input[type='radio'],
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']),
+select,
+summary,
+[role='button'],
+[role='tab'],
+[role='option'] {
+  cursor: pointer;
+}
+
 button:disabled {
   cursor: default;
   opacity: 0.55;
@@ -89,13 +138,13 @@ button:disabled {
 
 /* Thin scrollbars matching the dark/light theme. */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -103,4 +152,102 @@ button:disabled {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-faint);
   background-clip: padding-box;
+}
+
+/* SVG line icons (components/common/Icon). */
+.icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: -2px;
+}
+
+/* A button holding just an icon centres it. */
+button:has(> .icon:only-child) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* On/off switch: <input type="checkbox" role="switch" class="switch">. */
+input.switch {
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  background: var(--border-strong);
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
+}
+
+input.switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+input.switch:checked {
+  background: var(--accent);
+}
+
+input.switch:checked::before {
+  transform: translateX(12px);
+}
+
+input.switch:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+input.switch:disabled {
+  opacity: 0.45;
+}
+
+/* Dialog action buttons: one size for every footer, primary in the accent. */
+.btn {
+  height: var(--control-h-lg);
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--btn-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--btn-bg-hover);
+}
+
+.btn--primary {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Selects draw the same thin chevron as the app's number comboboxes, in
+   place of the system's heavier arrow. It is a bundled file, not a data: URI:
+   the CSP admits no data: images. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 26px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 12px 12px;
+}
+
+select:not([multiple]):not([size]):disabled {
+  opacity: 0.55;
 }

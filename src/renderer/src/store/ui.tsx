@@ -22,6 +22,26 @@ interface UiState {
   rightCollapsed: boolean
 }
 
+/** App-level dialogs (opened from the toolbar, the command palette, shortcuts). */
+export type DialogKind = 'settings' | 'backups' | 'export' | 'stats' | 'shortcuts'
+
+/** Command palette mode: actions, or jump to a chapter. */
+export type PaletteMode = 'commands' | 'files'
+
+/** Tab of the left panel. */
+export type LeftTab = 'project' | 'search'
+
+/**
+ * A search hit to show once its chapter is loaded: the editor opens its find
+ * bar with the query and selects the n-th match.
+ */
+export interface PendingFind {
+  docId: string
+  query: string
+  caseSensitive: boolean
+  index: number
+}
+
 interface UiContextValue extends UiState {
   /** Focus mode: editor only, no panels or toolbar. */
   focusMode: boolean
@@ -31,6 +51,20 @@ interface UiContextValue extends UiState {
   toggleRight: () => void
   toggleFocus: () => void
   setFocus: (value: boolean) => void
+  dialog: DialogKind | null
+  openDialog: (kind: DialogKind) => void
+  closeDialog: () => void
+  palette: PaletteMode | null
+  openPalette: (mode: PaletteMode) => void
+  closePalette: () => void
+  leftTab: LeftTab
+  setLeftTab: (tab: LeftTab) => void
+  /** Show the project search (opens the left panel) and focus its field. */
+  showSearch: () => void
+  /** Bumped by showSearch: the search field focuses itself when it changes. */
+  searchFocusTick: number
+  pendingFind: PendingFind | null
+  setPendingFind: (find: PendingFind | null) => void
 }
 
 const STORAGE_KEY = 'book-editor.ui'
@@ -76,6 +110,11 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
   const [state, setState] = useState<UiState>(loadState)
   // Focus mode is not persisted between launches (always starts off).
   const [focusMode, setFocusMode] = useState(false)
+  const [dialog, setDialog] = useState<DialogKind | null>(null)
+  const [palette, setPalette] = useState<PaletteMode | null>(null)
+  const [leftTab, setLeftTab] = useState<LeftTab>('project')
+  const [searchFocusTick, setSearchFocusTick] = useState(0)
+  const [pendingFind, setPendingFind] = useState<PendingFind | null>(null)
 
   // Persist the layout between launches.
   useEffect(() => {
@@ -112,6 +151,21 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
   const toggleFocus = useCallback(() => setFocusMode((v) => !v), [])
   const setFocus = useCallback((value: boolean) => setFocusMode(value), [])
 
+  const openDialog = useCallback((kind: DialogKind) => {
+    setPalette(null)
+    setDialog(kind)
+  }, [])
+  const closeDialog = useCallback(() => setDialog(null), [])
+  const openPalette = useCallback((mode: PaletteMode) => setPalette(mode), [])
+  const closePalette = useCallback(() => setPalette(null), [])
+
+  const showSearch = useCallback(() => {
+    setFocusMode(false)
+    setState((s) => (s.leftCollapsed ? { ...s, leftCollapsed: false } : s))
+    setLeftTab('search')
+    setSearchFocusTick((n) => n + 1)
+  }, [])
+
   const value = useMemo<UiContextValue>(
     () => ({
       ...state,
@@ -121,9 +175,40 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       toggleLeft,
       toggleRight,
       toggleFocus,
-      setFocus
+      setFocus,
+      dialog,
+      openDialog,
+      closeDialog,
+      palette,
+      openPalette,
+      closePalette,
+      leftTab,
+      setLeftTab,
+      showSearch,
+      searchFocusTick,
+      pendingFind,
+      setPendingFind
     }),
-    [state, focusMode, resizeLeft, resizeRight, toggleLeft, toggleRight, toggleFocus, setFocus]
+    [
+      state,
+      focusMode,
+      resizeLeft,
+      resizeRight,
+      toggleLeft,
+      toggleRight,
+      toggleFocus,
+      setFocus,
+      dialog,
+      openDialog,
+      closeDialog,
+      palette,
+      openPalette,
+      closePalette,
+      leftTab,
+      showSearch,
+      searchFocusTick,
+      pendingFind
+    ]
   )
 
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>

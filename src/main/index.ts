@@ -17,6 +17,42 @@ import { registerUpdateIpc } from './ipc/updater'
 import { initUpdater, checkForUpdates } from './services/updater'
 
 let mainWindow: BrowserWindow | null = null
+
+// --- Window frame -------------------------------------------------------------
+// The native title bar is hidden: the app toolbar is the title bar, and the
+// system window buttons are drawn over its right end (Windows/Linux) or the
+// traffic lights over its left end (macOS). Their colors follow the theme.
+type FrameTheme = 'light' | 'dark'
+/** Toolbar height in the renderer (toolbar.css) minus its bottom border,
+ *  which the window buttons must not cover. */
+const TITLE_BAR_HEIGHT = 39
+const FRAME_COLORS: Record<FrameTheme, { color: string; symbolColor: string; background: string }> = {
+  light: { color: '#f6f6f6', symbolColor: '#5c5c5c', background: '#e8e8e8' },
+  dark: { color: '#262626', symbolColor: '#b3b3b3', background: '#1a1a1a' }
+}
+let frameTheme: FrameTheme = 'light'
+
+/** A #rrggbb color under a black layer of opacity `alpha` (a modal backdrop). */
+function darken(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const ch = (shift: number): string =>
+    Math.round(((n >> shift) & 0xff) * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0')
+  return `#${ch(16)}${ch(8)}${ch(0)}`
+}
+
+function applyFrameTheme(win: BrowserWindow, theme: FrameTheme, dim = 0): void {
+  const c = FRAME_COLORS[theme]
+  win.setBackgroundColor(c.background)
+  if (process.platform !== 'darwin') {
+    win.setTitleBarOverlay({
+      color: darken(c.color, dim),
+      symbolColor: darken(c.symbolColor, dim),
+      height: TITLE_BAR_HEIGHT
+    })
+  }
+}
 // Project path to open as soon as the renderer is ready.
 let pendingProjectPath: string | null = null
 
@@ -94,6 +130,19 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     title: 'Leditor',
+    backgroundColor: FRAME_COLORS[frameTheme].background,
+    titleBarStyle: 'hidden',
+    // Window buttons over the toolbar; on macOS `true` only enables the
+    // titlebar-area CSS variables the toolbar uses to clear the traffic lights.
+    ...(process.platform === 'darwin'
+      ? { titleBarOverlay: true, trafficLightPosition: { x: 14, y: 13 } }
+      : {
+          titleBarOverlay: {
+            color: FRAME_COLORS[frameTheme].color,
+            symbolColor: FRAME_COLORS[frameTheme].symbolColor,
+            height: TITLE_BAR_HEIGHT
+          }
+        }),
     // Only in development: resources/ is electron-builder's buildResources
     // folder, so it is not inside the packaged app — and a packaged build takes
     // its icon from the executable (Windows) or the bundle (macOS) anyway.
@@ -149,33 +198,11 @@ function createWindow(): void {
     /* spell checker unavailable — not critical */
   }
 
-  // Context menu in editable fields: AI actions (in the editor),
-  // spelling suggestions, add-to-dictionary, clipboard editing.
+  // Context menu in editable fields: spelling suggestions, add-to-dictionary,
+  // clipboard editing, then the AI check of the selection (in the editor).
   win.webContents.on('context-menu', (_event, params) => {
     if (!params.isEditable) return
     const menu = new Menu()
-
-    // AI actions apply to the prose editor (contenteditable), not textarea/input.
-    const formControl = (params as { formControlType?: string }).formControlType ?? ''
-    const isFormField =
-      formControl === 'text-area' ||
-      formControl.startsWith('input') ||
-      formControl.startsWith('select')
-    if (!isFormField && params.selectionText.trim().length > 0) {
-      menu.append(
-        new MenuItem({
-          label: tMain('main.menuCheckErrors'),
-          click: () => win.webContents.send(IpcChannels.editorAiAction, 'grammar')
-        })
-      )
-      menu.append(
-        new MenuItem({
-          label: tMain('main.menuRewrite'),
-          click: () => win.webContents.send(IpcChannels.editorAiAction, 'rewrite')
-        })
-      )
-      menu.append(new MenuItem({ type: 'separator' }))
-    }
 
     if (params.misspelledWord) {
       for (const suggestion of params.dictionarySuggestions) {
@@ -203,6 +230,23 @@ function createWindow(): void {
     menu.append(new MenuItem({ role: 'copy', label: tMain('main.menuCopy') }))
     menu.append(new MenuItem({ role: 'paste', label: tMain('main.menuPaste') }))
     menu.append(new MenuItem({ role: 'selectAll', label: tMain('main.menuSelectAll') }))
+
+    // The AI check applies to the prose editor (contenteditable), not to
+    // textarea/input fields.
+    const formControl = (params as { formControlType?: string }).formControlType ?? ''
+    const isFormField =
+      formControl === 'text-area' ||
+      formControl.startsWith('input') ||
+      formControl.startsWith('select')
+    if (!isFormField && params.selectionText.trim().length > 0) {
+      menu.append(new MenuItem({ type: 'separator' }))
+      menu.append(
+        new MenuItem({
+          label: tMain('main.menuCheckErrors'),
+          click: () => win.webContents.send(IpcChannels.editorAiAction, 'grammar')
+        })
+      )
+    }
     menu.popup()
   })
 
@@ -256,6 +300,15 @@ function registerIpcHandlers(): void {
   // The renderer wrote its unsaved changes — closing/quitting may continue.
   ipcMain.handle(IpcChannels.appCloseReady, () => {
     resolveRendererFlush()
+  })
+
+  // Theme changed in the renderer: recolor the window frame.
+  ipcMain.handle(IpcChannels.appSetTheme, (e, theme: unknown, dim: unknown) => {
+    if (theme !== 'light' && theme !== 'dark') return
+    frameTheme = theme
+    const alpha = typeof dim === 'number' && dim > 0 ? Math.min(dim, 0.8) : 0
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (win && !win.isDestroyed()) applyFrameTheme(win, theme, alpha)
   })
 
   // Custom spelling dictionary.
@@ -352,7 +405,7 @@ app.on('open-file', (event, filePath) => {
   if (filePath.toLowerCase().endsWith(PROJECT_EXTENSION)) requestOpenProject(filePath)
 })
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return
 
   electronApp.setAppUserModelId('com.leditor.app')
@@ -399,6 +452,12 @@ app.whenReady().then(() => {
   const startupProject = extractProjectPath(process.argv.slice(1))
   if (startupProject) pendingProjectPath = startupProject
 
+  // The frame takes the saved theme from the start (no light flash in dark mode).
+  await getSettings()
+    .then((s) => {
+      frameTheme = s.theme
+    })
+    .catch(() => undefined)
   createWindow()
 
   // Silent update check on startup (skipped in dev; gated by user settings).

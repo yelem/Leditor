@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useProject, useSettings } from '@renderer/store'
 import { LANGUAGE_LABELS, type TranslationKey } from '@shared/i18n'
-import { UI_LANGUAGES } from '@shared/settings-types'
+import { ACCENT_COLORS, ACCENT_PALETTE, UI_LANGUAGES } from '@shared/settings-types'
 import { useT } from '@renderer/lib/i18n'
-import { NumberField } from '@renderer/components/common/NumberField'
+import { NumberField, FONT_PX_PRESETS, LINE_HEIGHT_PRESETS } from '@renderer/components/common/NumberField'
 import { FontSelect } from '@renderer/components/common/FontSelect'
 import { AiSettingsSection } from './AiSettings'
 import { SpellSettingsSection } from './SpellSettings'
 import { UpdateSettingsSection } from './UpdateSettings'
 import './settings.css'
+import { Icon } from '@renderer/components/common/Icon'
+import { useFrameDim } from '@renderer/lib/frame-dim'
 
 type TabId = 'appearance' | 'typography' | 'export' | 'saving' | 'ai' | 'spell' | 'update'
 
@@ -24,6 +26,8 @@ const TABS: Array<{ id: TabId; labelKey: TranslationKey }> = [
 
 /** Global application settings screen (stored in userData). */
 export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Element {
+  // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
+  useFrameDim(true)
   const t = useT()
   const { settings, patch, adopt } = useSettings()
   const { manifest, updateSettings } = useProject()
@@ -69,7 +73,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
         <header className="settings__header">
           <h2 className="settings__title">{t('settings.title')}</h2>
           <button type="button" className="settings__close" onClick={onClose} aria-label={t('common.close')}>
-            ✕
+            <Icon name="x" />
           </button>
         </header>
 
@@ -129,6 +133,25 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                 </section>
 
                 <section className="settings__section">
+                  <h3 className="settings__heading">{t('settings.accent')}</h3>
+                  <div className="settings__swatches" role="radiogroup" aria-label={t('settings.accent')}>
+                    {ACCENT_COLORS.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={settings.accent === id}
+                        className={`settings__swatch${settings.accent === id ? ' is-active' : ''}`}
+                        style={{ background: ACCENT_PALETTE[id][settings.theme].accent }}
+                        title={t(`accent.${id}`)}
+                        aria-label={t(`accent.${id}`)}
+                        onClick={() => patch({ accent: id })}
+                      />
+                    ))}
+                  </div>
+                </section>
+
+                <section className="settings__section">
                   <h3 className="settings__heading">{t('settings.defaultsHeading')}</h3>
                   <p className="settings__note">{t('settings.defaultsNote')}</p>
 
@@ -144,6 +167,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                   <div className="settings__field">
                     <span className="settings__label">{t('settings.fontSize')}</span>
                     <NumberField
+                      presets={FONT_PX_PRESETS}
                       value={defaults.fontSize}
                       min={8}
                       max={120}
@@ -155,6 +179,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                   <div className="settings__field">
                     <span className="settings__label">{t('settings.lineHeight')}</span>
                     <NumberField
+                      presets={LINE_HEIGHT_PRESETS}
                       value={defaults.lineHeight}
                       min={1}
                       max={4}
@@ -222,26 +247,30 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                   </div>
                 </div>
 
-                <label className="settings__field settings__field--checkbox">
+                <label className="settings__field settings__field--switch">
+                  <span>{t('settings.dashes')}</span>
                   <input
                     type="checkbox"
+                    role="switch"
+                    className="switch"
                     checked={typography.dashes}
                     onChange={(e) =>
                       patch({ typography: { ...typography, dashes: e.target.checked } })
                     }
                   />
-                  <span>{t('settings.dashes')}</span>
                 </label>
 
-                <label className="settings__field settings__field--checkbox">
+                <label className="settings__field settings__field--switch">
+                  <span>{t('settings.ellipsis')}</span>
                   <input
                     type="checkbox"
+                    role="switch"
+                    className="switch"
                     checked={typography.ellipsis}
                     onChange={(e) =>
                       patch({ typography: { ...typography, ellipsis: e.target.checked } })
                     }
                   />
-                  <span>{t('settings.ellipsis')}</span>
                 </label>
               </section>
             )}
@@ -380,22 +409,26 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                     />
                   </div>
 
-                  <label className="settings__field settings__field--checkbox">
+                  <label className="settings__field settings__field--switch">
+                    <span>{t('settings.snapshotOnOpen')}</span>
                     <input
                       type="checkbox"
+                      role="switch"
+                      className="switch"
                       checked={backup.onOpen}
                       onChange={(e) => patch({ backup: { ...backup, onOpen: e.target.checked } })}
                     />
-                    <span>{t('settings.snapshotOnOpen')}</span>
                   </label>
 
-                  <label className="settings__field settings__field--checkbox">
+                  <label className="settings__field settings__field--switch">
+                    <span>{t('settings.snapshotOnClose')}</span>
                     <input
                       type="checkbox"
+                      role="switch"
+                      className="switch"
                       checked={backup.onClose}
                       onChange={(e) => patch({ backup: { ...backup, onClose: e.target.checked } })}
                     />
-                    <span>{t('settings.snapshotOnClose')}</span>
                   </label>
                 </section>
               </>

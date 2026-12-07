@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '@renderer/lib/i18n'
+import { useFrameDim } from '@renderer/lib/frame-dim'
 import './modal.css'
 
 interface ConfirmDialogProps {
@@ -24,6 +25,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps): JSX.Element {
   const t = useT()
   const confirmRef = useRef<HTMLButtonElement>(null)
+  useFrameDim(true)
 
   useEffect(() => {
     confirmRef.current?.focus()

@@ -1,18 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUi, useProject } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
-import { SettingsDialog } from '@renderer/components/Settings'
-import { BackupsDialog } from '@renderer/components/Backups/BackupsDialog'
-import { ExportDialog } from '@renderer/components/Export/ExportDialog'
+import { formatShortcut } from '@renderer/components/Palette/commands'
 import './toolbar.css'
 
+/** Sidebar toggle icon: a window with the left or right column marked. */
+function PanelIcon({ side }: { side: 'left' | 'right' }): JSX.Element {
+  const x = side === 'left' ? 9 : 15
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d={`M${x} 4v16`} />
+    </svg>
+  )
+}
+
+/**
+ * The app toolbar, which is also the window title bar: the empty space drags
+ * the window, the system window buttons sit over its right end (Windows) or
+ * left end (macOS). The centre holds the project name as a command-palette
+ * field, like an editor's "command center".
+ */
 export function Toolbar(): JSX.Element {
   const t = useT()
-  const { leftCollapsed, rightCollapsed, toggleLeft, toggleRight } = useUi()
-  const { manifest, busy, createProject, openProject, closeProject, showCombined } = useProject()
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [backupsOpen, setBackupsOpen] = useState(false)
-  const [exportOpen, setExportOpen] = useState(false)
+  const { leftCollapsed, rightCollapsed, toggleLeft, toggleRight, openDialog, openPalette } = useUi()
+  const { manifest, busy, createProject, openProject, closeProject, showCombined, showBoard } =
+    useProject()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPos, setMenuPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 })
@@ -52,30 +75,30 @@ export function Toolbar(): JSX.Element {
 
   return (
     <>
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
-      {backupsOpen && <BackupsDialog onClose={() => setBackupsOpen(false)} />}
-      {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} />}
       <header className="toolbar">
         <div className="toolbar__group">
           <button
             type="button"
-            className={`toolbar__icon-toggle${leftCollapsed ? '' : ' is-active'}`}
+            className="toolbar__icon-toggle"
             onClick={toggleLeft}
             title={leftCollapsed ? t('toolbar.showLeft') : t('toolbar.hideLeft')}
             aria-pressed={!leftCollapsed}
           >
-            ▌
+            <PanelIcon side="left" />
           </button>
 
           <div className="toolbar__dropdown" ref={menuRef}>
           <button
             ref={menuBtnRef}
             type="button"
-            className={`toolbar__btn${menuOpen ? ' is-active' : ''}`}
+            className={`toolbar__menu-btn${menuOpen ? ' is-active' : ''}`}
             onClick={openMenu}
             disabled={busy}
           >
-            {t('toolbar.project')} ▾
+            {t('toolbar.project')}
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
           </button>
 
           {menuOpen && (
@@ -100,10 +123,20 @@ export function Toolbar(): JSX.Element {
                   >
                     {t('toolbar.combineAll')}
                   </li>
-                  <li className="toolbar__menu-item" onClick={() => run(() => setExportOpen(true))}>
+                  <li
+                    className="toolbar__menu-item"
+                    onClick={() => run(() => showBoard({ type: 'all' }))}
+                  >
+                    {t('toolbar.board')}
+                  </li>
+                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('stats'))}>
+                    {t('toolbar.stats')}
+                  </li>
+                  <li className="toolbar__menu-sep" />
+                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('export'))}>
                     {t('toolbar.export')}
                   </li>
-                  <li className="toolbar__menu-item" onClick={() => run(() => setBackupsOpen(true))}>
+                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('backups'))}>
                     {t('toolbar.backups')}
                   </li>
                 </>
@@ -113,21 +146,42 @@ export function Toolbar(): JSX.Element {
           </div>
         </div>
 
-        <div className="toolbar__title">
-          <span className="toolbar__project-name">{manifest?.title ?? t('toolbar.noProject')}</span>
-          {!manifest && <span className="toolbar__badge">{t('toolbar.badgeNoProject')}</span>}
-        </div>
+        <button
+          type="button"
+          className="toolbar__center"
+          title={t('toolbar.commandsTitle')}
+          onClick={() => openPalette('commands')}
+        >
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className={`toolbar__project-name${manifest ? '' : ' is-empty'}`}>
+            {manifest?.title ?? t('toolbar.noProject')}
+          </span>
+          <kbd className="toolbar__kbd">{formatShortcut({ code: 'KeyP' })}</kbd>
+        </button>
 
         <div className="toolbar__group toolbar__group--right">
           <button
             type="button"
             className="toolbar__icon-toggle"
             title={t('toolbar.settings')}
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => openDialog('settings')}
           >
             <svg
-              width="17"
-              height="17"
+              width="16"
+              height="16"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -142,12 +196,12 @@ export function Toolbar(): JSX.Element {
           </button>
           <button
             type="button"
-            className={`toolbar__icon-toggle${rightCollapsed ? '' : ' is-active'}`}
+            className="toolbar__icon-toggle"
             onClick={toggleRight}
             title={rightCollapsed ? t('toolbar.showRight') : t('toolbar.hideRight')}
             aria-pressed={!rightCollapsed}
           >
-            ▐
+            <PanelIcon side="right" />
           </button>
         </div>
       </header>

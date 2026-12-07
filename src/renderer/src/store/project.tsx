@@ -25,6 +25,8 @@ interface ProjectState {
   error: string | null
   /** Active combined view (or null — the regular editor). */
   combinedScope: CombinedScope | null
+  /** Active card board (or null). Same scopes as the combined view. */
+  boardScope: CombinedScope | null
 }
 
 interface ProjectContextValue extends ProjectState {
@@ -67,6 +69,12 @@ interface ProjectContextValue extends ProjectState {
   showCombined: (scope: CombinedScope) => void
   /** Close the combined view. */
   closeCombined: () => void
+  /** Open the card board (everything/one folder). */
+  showBoard: (scope: CombinedScope) => void
+  /** Close the card board. */
+  closeBoard: () => void
+  /** Set a chapter's synopsis (empty text clears it). */
+  setSynopsis: (nodeId: string, synopsis: string) => Promise<void>
 }
 
 const LAST_PROJECT_KEY = 'book-editor.lastProjectPath'
@@ -78,7 +86,8 @@ const INITIAL_STATE: ProjectState = {
   activeDocId: null,
   busy: false,
   error: null,
-  combinedScope: null
+  combinedScope: null,
+  boardScope: null
 }
 
 const ProjectContext = createContext<ProjectContextValue | null>(null)
@@ -113,7 +122,8 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         activeDocId,
         busy: false,
         error: null,
-        combinedScope: null
+        combinedScope: null,
+        boardScope: null
       })
       setDocVersion((v) => v + 1)
       // Snapshot on open (main decides based on settings).
@@ -218,12 +228,31 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const selectDocument = useCallback((nodeId: string) => {
     const path = stateRef.current.projectPath
     if (path) localStorage.setItem(lastDocKey(path), nodeId)
-    // Selecting a document exits the combined view.
-    setState((s) => ({ ...s, activeDocId: nodeId, combinedScope: null }))
+    // Selecting a document exits the combined view and the board.
+    setState((s) => ({ ...s, activeDocId: nodeId, combinedScope: null, boardScope: null }))
   }, [])
 
   const showCombined = useCallback((scope: CombinedScope) => {
-    setState((s) => ({ ...s, combinedScope: scope }))
+    setState((s) => ({ ...s, combinedScope: scope, boardScope: null }))
+  }, [])
+
+  const showBoard = useCallback((scope: CombinedScope) => {
+    setState((s) => ({ ...s, boardScope: scope, combinedScope: null }))
+  }, [])
+
+  const closeBoard = useCallback(() => {
+    setState((s) => ({ ...s, boardScope: null }))
+  }, [])
+
+  const setSynopsis = useCallback(async (nodeId: string, synopsis: string): Promise<void> => {
+    const path = stateRef.current.projectPath
+    if (!path) return
+    try {
+      const manifest = await window.api.tree.setSynopsis(path, nodeId, synopsis)
+      setState((s) => ({ ...s, manifest }))
+    } catch (err) {
+      setState((s) => ({ ...s, error: errorMessage(err) }))
+    }
   }, [])
 
   const closeCombined = useCallback(() => {
@@ -405,7 +434,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       restoreBackup,
       bumpDocVersion,
       showCombined,
-      closeCombined
+      closeCombined,
+      showBoard,
+      closeBoard,
+      setSynopsis
     }),
     [
       state,
@@ -429,7 +461,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       restoreBackup,
       bumpDocVersion,
       showCombined,
-      closeCombined
+      closeCombined,
+      showBoard,
+      closeBoard,
+      setSynopsis
     ]
   )
 

@@ -3,6 +3,8 @@ import type { AiProfile, AiProviderKind, AiTestResult } from '@shared/ai-types'
 import { AI_PRESETS, presetLabel } from '@renderer/lib/ai-presets'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
+import { Icon } from '@renderer/components/common/Icon'
+import { useFrameDim } from '@renderer/lib/frame-dim'
 
 interface AiProfileEditorProps {
   profile: AiProfile
@@ -12,6 +14,8 @@ interface AiProfileEditorProps {
 }
 
 export function AiProfileEditor({ profile, onSave, onCancel }: AiProfileEditorProps): JSX.Element {
+  // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
+  useFrameDim(true, 0.45)
   const t = useT()
   const [name, setName] = useState(profile.name)
   const [kind, setKind] = useState<AiProviderKind>(profile.kind)
@@ -79,7 +83,7 @@ export function AiProfileEditor({ profile, onSave, onCancel }: AiProfileEditorPr
         <header className="ai-editor__header">
           <h3>{t('ai.profileTitle')}</h3>
           <button type="button" className="settings__close" onClick={onCancel} aria-label={t('common.close')}>
-            ✕
+            <Icon name="x" />
           </button>
         </header>
 

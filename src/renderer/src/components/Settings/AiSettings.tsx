@@ -79,7 +79,7 @@ export function AiSettingsSection(): JSX.Element {
               <div className="ai-list__info">
                 <span className="ai-list__name">{p.name}</span>
                 <span className="ai-list__meta">
-                  {kindLabel(p, t('ai.openaiCompat'))} · {p.model || t('ai.modelNotSet')}
+                  {kindLabel(p, t('ai.openaiCompat'))}, {p.model || t('ai.modelNotSet')}
                 </span>
               </div>
               <div className="ai-list__actions">

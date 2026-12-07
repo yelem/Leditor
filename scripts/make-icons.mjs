@@ -1,5 +1,5 @@
 // Application icon generation (PNG + ICO + ICNS) with no external assets.
-// Draws the app mark in the warm app palette. Run: node scripts/make-icons.mjs
+// Draws the app mark: an amber paw on a graphite tile. Run: node scripts/make-icons.mjs
 import { writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,51 +10,79 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SIZE = 1024
 
 // --- Drawing into an RGBA buffer ---
+// Shapes are signed distance fields (negative inside, in pixels); a pixel's
+// coverage is taken from the distance, so every edge is anti-aliased.
 const rgba = Buffer.alloc(SIZE * SIZE * 4) // transparent background
-const set = (x, y, r, g, b, a = 255) => {
-  if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return
-  const i = (y * SIZE + x) * 4
-  // simple overlay compositing
-  const ia = a / 255
-  rgba[i] = Math.round(r * ia + rgba[i] * (1 - ia))
-  rgba[i + 1] = Math.round(g * ia + rgba[i + 1] * (1 - ia))
-  rgba[i + 2] = Math.round(b * ia + rgba[i + 2] * (1 - ia))
-  rgba[i + 3] = Math.max(rgba[i + 3], a)
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v))
+const mix = (a, b, t) => a + (b - a) * t
+/** Smooth union: blends two shapes with a fillet of radius ~k. */
+const smin = (a, b, k) => {
+  const h = clamp01(0.5 + (0.5 * (b - a)) / k)
+  return mix(b, a, h) - k * h * (1 - h)
+}
+const sdRoundRect = (x, y, cx, cy, hw, hh, r) => {
+  const qx = Math.abs(x - cx) - hw + r
+  const qy = Math.abs(y - cy) - hh + r
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
+}
+/** Ellipse rotated by `deg` (approximate distance, exact enough for edges). */
+const sdEllipse = (x, y, cx, cy, rx, ry, deg = 0) => {
+  const a = (deg * Math.PI) / 180
+  const dx = x - cx
+  const dy = y - cy
+  const u = dx * Math.cos(a) + dy * Math.sin(a)
+  const v = -dx * Math.sin(a) + dy * Math.cos(a)
+  const k = Math.hypot(u / rx, v / ry)
+  return (k - 1) * Math.min(rx, ry)
 }
 
-const inRoundRect = (x, y, x0, y0, x1, y1, r) => {
-  if (x < x0 || x > x1 || y < y0 || y > y1) return false
-  const cx = Math.min(Math.max(x, x0 + r), x1 - r)
-  const cy = Math.min(Math.max(y, y0 + r), y1 - r)
-  return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-}
-
-const fillEllipse = (cx, cy, rx, ry, [r0, g0, b0], a = 255) => {
-  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
-    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-      if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) set(x, y, r0, g0, b0, a)
-    }
-  }
-}
-
-// Tile background (the app accent, warm brown, with a subtle vertical gradient).
-for (let y = 0; y < SIZE; y++) {
+// Tile: graphite, matching the app's dark theme.
+const sdTile = (x, y) => sdRoundRect(x, y, 512, 512, 464, 464, 220)
+const tileColor = (y) => {
   const t = y / SIZE
-  const r = Math.round(186 - 26 * t)
-  const g = Math.round(132 - 24 * t)
-  const b = Math.round(70 - 16 * t)
-  for (let x = 0; x < SIZE; x++) {
-    if (inRoundRect(x, y, 48, 48, SIZE - 48, SIZE - 48, 210)) set(x, y, r, g, b)
-  }
+  return [52 - 22 * t, 52 - 22 * t, 56 - 22 * t]
 }
 
-// Cat paw: a large pad + 4 toes, in cream.
-const paw = [249, 245, 238]
-fillEllipse(512, 672, 238, 196, paw) // main pad
-fillEllipse(322, 452, 86, 108, paw) // toe 1
-fillEllipse(444, 360, 92, 118, paw) // toe 2
-fillEllipse(580, 360, 92, 118, paw) // toe 3
-fillEllipse(702, 452, 86, 108, paw) // toe 4
+// Paw, shifted so it sits optically centred on the tile.
+const OY = -18
+// Main pad: a rounded top over three soft lobes at the heel.
+const sdPad = (x, y) => {
+  let d = sdEllipse(x, y, 512, 610 + OY, 150, 120)
+  d = smin(d, sdEllipse(x, y, 396, 724 + OY, 112, 96), 80)
+  d = smin(d, sdEllipse(x, y, 512, 748 + OY, 108, 92), 80)
+  d = smin(d, sdEllipse(x, y, 628, 724 + OY, 112, 96), 80)
+  return d
+}
+// Toes: four ovals fanned out around the pad.
+const TOES = [
+  [292, 452, 66, 86, -28],
+  [424, 338, 72, 94, -9],
+  [600, 338, 72, 94, 9],
+  [732, 452, 66, 86, 28]
+]
+const sdPaw = (x, y) =>
+  Math.min(sdPad(x, y), ...TOES.map(([cx, cy, rx, ry, deg]) => sdEllipse(x, y, cx, cy + OY, rx, ry, deg)))
+// Amber at the toes to orange at the heel.
+const pawColor = (y) => {
+  const t = clamp01((y - 240) / 640)
+  return [255 - 9 * t, 176 - 82 * t, 64 - 34 * t]
+}
+
+for (let y = 0; y < SIZE; y++) {
+  for (let x = 0; x < SIZE; x++) {
+    const px = x + 0.5
+    const py = y + 0.5
+    const tile = clamp01(0.5 - sdTile(px, py))
+    if (tile <= 0) continue
+    const paw = clamp01(0.5 - sdPaw(px, py))
+    const bg = tileColor(py)
+    const fg = pawColor(py)
+    const i = (y * SIZE + x) * 4
+    for (let c = 0; c < 3; c++) rgba[i + c] = Math.round(mix(bg[c], fg[c], paw))
+    rgba[i + 3] = Math.round(tile * 255)
+  }
+}
 
 // --- PNG encoding (RGBA, 8-bit) ---
 const crcTable = (() => {

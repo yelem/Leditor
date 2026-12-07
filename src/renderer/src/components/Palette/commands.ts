@@ -1,0 +1,197 @@
+import { useMemo } from 'react'
+import type { NodeType } from '@shared/project-types'
+import { useProject, useSettings, useUi } from '@renderer/store'
+import { collectDocuments, indexTree } from '@renderer/lib/tree'
+import { useT, type TranslationKey } from '@renderer/lib/i18n'
+
+/** A keyboard shortcut: always with Ctrl (⌘ on macOS), matched by physical key. */
+export interface Shortcut {
+  /** KeyboardEvent.code — independent of the keyboard layout. */
+  code: string
+  shift?: boolean
+  alt?: boolean
+}
+
+export interface Command {
+  id: string
+  title: string
+  group: 'navigate' | 'chapter' | 'view' | 'project' | 'app'
+  keys?: Shortcut
+  /**
+   * The shortcut is handled where it applies (e.g. Ctrl+F by the editor); the
+   * global handler leaves it alone and it is only listed.
+   */
+  keysHandledElsewhere?: boolean
+  enabled: boolean
+  run: () => void
+}
+
+export const IS_MAC = navigator.platform.toLowerCase().includes('mac')
+
+const KEY_LABELS: Record<string, string> = {
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
+  Enter: 'Enter'
+}
+
+/** Human-readable shortcut, e.g. "Ctrl+Shift+F" or "⌘⇧F". */
+export function formatShortcut(s: Shortcut): string {
+  const key = KEY_LABELS[s.code] ?? s.code.replace(/^Key|^Digit/, '')
+  if (IS_MAC) return `⌘${s.alt ? '⌥' : ''}${s.shift ? '⇧' : ''}${key}`
+  return ['Ctrl', s.alt ? 'Alt' : '', s.shift ? 'Shift' : '', key].filter(Boolean).join('+')
+}
+
+/** Whether a key event is this shortcut. */
+export function matchesShortcut(e: KeyboardEvent, s: Shortcut): boolean {
+  const primary = IS_MAC ? e.metaKey : e.ctrlKey
+  return (
+    primary &&
+    e.code === s.code &&
+    e.shiftKey === Boolean(s.shift) &&
+    e.altKey === Boolean(s.alt)
+  )
+}
+
+/**
+ * Every app command, with its current availability.
+ *
+ * Shortcuts avoid the editor's own (tiptap: Ctrl+, Ctrl+. and Ctrl+Shift+
+ * 7/8/9/B/E/H/J/L/R/S/Z): inside the editor those win, since ProseMirror
+ * handles the key first and the global handler skips handled events.
+ */
+export function useCommands(): Command[] {
+  const t = useT()
+  const ui = useUi()
+  const project = useProject()
+  const { toggleTheme } = useSettings()
+  const { manifest, activeDocId, combinedScope, boardScope } = project
+  const hasProject = manifest !== null
+
+  return useMemo(() => {
+    const tree = manifest?.tree ?? []
+    const docs = collectDocuments(tree)
+    const pos = activeDocId ? docs.findIndex((d) => d.id === activeDocId) : -1
+
+    const goRelative = (step: number): void => {
+      if (docs.length === 0) return
+      const next = pos === -1 ? (step > 0 ? 0 : docs.length - 1) : pos + step
+      if (next >= 0 && next < docs.length) project.selectDocument(docs[next].id)
+    }
+
+    // New node next to the open chapter (or at the end of the project).
+    const createNear = (type: NodeType): void => {
+      const idx = indexTree(tree)
+      if (activeDocId && idx.nodeOf.has(activeDocId)) {
+        void project.createTreeNode(
+          idx.parentOf.get(activeDocId) ?? null,
+          type,
+          (idx.indexOf.get(activeDocId) ?? 0) + 1
+        )
+      } else {
+        void project.createTreeNode(null, type)
+      }
+    }
+
+    const cmd = (
+      id: string,
+      key: TranslationKey,
+      group: Command['group'],
+      run: () => void,
+      opts: { keys?: Shortcut; enabled?: boolean; elsewhere?: boolean } = {}
+    ): Command => ({
+      id,
+      title: t(key),
+      group,
+      run,
+      keys: opts.keys,
+      keysHandledElsewhere: opts.elsewhere,
+      enabled: opts.enabled ?? true
+    })
+
+    return [
+      cmd('palette.commands', 'cmd.palette', 'navigate', () => ui.openPalette('commands'), {
+        keys: { code: 'KeyP' }
+      }),
+      cmd('palette.files', 'cmd.gotoChapter', 'navigate', () => ui.openPalette('files'), {
+        keys: { code: 'KeyO' },
+        enabled: hasProject
+      }),
+      cmd('search.project', 'cmd.searchProject', 'navigate', ui.showSearch, {
+        keys: { code: 'KeyF', shift: true },
+        enabled: hasProject
+      }),
+      cmd(
+        'search.chapter',
+        'cmd.findInChapter',
+        'navigate',
+        () => {
+          if (activeDocId) ui.setPendingFind({ docId: activeDocId, query: '', caseSensitive: false, index: 0 })
+        },
+        { keys: { code: 'KeyF' }, elsewhere: true, enabled: activeDocId !== null && !combinedScope && !boardScope }
+      ),
+      cmd('chapter.next', 'cmd.nextChapter', 'navigate', () => goRelative(1), {
+        keys: { code: 'PageDown' },
+        enabled: docs.length > 0
+      }),
+      cmd('chapter.prev', 'cmd.prevChapter', 'navigate', () => goRelative(-1), {
+        keys: { code: 'PageUp' },
+        enabled: docs.length > 0
+      }),
+
+      cmd('node.newDoc', 'cmd.newChapter', 'chapter', () => createNear('document'), {
+        keys: { code: 'KeyN' },
+        enabled: hasProject
+      }),
+      cmd('node.newFolder', 'cmd.newFolder', 'chapter', () => createNear('folder'), {
+        keys: { code: 'KeyN', shift: true },
+        enabled: hasProject
+      }),
+
+      cmd('view.left', 'cmd.toggleLeft', 'view', ui.toggleLeft, { keys: { code: 'Digit1', shift: true } }),
+      cmd('view.right', 'cmd.toggleRight', 'view', ui.toggleRight, { keys: { code: 'Digit2', shift: true } }),
+      cmd('view.focus', 'cmd.focusMode', 'view', ui.toggleFocus, {
+        keys: { code: 'KeyD', shift: true },
+        enabled: hasProject
+      }),
+      cmd(
+        'view.typewriter',
+        'cmd.typewriter',
+        'view',
+        () => {
+          if (manifest) void project.updateSettings({ typewriterMode: !manifest.settings.typewriterMode })
+        },
+        { enabled: hasProject }
+      ),
+      cmd('view.theme', 'cmd.toggleTheme', 'view', toggleTheme),
+      cmd('view.board', 'cmd.board', 'view', () => project.showBoard({ type: 'all' }), {
+        keys: { code: 'KeyK', shift: true },
+        enabled: hasProject
+      }),
+      cmd('view.combined', 'cmd.combined', 'view', () => project.showCombined({ type: 'all' }), {
+        enabled: hasProject
+      }),
+
+      cmd('project.stats', 'cmd.stats', 'project', () => ui.openDialog('stats'), { enabled: hasProject }),
+      cmd('project.export', 'cmd.export', 'project', () => ui.openDialog('export'), {
+        enabled: hasProject
+      }),
+      cmd('project.backups', 'cmd.backups', 'project', () => ui.openDialog('backups'), {
+        enabled: hasProject
+      }),
+      cmd('project.new', 'cmd.newProject', 'project', () => void project.createProject()),
+      cmd('project.open', 'cmd.openProject', 'project', () => void project.openProject(), {
+        keys: { code: 'KeyO', shift: true }
+      }),
+      cmd('project.close', 'cmd.closeProject', 'project', project.closeProject, { enabled: hasProject }),
+
+      // No Ctrl+, — the editor uses it for subscript.
+      cmd('app.settings', 'cmd.settings', 'app', () => ui.openDialog('settings')),
+      cmd('app.shortcuts', 'cmd.shortcuts', 'app', () => ui.openDialog('shortcuts'), {
+        keys: { code: 'Slash' }
+      })
+    ]
+  }, [t, ui, project, toggleTheme, manifest, activeDocId, combinedScope, boardScope, hasProject])
+}

@@ -27,7 +27,7 @@
   color: #fff;
   background: transparent;
   border: none;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .panel {
@@ -60,18 +60,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
+  height: var(--header-h);
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
-}
-
-.panel__title {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .panel__action {
@@ -83,7 +75,7 @@
   padding: 0;
   flex: 0 0 auto;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--bg-elevated);
   color: var(--text-muted);
   line-height: 0;
@@ -100,25 +92,47 @@
 }
 
 /* Draggable divider. */
+/* Zero-width in the layout: the columns meet at their 1px border, and the
+   6px grab area lies over that line (a strip of its own would show the window
+   background between the columns and cut their header and status bars). */
 .resizer {
-  flex: 0 0 6px;
-  width: 6px;
-  cursor: col-resize;
   position: relative;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.resizer:hover .resizer-grip,
-body.is-resizing .resizer-grip {
-  background: var(--accent);
+  z-index: 5;
+  flex: 0 0 0;
+  width: 0;
 }
 
 .resizer-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+}
+
+/* The highlight sits on the border line itself. */
+.resizer-grip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
   width: 2px;
-  height: 100%;
   background: transparent;
   transition: background 0.12s ease;
+}
+
+.resizer:hover .resizer-grip::after,
+body.is-resizing .resizer-grip::after {
+  background: var(--accent);
+}
+
+/* Focus mode: the title bar without the toolbar (see AppLayout). */
+.titlebar-strip {
+  flex: 0 0 auto;
+  height: 40px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
 }

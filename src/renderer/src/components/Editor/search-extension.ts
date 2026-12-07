@@ -24,6 +24,8 @@ declare module '@tiptap/core' {
       setSearch: (query: string, caseSensitive: boolean) => ReturnType
       searchNext: () => ReturnType
       searchPrev: () => ReturnType
+      /** Select the match with this index (0-based, clamped). */
+      searchGoto: (index: number) => ReturnType
       clearSearch: () => ReturnType
       replaceCurrent: (replacement: string) => ReturnType
       replaceAll: (replacement: string) => ReturnType
@@ -174,6 +176,19 @@ export const SearchHighlight = Extension.create({
           if (!st || st.matches.length === 0) return false
           if (dispatch) {
             const current = (st.current - 1 + st.matches.length) % st.matches.length
+            tr.setMeta(searchKey, { current })
+            selectCurrent(tr, { ...st, current })
+            dispatch(tr)
+          }
+          return true
+        },
+      searchGoto:
+        (index) =>
+        ({ tr, dispatch, state }) => {
+          const st = searchKey.getState(state)
+          if (!st || st.matches.length === 0) return false
+          if (dispatch) {
+            const current = Math.min(Math.max(0, Math.floor(index)), st.matches.length - 1)
             tr.setMeta(searchKey, { current })
             selectCurrent(tr, { ...st, current })
             dispatch(tr)

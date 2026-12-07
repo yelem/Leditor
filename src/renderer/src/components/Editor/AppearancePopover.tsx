@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ProjectSettings } from '@shared/project-types'
-import { NumberField } from '@renderer/components/common/NumberField'
+import { NumberField, FONT_PX_PRESETS, LINE_HEIGHT_PRESETS } from '@renderer/components/common/NumberField'
 import { FontSelect } from '@renderer/components/common/FontSelect'
 import { useT } from '@renderer/lib/i18n'
 
@@ -44,6 +44,7 @@ export function AppearancePopover({
       <div className="appearance__row">
         <span>{t('appearance.fontSize')}</span>
         <NumberField
+          presets={FONT_PX_PRESETS}
           value={settings.fontSize}
           min={8}
           max={120}
@@ -55,6 +56,7 @@ export function AppearancePopover({
       <div className="appearance__row">
         <span>{t('appearance.lineHeight')}</span>
         <NumberField
+          presets={LINE_HEIGHT_PRESETS}
           value={settings.lineHeight}
           min={1}
           max={4}
@@ -75,13 +77,15 @@ export function AppearancePopover({
         />
       </div>
 
-      <label className="appearance__row appearance__row--checkbox">
+      <label className="appearance__row appearance__row--switch">
+        <span>{t('appearance.typewriter')}</span>
         <input
           type="checkbox"
+          role="switch"
+          className="switch"
           checked={settings.typewriterMode}
           onChange={(e) => onChange({ typewriterMode: e.target.checked })}
         />
-        <span>{t('appearance.typewriter')}</span>
       </label>
     </div>
   )

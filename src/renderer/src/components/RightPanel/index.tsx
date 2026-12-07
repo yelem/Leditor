@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useSettings } from '@renderer/store'
 import { ChatPanel } from '@renderer/components/ChatPanel'
 import { NotesPanel } from '@renderer/components/NotesPanel'
 import { useT } from '@renderer/lib/i18n'
@@ -21,8 +20,6 @@ export function RightPanel(): JSX.Element {
     localStorage.setItem(TAB_KEY, next)
     setTabState(next)
   }
-  const { settings } = useSettings()
-  const activeProfile = settings.ai.profiles.find((p) => p.id === settings.ai.activeProfileId)
 
   return (
     <div className="rpanel">
@@ -41,11 +38,6 @@ export function RightPanel(): JSX.Element {
         >
           {t('rpanel.notes')}
         </button>
-        {tab === 'chat' && (
-          <span className="rpanel__model" title={t('rpanel.activeProfile')}>
-            {activeProfile ? activeProfile.name : t('rpanel.aiNotConfigured')}
-          </span>
-        )}
       </div>
       <div className="rpanel__body">{tab === 'chat' ? <ChatPanel /> : <NotesPanel />}</div>
     </div>

@@ -7,6 +7,8 @@ import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import './backups.css'
+import { Icon } from '@renderer/components/common/Icon'
+import { useFrameDim } from '@renderer/lib/frame-dim'
 
 const REASON_KEYS: Record<BackupReason, TranslationKey> = {
   open: 'backups.reasonOpen',
@@ -29,6 +31,8 @@ function formatDate(iso: string, locale: string): string {
 }
 
 export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element {
+  // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
+  useFrameDim(true)
   const t = useT()
   const { settings } = useSettings()
   const locale = LANGUAGE_LOCALES[settings.language]
@@ -115,7 +119,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
         <header className="backups__header">
           <h2 className="backups__title">{t('backups.title')}</h2>
           <button type="button" className="backups__close" onClick={onClose} aria-label={t('common.close')}>
-            ✕
+            <Icon name="x" />
           </button>
         </header>
 
@@ -136,7 +140,8 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
                   <div className="backups__info">
                     <span className="backups__date">{formatDate(b.createdAt, locale)}</span>
                     <span className="backups__meta">
-                      {t(REASON_KEYS[b.reason])} · {t('backups.docs', { n: b.documentCount })}
+                      <span>{t(REASON_KEYS[b.reason])}</span>
+                      <span>{t('backups.docs', { n: b.documentCount })}</span>
                     </span>
                   </div>
                   <div className="backups__actions">
@@ -155,7 +160,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
                       onClick={() => void handleDelete(b.id)}
                       title={t('backups.deleteTitle')}
                     >
-                      ✕
+                      <Icon name="x" />
                     </button>
                   </div>
                 </li>

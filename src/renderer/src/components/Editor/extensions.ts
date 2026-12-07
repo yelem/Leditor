@@ -13,6 +13,7 @@ import { EmptySelectAll } from './empty-select-all'
 import { InsertionMark, DeletionMark } from './suggestion-marks'
 import { SearchHighlight } from './search-extension'
 import { SmartTypography } from './typography'
+import { DragSelect } from './drag-select'
 
 // Scene break without auto-replacement on typing "***"/"---" (toolbar button only).
 const SceneBreak = HorizontalRule.extend({
@@ -60,6 +61,7 @@ export const editorExtensions: Extensions = [
   SmartTypography,
   TabIndent,
   EmptySelectAll,
+  DragSelect,
   Placeholder.configure({ placeholder: () => tGlobal('editor.placeholder') }),
   CharacterCount
 ]

@@ -50,7 +50,7 @@ export async function rememberDocumentStats(
 }
 
 /** Count of one document, from the cache when the file has not changed. */
-async function documentStats(projectPath: string, docId: string): Promise<ProjectStats | null> {
+export async function documentStats(projectPath: string, docId: string): Promise<ProjectStats | null> {
   const map = projectCache(projectPath)
   let st: { mtimeMs: number; size: number }
   try {
@@ -66,6 +66,19 @@ async function documentStats(projectPath: string, docId: string): Promise<Projec
   const stats = countDocument(content)
   map.set(docId, { mtimeMs: st.mtimeMs, size: st.size, stats })
   return stats
+}
+
+/** Counts of each of the given documents (unreadable ones are left out). */
+export async function documentStatsMap(
+  projectPath: string,
+  docIds: string[]
+): Promise<Record<string, ProjectStats>> {
+  const out: Record<string, ProjectStats> = {}
+  for (const docId of docIds) {
+    const c = await documentStats(projectPath, docId).catch(() => null)
+    if (c) out[docId] = c
+  }
+  return out
 }
 
 /** Total words/characters over the given documents. */

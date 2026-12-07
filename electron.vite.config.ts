@@ -65,6 +65,8 @@ export default defineConfig({
         '@shared': resolve('src/shared')
       }
     },
+    // Assets stay files: the CSP admits no data: images or fonts.
+    build: { assetsInlineLimit: 0 },
     plugins: [react(), cspPlugin()]
   }
 })

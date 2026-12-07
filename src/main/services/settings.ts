@@ -25,7 +25,7 @@ import {
   DEFAULT_EXPORT_META,
   DEFAULT_EXPORT_STYLE
 } from '@shared/export-types'
-import { type UiLanguage, UI_LANGUAGES } from '@shared/settings-types'
+import { type AccentColor, type UiLanguage, ACCENT_COLORS, UI_LANGUAGES } from '@shared/settings-types'
 import { atomicWriteJson } from './storage'
 import { withLock } from './lock'
 import { setMainLanguage } from '../i18n'
@@ -153,6 +153,7 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     theme: raw?.theme === 'dark' ? 'dark' : 'light',
+    accent: ACCENT_COLORS.includes(raw?.accent as AccentColor) ? (raw?.accent as AccentColor) : d.accent,
     language,
     defaults: {
       fontFamily: str(inDefaults.fontFamily, DEFAULT_PROJECT_SETTINGS.fontFamily),

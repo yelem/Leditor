@@ -13,7 +13,7 @@ import { registerFlusher } from '@renderer/lib/flush-registry'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { editorExtensions } from './extensions'
-import { restoreTabHtml, wordSafeTabHtml } from './clipboard-tabs'
+import { restoreTabHtml, wordSafeHtml, type CopyLook } from './clipboard-tabs'
 import { clipboardFragment } from './clipboard-fragment'
 import { sliceToPlainText } from './plain-text-clipboard'
 import { setTypographyConfig } from './typography'
@@ -35,13 +35,15 @@ import {
   scrollToSuggestion
 } from './suggestions'
 import './editor.css'
+import { Icon as UiIcon } from '@renderer/components/common/Icon'
+import { formatShortcut } from '@renderer/components/Palette/commands'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 export function Editor(): JSX.Element {
   const t = useT()
   const { projectPath, manifest, activeDocId, updateSettings, bumpDocVersion } = useProject()
-  const { focusMode, toggleFocus } = useUi()
+  const { focusMode, toggleFocus, pendingFind, setPendingFind } = useUi()
   const { settings: globalSettings } = useSettings()
   const autosaveDelay = globalSettings.autosaveDelayMs
 
@@ -66,6 +68,27 @@ export function Editor(): JSX.Element {
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
   const [findOpen, setFindOpen] = useState(false)
+  // A project-search hit to open in the find bar (see PendingFind).
+  const [findInitial, setFindInitial] = useState<{
+    query: string
+    caseSensitive: boolean
+    index: number
+  } | null>(null)
+  const [findSeq, setFindSeq] = useState(0)
+  // Same as loadedDocIdRef, as state: a pending search hit waits for it.
+  const [loadedDocId, setLoadedDocId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!pendingFind || pendingFind.docId !== loadedDocId) return
+    setPendingFind(null)
+    setFindInitial({
+      query: pendingFind.query,
+      caseSensitive: pendingFind.caseSensitive,
+      index: pendingFind.index
+    })
+    setFindSeq((n) => n + 1)
+    setFindOpen(true)
+  }, [pendingFind, loadedDocId, setPendingFind])
   const reasonsRef = useRef<Map<string, string>>(new Map())
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -165,22 +188,30 @@ export function Editor(): JSX.Element {
     }, autosaveDelay)
   }
 
-  // Word's paste importer drops literal tabs from copied HTML regardless of
-  // CSS. Runs after ProseMirror's own copy/cut handler has populated
-  // clipboardData, and rewrites the html flavor so tabs survive there too.
+  // Copied html for Word and the like. Runs after ProseMirror's own copy/cut
+  // handler has populated clipboardData and rewrites the html flavor: the
+  // editor's paragraph look is inlined (Word otherwise adds its own spacing
+  // between paragraphs and its own font), and tabs and space runs are written
+  // in Word's markup (its importer drops them regardless of CSS).
+  const copyLookRef = useRef<CopyLook>({ fontFamily: '', fontSize: 16, lineHeight: 1.6 })
+  copyLookRef.current = {
+    fontFamily: settings.fontFamily,
+    fontSize: settings.fontSize,
+    lineHeight: settings.lineHeight
+  }
   useEffect(() => {
     if (!editor) return
     const dom = editor.view.dom
-    const fixTabs = (e: ClipboardEvent): void => {
+    const shapeHtml = (e: ClipboardEvent): void => {
       const html = e.clipboardData?.getData('text/html')
-      if (!html || !html.includes('\t')) return
-      e.clipboardData?.setData('text/html', wordSafeTabHtml(html))
+      if (!html) return
+      e.clipboardData?.setData('text/html', wordSafeHtml(html, copyLookRef.current))
     }
-    dom.addEventListener('copy', fixTabs)
-    dom.addEventListener('cut', fixTabs)
+    dom.addEventListener('copy', shapeHtml)
+    dom.addEventListener('cut', shapeHtml)
     return () => {
-      dom.removeEventListener('copy', fixTabs)
-      dom.removeEventListener('cut', fixTabs)
+      dom.removeEventListener('copy', shapeHtml)
+      dom.removeEventListener('cut', shapeHtml)
     }
   }, [editor])
 
@@ -188,6 +219,7 @@ export function Editor(): JSX.Element {
   useEffect(() => {
     if (!editor) return
     loadedDocIdRef.current = null
+    setLoadedDocId(null)
     if (!projectPath || !activeDocId) {
       editor.commands.clearContent(false)
       setDocCount({ words: 0, chars: 0 })
@@ -205,6 +237,7 @@ export function Editor(): JSX.Element {
         const scroll = scrollRef.current
         if (scroll) scroll.scrollTop = getScrollPosition(projectPath, activeDocId)
         loadedDocIdRef.current = activeDocId
+        setLoadedDocId(activeDocId)
         updateDocCount(editor)
         // Restore unfinished suggestions from the document.
         setSuggestions(collectSuggestions(editor, reasonsRef.current))
@@ -367,7 +400,7 @@ export function Editor(): JSX.Element {
   const aiRequestRef = useRef<string | null>(null)
 
   const runAction = useCallback(
-    async (kind: 'rewrite' | 'grammar') => {
+    async (kind: 'grammar') => {
       if (!editor) return
       const { from, to, empty } = editor.state.selection
       if (empty) {
@@ -384,18 +417,6 @@ export function Editor(): JSX.Element {
         if (kind === 'grammar') {
           const edits = await window.api.ai.grammar(requestId, text)
           applyGrammarEdits(from, to, edits)
-        } else {
-          const newText = (
-            await window.api.ai.improve(
-              requestId,
-              text,
-              'Rewrite the fragment in different words, preserving its meaning and language.'
-            )
-          ).trim()
-          const sid = newSid()
-          reasonsRef.current.set(sid, t('editor.rewriteReason'))
-          applyReplaceSuggestion(editor, from, to, text, newText, sid)
-          refreshSuggestions()
         }
       } catch (err) {
         // A cancelled request is not shown as an error.
@@ -429,7 +450,7 @@ export function Editor(): JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // e.code (physical key), not e.key — independent of keyboard layout.
-      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyF') {
         if (!projectPath || !activeDocId) return
         e.preventDefault()
         setFindOpen(true)
@@ -478,14 +499,14 @@ export function Editor(): JSX.Element {
     )
   }
 
+  // A chapter that has not been edited since it was opened is on disk as it
+  // is, so it reads as saved too.
   const statusLabel =
     status === 'saving'
       ? t('editor.statusSaving')
-      : status === 'saved'
-        ? t('editor.statusSaved')
-        : status === 'error'
-          ? t('editor.statusError')
-          : t('editor.statusDraft')
+      : status === 'error'
+        ? t('editor.statusError')
+        : t('editor.statusSaved')
 
   const pageStyle = {
     maxWidth: settings.editorWidth,
@@ -513,10 +534,13 @@ export function Editor(): JSX.Element {
 
       {findOpen && (
         <FindBar
+          key={findSeq}
           editor={editor}
+          initial={findInitial ?? undefined}
           onNavigate={centerSelection}
           onClose={() => {
             setFindOpen(false)
+            setFindInitial(null)
             editor?.commands.clearSearch()
           }}
         />
@@ -542,7 +566,7 @@ export function Editor(): JSX.Element {
         <div className="editor__ai-error" role="alert">
           <span>{aiError}</span>
           <button type="button" onClick={() => setAiError(null)} aria-label={t('common.close')}>
-            ✕
+            <UiIcon name="x" />
           </button>
         </div>
       )}
@@ -565,15 +589,25 @@ export function Editor(): JSX.Element {
         <span>{t('editor.words', { n: docCount.words })}</span>
         <span>{t('editor.chars', { n: docCount.chars })}</span>
         <span className="editor__status-project">{t('editor.projectWords', { n: projectCount.words })}</span>
+        <span className={`editor__status-save is-${status === 'error' ? 'error' : status === 'saving' ? 'saving' : 'saved'}`}>
+          {status !== 'saving' && status !== 'error' && <UiIcon name="check" size={12} />}
+          {statusLabel}
+        </span>
         <button
           type="button"
-          className="editor__focus-btn"
+          className="editor__status-btn"
+          // A click must not leave focus (and its ring) on the button.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={toggleFocus}
-          title={t('editor.focusTitle')}
+          title={
+            focusMode
+              ? t('editor.exitFocus')
+              : `${t('editor.focusTitle')} (${formatShortcut({ code: 'KeyD', shift: true })})`
+          }
+          aria-label={focusMode ? t('editor.exitFocus') : t('editor.focusTitle')}
         >
-          {focusMode ? t('editor.exitFocus') : t('editor.focus')}
+          <UiIcon name={focusMode ? 'minimize' : 'maximize'} size={13} />
         </button>
-        <span className="editor__status-hint">{statusLabel}</span>
       </footer>
 
       {aiBusy && (

@@ -222,8 +222,23 @@ export function duplicateNode(node: TreeNode): TreeNode {
     id: randomUUID(),
     type: node.type,
     title: node.title,
+    ...(node.synopsis ? { synopsis: node.synopsis } : {}),
     children: node.children.map(duplicateNode)
   }
+}
+
+/** Set (or, with an empty text, clear) a node's synopsis. */
+export function setNodeSynopsis(tree: TreeNode[], id: string, synopsis: string): TreeNode[] {
+  return tree.map((node) => {
+    if (node.id === id) {
+      const { synopsis: _old, ...rest } = node
+      return synopsis ? { ...rest, synopsis } : rest
+    }
+    if (node.children.length > 0) {
+      return { ...node, children: setNodeSynopsis(node.children, id, synopsis) }
+    }
+    return node
+  })
 }
 
 // --- Trash ---

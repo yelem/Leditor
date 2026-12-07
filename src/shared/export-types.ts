@@ -132,6 +132,8 @@ export interface ExportOptions {
   nodeIds?: string[]
   /** Typography of the output. Omitted — taken from the project settings. */
   style?: ExportStyle
+  /** The work being exported (exportWorkId), to remember the folder for it. */
+  workId?: string | null
 }
 
 export interface ExportResult {
