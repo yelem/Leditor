@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { generateHTML } from '@tiptap/html'
+import { setImageContext } from '@renderer/components/Editor/image'
 import { createEmptyDocument } from '@shared/project-types'
 import { useProject } from '@renderer/store'
 import { collectDocuments, findNode } from '@renderer/lib/tree'
@@ -24,6 +25,8 @@ export function CombinedView(): JSX.Element {
 
   useEffect(() => {
     if (!projectPath || !manifest || !combinedScope) return
+    // Pictures render as URLs of this project.
+    setImageContext({ projectPath })
     const docs =
       combinedScope.type === 'all'
         ? collectDocuments(manifest.tree)

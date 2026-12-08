@@ -15,8 +15,12 @@ import { registerWorkspaceIpc } from './ipc/workspace'
 import { registerExportIpc } from './ipc/export'
 import { registerUpdateIpc } from './ipc/updater'
 import { initUpdater, checkForUpdates } from './services/updater'
+import { handleImageProtocol, registerImageScheme } from './services/images'
 
 let mainWindow: BrowserWindow | null = null
+
+// Chapter pictures are served by the app's own scheme (before ready).
+registerImageScheme()
 
 // --- Window frame -------------------------------------------------------------
 // The native title bar is hidden: the app toolbar is the title bar, and the
@@ -409,6 +413,7 @@ app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return
 
   electronApp.setAppUserModelId('com.leditor.app')
+  handleImageProtocol()
 
   // Warm up the language cache for main-process strings (menus, dialogs, errors).
   void getSettings().catch(() => undefined)

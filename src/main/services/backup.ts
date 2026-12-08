@@ -1,7 +1,7 @@
 /**
  * Backup service.
  *
- * A snapshot is a full copy of project.json + content/ (+ notes/) placed in
+ * A snapshot is a full copy of project.json + content/ (+ notes/, images/) placed in
  * backups/<id>/, where id is a sortable timestamp. meta.json stores the time
  * and reason. Rotation caps the number of copies. Restoring first takes a
  * protective snapshot of the current state (pre-restore).
@@ -14,6 +14,7 @@ import {
   type ProjectManifest,
   BACKUPS_DIRNAME,
   CONTENT_DIRNAME,
+  IMAGES_DIRNAME,
   MANIFEST_FILENAME,
   NOTES_DIRNAME,
   PROJECT_EXTENSION
@@ -70,6 +71,29 @@ function isWriteLeftover(target: string): boolean {
 /** Copy a project subfolder, skipping interrupted-write leftovers. */
 async function copyTree(src: string, dest: string): Promise<void> {
   await fs.cp(src, dest, { recursive: true, filter: (from) => !isWriteLeftover(from) })
+}
+
+/**
+ * Pictures are never modified once written (the name is a hash of the bytes),
+ * so a snapshot can share them with the project through hard links instead of
+ * holding another copy of every picture. Where a link is not possible (the
+ * snapshots live on another drive, a file system without links) it is copied.
+ */
+async function linkPictures(src: string, dest: string): Promise<void> {
+  const names = await fs.readdir(src).catch(() => [] as string[])
+  if (names.length === 0) return
+  await fs.mkdir(dest, { recursive: true })
+  for (const name of names) {
+    if (isWriteLeftover(name)) continue
+    const from = join(src, name)
+    const to = join(dest, name)
+    if (await pathExists(to)) continue
+    try {
+      await fs.link(from, to)
+    } catch {
+      await fs.copyFile(from, to)
+    }
+  }
 }
 
 async function pathExists(target: string): Promise<boolean> {
@@ -129,6 +153,7 @@ export async function createSnapshot(
   if (await pathExists(notesSrc)) {
     await copyTree(notesSrc, join(dir, NOTES_DIRNAME))
   }
+  await linkPictures(join(projectPath, IMAGES_DIRNAME), join(dir, IMAGES_DIRNAME))
 
   const documentCount = collectDocumentIds(manifest.tree).length
   const meta: SnapshotMeta = { createdAt: now.toISOString(), reason, documentCount }
@@ -145,7 +170,7 @@ export async function createSnapshot(
  * than an hour: a fresh one may belong to a write happening right now.
  */
 async function sweepLeftovers(projectPath: string): Promise<void> {
-  for (const sub of [CONTENT_DIRNAME, NOTES_DIRNAME]) {
+  for (const sub of [CONTENT_DIRNAME, NOTES_DIRNAME, IMAGES_DIRNAME]) {
     const dir = join(projectPath, sub)
     const entries = await fs.readdir(dir).catch(() => [])
     for (const name of entries) {
@@ -276,6 +301,11 @@ export async function restoreSnapshot(
     await fs.rm(notesDest, { recursive: true, force: true })
     await fs.cp(notesSrc, notesDest, { recursive: true })
   }
+
+  // Pictures: only added. A picture the restored chapters do not use is
+  // harmless, and one they do use may have been inserted after the snapshot
+  // by a chapter that the pre-restore snapshot still holds.
+  await linkPictures(join(src, IMAGES_DIRNAME), join(projectPath, IMAGES_DIRNAME))
 
   // Deferred rotation (see above): the restore is done, extras can be deleted.
   await rotate(projectPath, maxBackups, customLocation)

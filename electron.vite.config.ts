@@ -4,7 +4,9 @@ import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // The renderer loads nothing from the network: no fetch, no workers, no remote
-// fonts or images — everything goes through IPC. So the shipped page can afford
+// fonts or images — everything goes through IPC. Chapter pictures come from the
+// app's own leditor-img: scheme (served by main from the project folder); blob:
+// is for decoding a picture file the user inserts before it is stored. So the shipped page can afford
 // a strict policy, which is the last line of defence if a Chromium bug ever lets
 // pasted or AI-returned markup inject a tag.
 //
@@ -14,9 +16,9 @@ const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self'",
+  "img-src 'self' leditor-img: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' leditor-img:",
   "base-uri 'none'",
   "form-action 'none'"
   // No frame-ancestors: it is ignored when delivered in a <meta> element.

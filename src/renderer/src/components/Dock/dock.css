@@ -1,0 +1,139 @@
+.dock {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.dock__header {
+  gap: 8px;
+}
+
+.dock__tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin-left: -6px;
+  /* Many tabs on a narrow side scroll sideways instead of being cut off. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dock__tab {
+  position: relative;
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.dock__tab:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.dock__tab.is-active {
+  color: var(--text);
+}
+
+.dock__tab.is-dragging {
+  opacity: 0.4;
+}
+
+/* Insertion mark while a tab is dragged over the strip. */
+.dock__tab.is-insert-before::before,
+.dock__tab.is-insert-after::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.dock__tab.is-insert-before::before {
+  left: -2px;
+}
+
+.dock__tab.is-insert-after::after {
+  right: -2px;
+}
+
+.dock__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.dock__actions:empty {
+  display: none;
+}
+
+.dock__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Another side's tab hovering this body: it lands here on drop. */
+.dock__body.is-drop-target::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: 20;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  pointer-events: none;
+}
+
+/* Drop strip at a window edge for a hidden or empty side. */
+.dock-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  margin: 6px;
+}
+
+.dock-edge span {
+  writing-mode: vertical-rl;
+  pointer-events: none;
+}
+
+.dock-edge--left {
+  left: 0;
+}
+
+.dock-edge--left span {
+  transform: rotate(180deg);
+}
+
+.dock-edge--right {
+  right: 0;
+}
+
+.dock-edge.is-over {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-panel));
+}

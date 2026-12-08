@@ -3,7 +3,7 @@ import type { NodeType, TreeNode } from '@shared/project-types'
 import { useProject } from '@renderer/store'
 import { indexTree, isDescendant } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
-import { LeftTabs } from '@renderer/components/Search/LeftTabs'
+import { DockActions } from '@renderer/components/Dock/dock-actions'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
 import { useT } from '@renderer/lib/i18n'
 import './file-tree.css'
@@ -321,6 +321,8 @@ export function FileTree(): JSX.Element {
     setDropTarget({ id: node.id, pos })
   }
   const onRowDrop = (e: React.DragEvent, node: TreeNode): void => {
+    // Not a tree node (a panel tab, say): leave the drop to whoever wants it.
+    if (!dragId) return
     e.preventDefault()
     e.stopPropagation()
     const dt = dropTarget
@@ -344,6 +346,7 @@ export function FileTree(): JSX.Element {
   }
   // Drop on the empty panel area — append to the root.
   const onRootDrop = (e: React.DragEvent): void => {
+    if (!dragId) return
     e.preventDefault()
     const draggedId = dragId
     clearDrag()
@@ -426,9 +429,8 @@ export function FileTree(): JSX.Element {
 
   return (
     <div className="tree">
-      <div className="panel__header">
-        <LeftTabs />
-        {manifest && (
+      {manifest && (
+        <DockActions>
           <div className="tree__actions">
             <button
               type="button"
@@ -447,8 +449,8 @@ export function FileTree(): JSX.Element {
               <IconFolderPlus />
             </button>
           </div>
-        )}
-      </div>
+        </DockActions>
+      )}
 
       {manifest ? (
         <div

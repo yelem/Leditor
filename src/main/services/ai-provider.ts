@@ -28,12 +28,28 @@ export interface ChatOptions {
    */
   onThinking?: () => void
   maxTokens?: number
+  /**
+   * Ask the model to reason as little as it allows. Proofreading needs no
+   * deliberation, and a reasoning model left at its default spends minutes and
+   * thousands of tokens on a paragraph (measured: 64 s against 2.5 s).
+   */
+  minimalReasoning?: boolean
+}
+
+/** Progress of a multi-chunk proofreading request. */
+export interface GrammarProgress {
+  done: number
+  total: number
+}
+
+export interface GrammarOptions extends ChatOptions {
+  onProgress?: (progress: GrammarProgress) => void
 }
 
 export interface AiProvider {
   chat: (messages: AiChatMessage[], opts?: ChatOptions) => Promise<string>
   improveText: (text: string, instruction: string, opts?: ChatOptions) => Promise<string>
-  checkGrammar: (text: string, opts?: ChatOptions) => Promise<GrammarEdit[]>
+  checkGrammar: (text: string, opts?: GrammarOptions) => Promise<GrammarEdit[]>
   testConnection: () => Promise<AiTestResult>
   listModels: () => Promise<AiModelInfo[]>
 }
@@ -140,6 +156,9 @@ const GRAMMAR_CHUNK_CHARS = 4000
  */
 const GRAMMAR_MAX_TOKENS = 8192
 
+/** How many proofreading chunks are in flight at once. */
+const GRAMMAR_CONCURRENCY = 3
+
 /**
  * Split the text into chunks of at most `limit` characters, preferring
  * paragraph breaks, then sentence ends, and only then a hard cut. Chunks are
@@ -208,23 +227,48 @@ abstract class BaseProvider implements AiProvider {
     return result.trim()
   }
 
-  async checkGrammar(text: string, opts?: ChatOptions): Promise<GrammarEdit[]> {
-    // A long fragment is proofread in several requests; the edits of all of
-    // them are merged. Duplicates are not filtered out: a repeated typo is a
-    // separate edit, and the caller matches each one to its own occurrence.
-    const edits: GrammarEdit[] = []
-    const budget = opts?.maxTokens ?? GRAMMAR_MAX_TOKENS
-    for (const chunk of splitForGrammar(text, GRAMMAR_CHUNK_CHARS)) {
+  async checkGrammar(text: string, opts?: GrammarOptions): Promise<GrammarEdit[]> {
+    // A long fragment is proofread in several requests, a few at a time; the
+    // edits of all of them are merged in text order. Duplicates are not
+    // filtered out: a repeated typo is a separate edit, and the caller matches
+    // each one to its own occurrence.
+    const { onProgress, ...chatOpts } = opts ?? {}
+    const budget = chatOpts.maxTokens ?? GRAMMAR_MAX_TOKENS
+    const fast: ChatOptions = { ...chatOpts, minimalReasoning: true }
+    const chunks = splitForGrammar(text, GRAMMAR_CHUNK_CHARS)
+    const results: GrammarEdit[][] = new Array(chunks.length)
+    let done = 0
+    let next = 0
+    let failure: unknown = null
+    onProgress?.({ done, total: chunks.length })
+
+    const checkOne = async (chunk: string): Promise<GrammarEdit[]> => {
       try {
-        edits.push(...(await this.checkGrammarChunk(chunk, opts, budget)))
+        return await this.checkGrammarChunk(chunk, fast, budget)
       } catch (error) {
         // The reasoning ran away and ate the budget — one more try with twice
         // as much before giving up on the whole check.
         if (!(error instanceof EmptyReplyError)) throw error
-        edits.push(...(await this.checkGrammarChunk(chunk, opts, budget * 2)))
+        return this.checkGrammarChunk(chunk, fast, budget * 2)
       }
     }
-    return edits
+    const worker = async (): Promise<void> => {
+      while (failure === null && next < chunks.length) {
+        const index = next++
+        try {
+          results[index] = await checkOne(chunks[index])
+        } catch (error) {
+          failure ??= error
+          return
+        }
+        onProgress?.({ done: ++done, total: chunks.length })
+      }
+    }
+    await Promise.all(
+      Array.from({ length: Math.min(GRAMMAR_CONCURRENCY, chunks.length) }, worker)
+    )
+    if (failure !== null) throw failure
+    return results.flat()
   }
 
   /** One proofreading request over a fragment that fits the token budget. */
@@ -290,32 +334,46 @@ class AnthropicProvider extends BaseProvider {
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
 
-    const stream = client.messages.stream(
-      {
-        model: this.model,
-        // Current models think before answering and the thinking counts
-        // against this limit, so a chat reply gets a streaming-sized budget.
-        max_tokens: opts?.maxTokens ?? ANTHROPIC_CHAT_MAX_TOKENS,
-        system: system || undefined,
-        messages: conversation
-      },
-      { signal: opts?.signal }
-    )
+    const run = async (lowEffort: boolean): Promise<string> => {
+      const stream = client.messages.stream(
+        {
+          model: this.model,
+          // Current models think before answering and the thinking counts
+          // against this limit, so a chat reply gets a streaming-sized budget.
+          max_tokens: opts?.maxTokens ?? ANTHROPIC_CHAT_MAX_TOKENS,
+          system: system || undefined,
+          messages: conversation,
+          ...(lowEffort ? { output_config: { effort: 'low' as const } } : {})
+        },
+        { signal: opts?.signal }
+      )
 
-    let full = ''
-    stream.on('text', (delta) => {
-      full += delta
-      opts?.onDelta?.(delta)
-    })
-    stream.on('thinking', () => opts?.onThinking?.())
-    const message = await stream.finalMessage()
-    // A declined request and a budget spent on thinking both end with no
-    // text — say so instead of returning an empty reply.
-    if (message.stop_reason === 'refusal') throw new Error(tMain('main.errRefusal'))
-    if (!full && message.stop_reason === 'max_tokens') {
-      throw new EmptyReplyError(tMain('main.errEmptyReply'))
+      let full = ''
+      stream.on('text', (delta) => {
+        full += delta
+        opts?.onDelta?.(delta)
+      })
+      stream.on('thinking', () => opts?.onThinking?.())
+      const message = await stream.finalMessage()
+      // A declined request and a budget spent on thinking both end with no
+      // text — say so instead of returning an empty reply.
+      if (message.stop_reason === 'refusal') throw new Error(tMain('main.errRefusal'))
+      if (!full && message.stop_reason === 'max_tokens') {
+        throw new EmptyReplyError(tMain('main.errEmptyReply'))
+      }
+      return full
     }
-    return full
+
+    if (!opts?.minimalReasoning) return run(false)
+    try {
+      return await run(true)
+    } catch (error) {
+      // Older models do not take an effort level: ask again without one.
+      if (error instanceof Anthropic.BadRequestError && /effort|output_config/i.test(error.message)) {
+        return run(false)
+      }
+      throw error
+    }
   }
 
   async listModels(): Promise<AiModelInfo[]> {
@@ -326,6 +384,20 @@ class AnthropicProvider extends BaseProvider {
     return out
   }
 }
+
+/**
+ * Request fields that ask an OpenAI-compatible server to reason less. There is
+ * no common one: DeepSeek turns reasoning off with `thinking`, OpenAI, Gemini,
+ * Ollama and LM Studio take `reasoning_effort`. Both are sent, and a server that
+ * rejects one gets the request again without it.
+ */
+const REASONING_HINTS: Record<string, unknown> = {
+  thinking: { type: 'disabled' },
+  reasoning_effort: 'low'
+}
+
+/** Hints a given endpoint + model has rejected, so they are not sent again. */
+const rejectedHints = new Map<string, Set<string>>()
 
 /** Provider for any OpenAI-compatible API (LM Studio, Ollama, OpenAI, …). */
 class OpenAICompatProvider extends BaseProvider {
@@ -366,26 +438,46 @@ class OpenAICompatProvider extends BaseProvider {
     // chat is unlimited — the server decides based on the model context.
     if (opts?.maxTokens != null) body.max_tokens = opts.maxTokens
 
+    const hintKey = `${this.baseUrl}|${this.model}`
+    if (opts?.minimalReasoning) {
+      const rejected = rejectedHints.get(hintKey)
+      for (const [name, value] of Object.entries(REASONING_HINTS)) {
+        if (!rejected?.has(name)) body[name] = value
+      }
+    }
+
     let res = await this.post(body, opts?.signal)
 
-    if (!res.ok) {
+    for (let retries = 0; !res.ok && retries < 3; retries++) {
       const errText = await res.text().catch(() => '')
+      const fail = (): Error =>
+        new Error(
+          tMain('main.errServer', { status: res.status }) +
+            (errText ? `: ${errText.slice(0, 300)}` : '')
+        )
+      if (res.status !== 400 && res.status !== 422) throw fail()
+
       // Newer OpenAI models (gpt-5.x, o-series) reject max_tokens and require
       // max_completion_tokens. Local servers (LM Studio, Ollama) only understand
       // max_tokens, so it is sent first and the request is retried with the new
       // parameter name on refusal.
-      const wantsNewParam =
-        res.status === 400 &&
-        body.max_tokens != null &&
-        /max_completion_tokens/.test(errText)
-      if (!wantsNewParam) {
-        throw new Error(
-          tMain('main.errServer', { status: res.status }) +
-            (errText ? `: ${errText.slice(0, 300)}` : '')
-        )
+      if (body.max_tokens != null && /max_completion_tokens/.test(errText)) {
+        body.max_completion_tokens = body.max_tokens
+        delete body.max_tokens
+      } else {
+        // A reasoning hint the server does not know (or the model does not
+        // support): drop the one the error names, or all of them if it names
+        // none, and remember only the named ones.
+        const sent = Object.keys(REASONING_HINTS).filter((name) => name in body)
+        if (sent.length === 0) throw fail()
+        const named = sent.filter((name) => errText.includes(name))
+        for (const name of named.length > 0 ? named : sent) delete body[name]
+        if (named.length > 0) {
+          const rejected = rejectedHints.get(hintKey) ?? new Set<string>()
+          named.forEach((name) => rejected.add(name))
+          rejectedHints.set(hintKey, rejected)
+        }
       }
-      body.max_completion_tokens = body.max_tokens
-      delete body.max_tokens
       res = await this.post(body, opts?.signal)
     }
 

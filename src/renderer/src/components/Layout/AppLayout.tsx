@@ -1,13 +1,11 @@
 import { useEffect } from 'react'
 import { useUi, useProject, useSettings } from '@renderer/store'
 import { Toolbar } from '@renderer/components/Toolbar'
-import { FileTree } from '@renderer/components/FileTree'
 import { Editor } from '@renderer/components/Editor'
 import { CombinedView } from '@renderer/components/Combined/CombinedView'
 import { Board } from '@renderer/components/Board/Board'
-import { ProjectSearch } from '@renderer/components/Search/ProjectSearch'
 import { CommandHost } from '@renderer/components/Palette/CommandHost'
-import { RightPanel } from '@renderer/components/RightPanel'
+import { DockColumn, DockEdge } from '@renderer/components/Dock/Dock'
 import { Resizer } from './Resizer'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
@@ -26,7 +24,7 @@ export function AppLayout(): JSX.Element {
     resizeLeft,
     resizeRight,
     setFocus,
-    leftTab
+    dock
   } = useUi()
   const {
     error,
@@ -111,8 +109,9 @@ export function AppLayout(): JSX.Element {
     return () => clearInterval(id)
   }, [projectPath, backupInterval, reportBackupError])
 
-  const showLeft = !focusMode && !leftCollapsed
-  const showRight = !focusMode && !rightCollapsed
+  // A side with no panels docked takes no room at all.
+  const showLeft = !focusMode && !leftCollapsed && dock.left.length > 0
+  const showRight = !focusMode && !rightCollapsed && dock.right.length > 0
 
   return (
     <div className={`app${focusMode ? ' app--focus' : ''}`}>
@@ -131,26 +130,30 @@ export function AppLayout(): JSX.Element {
       )}
 
       <div className="workspace">
-        {showLeft && (
+        {showLeft ? (
           <>
             <aside className="panel panel--left" style={{ width: leftWidth }}>
-              {leftTab === 'search' ? <ProjectSearch /> : <FileTree />}
+              <DockColumn side="left" />
             </aside>
             <Resizer onResize={resizeLeft} ariaLabel={t('app.resizeLeft')} />
           </>
+        ) : (
+          !focusMode && <DockEdge side="left" />
         )}
 
         <main className="panel panel--center">
           {boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
         </main>
 
-        {showRight && (
+        {showRight ? (
           <>
             <Resizer onResize={resizeRight} ariaLabel={t('app.resizeRight')} />
             <aside className="panel panel--right" style={{ width: rightWidth }}>
-              <RightPanel />
+              <DockColumn side="right" />
             </aside>
           </>
+        ) : (
+          !focusMode && <DockEdge side="right" />
         )}
       </div>
     </div>

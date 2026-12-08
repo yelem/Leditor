@@ -272,6 +272,21 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                     }
                   />
                 </label>
+
+                <label className="settings__field settings__field--switch">
+                  <span>{t('settings.capitalizeSentences')}</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    checked={typography.capitalizeSentences}
+                    onChange={(e) =>
+                      patch({
+                        typography: { ...typography, capitalizeSentences: e.target.checked }
+                      })
+                    }
+                  />
+                </label>
               </section>
             )}
 

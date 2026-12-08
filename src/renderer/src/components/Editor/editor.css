@@ -1,4 +1,5 @@
 .editor {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -285,6 +286,56 @@
   border: 1px solid var(--page-border);
   border-radius: var(--radius-sm);
   box-shadow: var(--page-shadow);
+}
+
+/* Page view (pagination.ts): spacers push the text to the next sheet, and
+   their band paints the desk gap across the one long sheet. */
+.editor__scroll:has(.editor__page.is-paged) {
+  overflow-x: hidden;
+}
+
+.pb-spacer {
+  position: relative;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pb-spacer--inline {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+  text-indent: 0;
+}
+
+.pb-gap {
+  position: absolute;
+  height: 24px;
+  background: var(--canvas-bg);
+}
+
+/* The upper sheet's bottom edge (with the shadow it casts) and the lower
+   sheet's top edge, only as wide as the sheet itself. */
+.pb-gap::before,
+.pb-gap::after {
+  content: '';
+  position: absolute;
+  left: var(--pb-bleed);
+  right: var(--pb-bleed);
+}
+
+.pb-gap::before {
+  top: 0;
+  height: 9px;
+  border-top: 1px solid var(--page-border);
+  background: linear-gradient(rgba(0, 0, 0, 0.07), transparent);
+}
+
+.pb-gap::after {
+  bottom: 0;
+  height: 4px;
+  border-bottom: 1px solid var(--page-border);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.03));
 }
 
 .editor__doc-title {
@@ -581,34 +632,87 @@
   cursor: pointer;
 }
 
-/* AI processing indicator. */
+/* AI processing indicator: a floating card in the app's elevated style. */
 .editor__ai-busy {
-  position: fixed;
-  bottom: 48px;
+  position: absolute;
+  bottom: 44px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 300;
-  padding: 7px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 300px;
+  padding: 10px 10px 10px 14px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.editor__ai-spinner {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--bg-selected);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: editor-ai-spin 0.8s linear infinite;
+}
+
+@keyframes editor-ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor__ai-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.editor__ai-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.editor__ai-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor__ai-detail {
   font-size: 12px;
-  color: var(--accent-contrast);
+  color: var(--text-muted);
+}
+
+.editor__ai-bar {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: var(--bg-selected);
+  border-radius: 2px;
+}
+
+.editor__ai-bar-fill {
+  display: block;
+  height: 100%;
   background: var(--accent);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  border-radius: 2px;
+  transition: width 0.3s ease;
 }
 
 .editor__ai-cancel {
-  margin-left: 8px;
-  padding: 2px 10px;
+  flex: 0 0 auto;
+  height: var(--control-h);
+  padding: 0 12px;
   font-size: 12px;
-  color: var(--accent-contrast);
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.editor__ai-cancel:hover {
-  background: rgba(255, 255, 255, 0.3);
 }
 
 /* AI action error row. */
@@ -750,4 +854,128 @@
 
 .sg-review__reject {
   color: #c0524a;
+}
+
+/* Pictures: a centred block, sized as a share of the text column. */
+.editor__prose .img-block {
+  margin: 0.8em 0;
+  text-align: center;
+  line-height: 0;
+}
+
+.editor__prose .img-block__frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  border-radius: 2px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: default;
+}
+
+.editor__prose .img-block__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.editor__prose .img-block__frame.is-auto img {
+  width: auto;
+  max-width: 100%;
+}
+
+.editor__prose .img-block.ProseMirror-selectednode .img-block__frame,
+.editor__prose .img-block.is-resizing .img-block__frame {
+  outline-color: var(--accent);
+}
+
+/* Resize handle: bottom-right corner, shown on a selected picture. */
+.editor__prose .img-block__handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--page-bg);
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: nwse-resize;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.editor__prose .img-block.ProseMirror-selectednode .img-block__handle,
+.editor__prose .img-block.is-resizing .img-block__handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.editor__prose .img-block[data-align='left'] {
+  text-align: left;
+}
+
+.editor__prose .img-block[data-align='right'] {
+  text-align: right;
+}
+
+/* A picture inside a text selection: shaded like the selected text. */
+.editor__prose .img-block.is-in-selection .img-block__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: Highlight;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Alignment panel over a selected picture. */
+.editor__prose .img-block__bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 2;
+  display: none;
+  gap: 2px;
+  padding: 3px;
+  line-height: 0;
+  background: var(--bg-elevated, var(--page-bg));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+}
+
+.editor__prose .img-block.ProseMirror-selectednode .img-block__bar {
+  display: flex;
+}
+
+.editor__prose .img-block.is-resizing .img-block__bar {
+  display: none;
+}
+
+.editor__prose .img-block__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.editor__prose .img-block__btn:hover {
+  background: var(--bg-hover);
+}
+
+.editor__prose .img-block__btn.is-active {
+  color: var(--accent);
+  background: var(--bg-hover);
 }

@@ -15,6 +15,8 @@ export const MANIFEST_FILENAME = 'project.json'
 export const CONTENT_DIRNAME = 'content'
 export const NOTES_DIRNAME = 'notes'
 export const BACKUPS_DIRNAME = 'backups'
+/** Pictures inserted into chapters (content-addressed, never modified). */
+export const IMAGES_DIRNAME = 'images'
 
 export type NodeType = 'folder' | 'document'
 
@@ -35,6 +37,8 @@ export interface ProjectSettings {
   lineHeight: number
   editorWidth: number
   typewriterMode: boolean
+  /** Show the chapter as separate A4-proportioned pages (view only). */
+  pageBreaks: boolean
   notesFontSize: number
 }
 
@@ -89,6 +93,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   lineHeight: 1.6,
   editorWidth: 700,
   typewriterMode: false,
+  pageBreaks: false,
   notesFontSize: 13
 }
 

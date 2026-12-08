@@ -87,6 +87,17 @@ export function AppearancePopover({
           onChange={(e) => onChange({ typewriterMode: e.target.checked })}
         />
       </label>
+
+      <label className="appearance__row appearance__row--switch">
+        <span>{t('appearance.pageBreaks')}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={Boolean(settings.pageBreaks)}
+          onChange={(e) => onChange({ pageBreaks: e.target.checked })}
+        />
+      </label>
     </div>
   )
 }

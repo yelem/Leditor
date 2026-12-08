@@ -1,7 +1,7 @@
 /**
  * ProseMirror-document converters for the export formats: DOCX, FB2, EPUB.
  * Cover ordinary prose: paragraphs, headings, lists, quotes, scene breaks,
- * bold/italic/underline/strikethrough/code/links.
+ * bold/italic/underline/strikethrough/code/links, pictures.
  */
 
 import { randomUUID } from 'node:crypto'
@@ -10,6 +10,7 @@ import {
   Packer,
   Paragraph,
   TextRun,
+  ImageRun,
   ExternalHyperlink,
   HeadingLevel,
   AlignmentType,
@@ -17,6 +18,7 @@ import {
   convertMillimetersToTwip
 } from 'docx'
 import JSZip from 'jszip'
+import type { ImageAsset } from './images'
 import type { DocumentContent, ProseMirrorNode } from '@shared/project-types'
 import {
   type ExportMeta,
@@ -255,8 +257,52 @@ function xhtmlInline(runs: Run[]): string {
     .join('')
 }
 
+// ---------- Pictures ----------
+
+/** A picture's file name, alt text and width (percent of the text column). */
+function pictureAttrs(node: ProseMirrorNode): {
+  file: string
+  alt: string
+  widthPct: number | null
+  align: 'left' | 'center' | 'right'
+} {
+  const src = String(node.attrs?.src ?? '')
+  const width = Number(node.attrs?.width)
+  const align = node.attrs?.align
+  return {
+    align: align === 'left' || align === 'right' ? align : 'center',
+    file: src.replace(/^images\//, ''),
+    alt: typeof node.attrs?.alt === 'string' ? node.attrs.alt : '',
+    widthPct: Number.isFinite(width) && width > 0 ? Math.min(100, width) : null
+  }
+}
+
+/** Pictures a unit uses, each once, in reading order (export has loaded them all). */
+function unitPictures(unit: ExportUnit, images: Map<string, ImageAsset>): ImageAsset[] {
+  const out = new Map<string, ImageAsset>()
+  const walk = (nodes?: ProseMirrorNode[]): void => {
+    for (const n of nodes ?? []) {
+      if (n.type === 'image') {
+        const asset = images.get(String(n.attrs?.src ?? ''))
+        if (asset) out.set(asset.file, asset)
+      } else walk(n.content)
+    }
+  }
+  for (const sec of unit.sections) walk(sec.content.content)
+  return [...out.values()]
+}
+
+/** FB2 binary ids must start with a letter; the hash name may not. */
+const fb2ImageId = (file: string): string => `img-${file}`
+
 function xhtmlBlock(node: ProseMirrorNode): string {
   switch (node.type) {
+    case 'image': {
+      const { file, alt, widthPct, align } = pictureAttrs(node)
+      const style = widthPct ? ` style="width:${widthPct}%"` : ''
+      const side = align === 'center' ? '' : ` style="text-align:${align}"`
+      return `<div class="img"${side}><img src="images/${escAttr(file)}" alt="${escAttr(alt)}"${style}/></div>`
+    }
     case 'paragraph': {
       const { tabs, runs } = indentedRuns(node.content)
       const s = xhtmlInline(runs)
@@ -336,6 +382,8 @@ function fb2Inline(runs: Run[]): string {
 
 function fb2Block(node: ProseMirrorNode): string {
   switch (node.type) {
+    case 'image':
+      return `<image l:href="#${escAttr(fb2ImageId(pictureAttrs(node).file))}"/>`
     case 'paragraph': {
       // FB2 has no indent attribute — readers indent every <p> themselves,
       // so the leading tabs are simply dropped. A line break has no element
@@ -350,7 +398,11 @@ function fb2Block(node: ProseMirrorNode): string {
     case 'heading':
       return `<subtitle>${fb2Inline(indentedRuns(node.content).runs)}</subtitle>`
     case 'blockquote':
-      return `<cite>${(node.content ?? []).map((c) => fb2Block(c)).join('')}</cite>`
+      // <cite> holds no <image> in FB2: a picture inside a quote is left out.
+      return `<cite>${(node.content ?? [])
+        .filter((c) => c.type !== 'image')
+        .map((c) => fb2Block(c))
+        .join('')}</cite>`
     case 'bulletList':
     case 'orderedList':
     case 'taskList':
@@ -383,7 +435,7 @@ function fb2Author(meta: ExportMeta): string {
   return `<author>\n${parts.join('\n')}\n</author>`
 }
 
-export function buildFb2(unit: ExportUnit, meta: ExportMeta): string {
+export function buildFb2(unit: ExportUnit, meta: ExportMeta, images = new Map<string, ImageAsset>()): string {
   const sections = unit.sections
     .map(
       (sec) =>
@@ -422,6 +474,12 @@ ${author}
 <body>
 ${bodyTitle}${sections}
 </body>
+${unitPictures(unit, images)
+  .map(
+    (img) =>
+      `<binary id="${escAttr(fb2ImageId(img.file))}" content-type="${img.mime}">${img.data.toString('base64')}</binary>`
+  )
+  .join('\n')}
 </FictionBook>`
 }
 
@@ -472,6 +530,10 @@ function docxAlign(
 interface DocxBlockOptions {
   /** Start this paragraph on a new page (chapter break). */
   pageBreakBefore?: boolean
+  /** Pictures the export has loaded, by src. */
+  images?: Map<string, ImageAsset>
+  /** Width of the text column, px at 96 dpi (pictures are sized against it). */
+  columnPx?: number
 }
 
 /** Ordinary text paragraph: leading tabs become a real first-line indent. */
@@ -512,6 +574,31 @@ function blockToDocx(
     }
     case 'paragraph':
       return [docxParagraph(node, style, opts)]
+    case 'image': {
+      const asset = opts.images?.get(String(node.attrs?.src ?? ''))
+      if (!asset) return []
+      const { alt, widthPct, align } = pictureAttrs(node)
+      const column = opts.columnPx ?? 600
+      // A set width is a share of the column; otherwise the picture's own
+      // size, but never wider than the column.
+      const width = Math.max(1, Math.round(widthPct ? (column * widthPct) / 100 : Math.min(asset.width, column)))
+      const height = Math.max(1, Math.round((width * asset.height) / asset.width))
+      return [
+        new Paragraph({
+          alignment: DOCX_ALIGN[align],
+          pageBreakBefore: opts.pageBreakBefore,
+          keepLines: true,
+          children: [
+            new ImageRun({
+              type: asset.mime === 'image/png' ? 'png' : 'jpg',
+              data: asset.data,
+              transformation: { width, height },
+              altText: { name: asset.file, description: alt || undefined }
+            })
+          ]
+        })
+      ]
+    }
     case 'blockquote':
       return (node.content ?? []).flatMap((child) => blockToDocx(child, style, opts))
     case 'bulletList':
@@ -590,9 +677,13 @@ export const authorName = (meta: ExportMeta): string =>
 export async function buildDocx(
   unit: ExportUnit,
   style: ExportStyle,
-  meta: ExportMeta
+  meta: ExportMeta,
+  images = new Map<string, ImageAsset>()
 ): Promise<Buffer> {
   const children: Paragraph[] = []
+  const page = PAGE_SIZES_MM[style.pageSize]
+  const columnMm = page.width - (style.margins.left + style.margins.right) * 10
+  const columnPx = Math.max(100, (columnMm * 96) / 25.4)
 
   unit.sections.forEach((sec, i) => {
     const newPage = i > 0
@@ -620,12 +711,15 @@ export async function buildDocx(
     const breakOnFirst = style.chapterTitle === 'none' && newPage
     blocks.forEach((block, blockIndex) => {
       children.push(
-        ...blockToDocx(block, style, { pageBreakBefore: breakOnFirst && blockIndex === 0 })
+        ...blockToDocx(block, style, {
+          pageBreakBefore: breakOnFirst && blockIndex === 0,
+          images,
+          columnPx
+        })
       )
     })
   })
 
-  const page = PAGE_SIZES_MM[style.pageSize]
   const cm = (value: number): number => convertMillimetersToTwip(value * 10)
   const author = authorName(meta)
   const doc = new Document({
@@ -677,7 +771,8 @@ ${sectionXhtml(sec, style)}
 export async function buildEpub(
   unit: ExportUnit,
   style: ExportStyle,
-  meta: ExportMeta
+  meta: ExportMeta,
+  images = new Map<string, ImageAsset>()
 ): Promise<Buffer> {
   const zip = new JSZip()
   const uid = `urn:uuid:${randomUUID()}`
@@ -708,8 +803,12 @@ export async function buildEpub(
         : `body,p{-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}`) +
       `p.chapter-title{text-align:center;font-weight:bold;margin:1em 0}` +
       `hr{border:none;text-align:center}hr:after{content:"* * *"}` +
-      `ul.tasks{list-style:none;padding-left:0}`
+      `ul.tasks{list-style:none;padding-left:0}` +
+      `div.img{text-align:center;margin:1em 0;text-indent:0}div.img img{max-width:100%;height:auto}`
   )
+
+  const pictures = unitPictures(unit, images)
+  pictures.forEach((img) => zip.file(`OEBPS/images/${img.file}`, img.data))
 
   const chapters = unit.sections.map((sec, i) => ({
     id: `ch${i + 1}`,
@@ -720,9 +819,10 @@ export async function buildEpub(
     zip.file(`OEBPS/${chapters[i].file}`, chapterDoc(sec, style, meta.language))
   )
 
-  const manifestItems = chapters
-    .map((c) => `<item id="${c.id}" href="${c.file}" media-type="application/xhtml+xml"/>`)
-    .join('\n')
+  const manifestItems = [
+    ...chapters.map((c) => `<item id="${c.id}" href="${c.file}" media-type="application/xhtml+xml"/>`),
+    ...pictures.map((img, i) => `<item id="img${i + 1}" href="images/${escAttr(img.file)}" media-type="${img.mime}"/>`)
+  ].join('\n')
   const spineItems = chapters.map((c) => `<itemref idref="${c.id}"/>`).join('\n')
 
   zip.file(

@@ -66,6 +66,8 @@ export interface TypographySettings {
   dashes: boolean
   /** "..." → "…" (ellipsis). */
   ellipsis: boolean
+  /** Capitalize the first letter of a sentence while typing. */
+  capitalizeSentences: boolean
 }
 
 /** Backup parameters. */
@@ -119,7 +121,8 @@ export interface GlobalSettings {
 export const DEFAULT_TYPOGRAPHY_SETTINGS: TypographySettings = {
   quotes: 'guillemets',
   dashes: true,
-  ellipsis: true
+  ellipsis: true,
+  capitalizeSentences: true
 }
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {

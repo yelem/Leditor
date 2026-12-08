@@ -49,6 +49,17 @@ export interface GrammarEdit {
   reason: string
 }
 
+/** Progress of a grammar check (main → renderer). */
+export interface AiGrammarProgress {
+  requestId: string
+  /** Fragments checked so far. */
+  done: number
+  /** Fragments in all (a long selection is split). */
+  total: number
+  /** The model is reasoning before it answers. */
+  thinking: boolean
+}
+
 /** Result of testing the provider connection. */
 export interface AiTestResult {
   ok: boolean

@@ -17,11 +17,20 @@ import { restoreTabHtml, wordSafeHtml, type CopyLook } from './clipboard-tabs'
 import { clipboardFragment } from './clipboard-fragment'
 import { sliceToPlainText } from './plain-text-clipboard'
 import { setTypographyConfig } from './typography'
+import { setPagination } from './pagination'
+import { setImageContext } from './image'
+import { resetEditorContent } from '@renderer/lib/editor-reset'
 import { FormatToolbar } from './FormatToolbar'
 import { AppearancePopover } from './AppearancePopover'
 import { FindBar } from './FindBar'
 import { SuggestionsReview } from './SuggestionsReview'
-import { getScrollPosition, persistScrollPositions, setScrollPosition } from './scroll-memory'
+import {
+  getSavedSelection,
+  getScrollPosition,
+  persistScrollPositions,
+  setSavedSelection,
+  setScrollPosition
+} from './scroll-memory'
 import {
   type SuggestionItem,
   acceptSuggestion,
@@ -66,6 +75,12 @@ export function Editor(): JSX.Element {
   // AI-suggested edits with review.
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([])
   const [aiBusy, setAiBusy] = useState(false)
+  // Progress of the running grammar check (null until main reports any).
+  const [aiProgress, setAiProgress] = useState<{
+    done: number
+    total: number
+    thinking: boolean
+  } | null>(null)
   const [aiError, setAiError] = useState<string | null>(null)
   const [findOpen, setFindOpen] = useState(false)
   // A project-search hit to open in the find bar (see PendingFind).
@@ -153,6 +168,9 @@ export function Editor(): JSX.Element {
   // The update handler lives in a ref so onUpdate always sees fresh logic.
   const onUpdateRef = useRef<(editor: TipTapEditor) => void>(() => undefined)
 
+  const pageBreaksRef = useRef(false)
+  pageBreaksRef.current = Boolean(settings.pageBreaks)
+
   const editor = useEditor({
     extensions: editorExtensions,
     content: '',
@@ -188,6 +206,13 @@ export function Editor(): JSX.Element {
     }, autosaveDelay)
   }
 
+  // Pictures: which project they are stored in, where their errors show.
+  // Declared before the content-loading effect, which renders them.
+  useEffect(() => {
+    setImageContext({ projectPath, editor: editor ?? null, onError: setAiError })
+    return () => setImageContext({ editor: null })
+  }, [projectPath, editor])
+
   // Copied html for Word and the like. Runs after ProseMirror's own copy/cut
   // handler has populated clipboardData and rewrites the html flavor: the
   // editor's paragraph look is inlined (Word otherwise adds its own spacing
@@ -221,7 +246,7 @@ export function Editor(): JSX.Element {
     loadedDocIdRef.current = null
     setLoadedDocId(null)
     if (!projectPath || !activeDocId) {
-      editor.commands.clearContent(false)
+      resetEditorContent(editor, createEmptyDocument())
       setDocCount({ words: 0, chars: 0 })
       return
     }
@@ -231,7 +256,12 @@ export function Editor(): JSX.Element {
       .load(projectPath, activeDocId)
       .then((doc) => {
         if (cancelled || editor.isDestroyed) return
-        editor.commands.setContent(doc ?? createEmptyDocument(), { emitUpdate: false })
+        resetEditorContent(editor, doc ?? createEmptyDocument(), getSavedSelection(projectPath, activeDocId))
+        // Page view: lay out the pages now. The saved offset was taken with
+        // the page gaps in place; restored onto the text without them, the
+        // view showed another passage for a frame and then slid when the
+        // gaps arrived.
+        if (pageBreaksRef.current) setPagination(editor.view, true, true)
         // ProseMirror renders synchronously, so the new height is already
         // there: put the chapter back where it was left.
         const scroll = scrollRef.current
@@ -266,6 +296,19 @@ export function Editor(): JSX.Element {
   }, [projectPath])
 
   useEffect(() => registerFlusher(persistScrollPositions), [])
+
+  // Remember where the caret is in each chapter (restored on coming back).
+  useEffect(() => {
+    if (!editor || !projectPath) return
+    const remember = (): void => {
+      const docId = loadedDocIdRef.current
+      if (docId) setSavedSelection(projectPath, docId, editor.state.selection.toJSON() as never)
+    }
+    editor.on('selectionUpdate', remember)
+    return () => {
+      editor.off('selectionUpdate', remember)
+    }
+  }, [editor, projectPath])
 
   // Pending word-count timer must not outlive the editor.
   useEffect(
@@ -412,6 +455,7 @@ export function Editor(): JSX.Element {
       const requestId = crypto.randomUUID()
       aiRequestRef.current = requestId
       setAiBusy(true)
+      setAiProgress(null)
       setAiError(null)
       try {
         if (kind === 'grammar') {
@@ -426,6 +470,7 @@ export function Editor(): JSX.Element {
       } finally {
         if (aiRequestRef.current === requestId) aiRequestRef.current = null
         setAiBusy(false)
+        setAiProgress(null)
       }
     },
     [editor, applyGrammarEdits, refreshSuggestions, t]
@@ -437,6 +482,14 @@ export function Editor(): JSX.Element {
       aiRequestRef.current = null
       void window.api.ai.abort(id)
     }
+  }, [])
+
+  // Progress of the editor's own grammar request only.
+  useEffect(() => {
+    return window.api.ai.onGrammarProgress((p) => {
+      if (p.requestId !== aiRequestRef.current) return
+      setAiProgress({ done: p.done, total: p.total, thinking: p.thinking })
+    })
   }, [])
 
   // AI actions from the context menu (right click).
@@ -490,6 +543,24 @@ export function Editor(): JSX.Element {
     reasonsRef.current.clear()
     refreshSuggestions()
   }, [editor, suggestions, refreshSuggestions])
+
+  // Page view: on/off, and a recount when the text's metrics change.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    // After React has applied the new page style.
+    const id = requestAnimationFrame(() => {
+      if (!editor.isDestroyed) setPagination(editor.view, Boolean(settings.pageBreaks))
+    })
+    return () => cancelAnimationFrame(id)
+  }, [
+    editor,
+    settings.pageBreaks,
+    settings.fontFamily,
+    settings.fontSize,
+    settings.lineHeight,
+    settings.editorWidth,
+    loadedDocId
+  ])
 
   if (!projectPath) {
     return (
@@ -611,9 +682,34 @@ export function Editor(): JSX.Element {
       </footer>
 
       {aiBusy && (
-        <div className="editor__ai-busy">
-          {t('editor.processing')}{' '}
-          <button type="button" className="editor__ai-cancel" onClick={cancelAction}>
+        <div className="editor__ai-busy" role="status" aria-live="polite">
+          <span className="editor__ai-spinner" aria-hidden="true" />
+          <div className="editor__ai-text">
+            <span className="editor__ai-title">{t('editor.grammarChecking')}</span>
+            <span className="editor__ai-detail">
+              {[
+                aiProgress && aiProgress.total > 1
+                  ? t('editor.grammarChunk', {
+                      done: Math.min(aiProgress.done + 1, aiProgress.total),
+                      total: aiProgress.total
+                    })
+                  : null,
+                aiProgress?.thinking ? t('editor.grammarThinking') : null
+              ]
+                .filter((part): part is string => part !== null)
+                .map((part, i) => (i > 0 ? part[0].toLocaleLowerCase() + part.slice(1) : part))
+                .join(', ') || t('editor.grammarWaiting')}
+            </span>
+            {aiProgress && aiProgress.total > 1 && (
+              <span className="editor__ai-bar" aria-hidden="true">
+                <span
+                  className="editor__ai-bar-fill"
+                  style={{ width: `${(aiProgress.done / aiProgress.total) * 100}%` }}
+                />
+              </span>
+            )}
+          </div>
+          <button type="button" className="btn editor__ai-cancel" onClick={cancelAction}>
             {t('common.cancel')}
           </button>
         </div>

@@ -5,7 +5,7 @@
 
 import { promises as fs } from 'node:fs'
 import { basename, join } from 'node:path'
-import { type TreeNode, createEmptyDocument } from '@shared/project-types'
+import { type ProseMirrorNode, type TreeNode, createEmptyDocument } from '@shared/project-types'
 import {
   type ExportOptions,
   type ExportResult,
@@ -16,6 +16,7 @@ import {
 import { getSettings } from './settings'
 import { tMain } from '../i18n'
 import { readDocument, readManifest } from './storage'
+import { type ImageAsset, readImage } from './images'
 import {
   buildDocx,
   buildEpub,
@@ -23,6 +24,41 @@ import {
   type ExportSection,
   type ExportUnit
 } from './export-convert'
+
+/**
+ * Load every picture the units use and drop the image nodes whose file is
+ * missing or unreadable, so the converters only ever see pictures they have.
+ */
+async function loadPictures(projectPath: string, units: ExportUnit[]): Promise<Map<string, ImageAsset>> {
+  const images = new Map<string, ImageAsset>()
+  const missing = new Set<string>()
+  const visit = async (nodes: ProseMirrorNode[] | undefined): Promise<void> => {
+    for (const node of nodes ?? []) {
+      if (node.type === 'image') {
+        const src = typeof node.attrs?.src === 'string' ? node.attrs.src : ''
+        if (images.has(src) || missing.has(src)) continue
+        const asset = await readImage(projectPath, src)
+        if (asset) images.set(src, asset)
+        else missing.add(src)
+      } else {
+        await visit(node.content)
+      }
+    }
+  }
+  const prune = (nodes: ProseMirrorNode[] | undefined): ProseMirrorNode[] | undefined =>
+    nodes
+      ?.filter((n) => n.type !== 'image' || images.has(String(n.attrs?.src ?? '')))
+      .map((n) => (n.content ? { ...n, content: prune(n.content) } : n))
+  for (const unit of units) {
+    for (const sec of unit.sections) await visit(sec.content.content)
+  }
+  if (missing.size > 0) {
+    for (const unit of units) {
+      for (const sec of unit.sections) sec.content = { ...sec.content, content: prune(sec.content.content) ?? [] }
+    }
+  }
+  return images
+}
 
 /** Subtree documents in traversal order (id + title). */
 function collectDocs(nodes: TreeNode[]): Array<{ id: string; title: string }> {
@@ -149,6 +185,8 @@ export async function exportProject(
     }
   }
 
+  const images = await loadPictures(projectPath, units)
+
   // Write the units to the chosen folder.
   const written: string[] = []
   const used = new Set<string>()
@@ -166,11 +204,11 @@ export async function exportProject(
     const filePath = join(options.outputDir, name)
 
     if (options.format === 'docx') {
-      await writeExportFile(filePath, await buildDocx(unit, style, meta))
+      await writeExportFile(filePath, await buildDocx(unit, style, meta, images))
     } else if (options.format === 'epub') {
-      await writeExportFile(filePath, await buildEpub(unit, style, meta))
+      await writeExportFile(filePath, await buildEpub(unit, style, meta, images))
     } else {
-      await writeExportFile(filePath, buildFb2(unit, meta))
+      await writeExportFile(filePath, buildFb2(unit, meta, images))
     }
     written.push(filePath)
     onProgress?.(written.length, units.length)

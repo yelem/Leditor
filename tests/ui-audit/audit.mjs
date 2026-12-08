@@ -434,18 +434,18 @@ const STATES = [
   [
     'chat-model-menu',
     async () => {
-      await page.locator('.rpanel__tab').first().click()
+      await page.locator('.panel--right .dock__tab').first().click()
       await page.locator('.chat__model-btn').click()
       await wait(150)
-      return '.rpanel'
+      return '.panel--right'
     }
   ],
   [
     'notes',
     async () => {
-      await page.locator('.rpanel__tab').nth(1).click()
+      await page.locator('.panel--right .dock__tab').nth(1).click()
       await wait(250)
-      return '.rpanel'
+      return '.panel--right'
     }
   ],
   ['board', async () => (await command(LABELS.board), null)],

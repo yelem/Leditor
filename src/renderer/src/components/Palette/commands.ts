@@ -3,6 +3,7 @@ import type { NodeType } from '@shared/project-types'
 import { useProject, useSettings, useUi } from '@renderer/store'
 import { collectDocuments, indexTree } from '@renderer/lib/tree'
 import { useT, type TranslationKey } from '@renderer/lib/i18n'
+import { pickPicturesForChapter } from '@renderer/components/Editor/image'
 
 /** A keyboard shortcut: always with Ctrl (⌘ on macOS), matched by physical key. */
 export interface Shortcut {
@@ -149,6 +150,9 @@ export function useCommands(): Command[] {
         keys: { code: 'KeyN', shift: true },
         enabled: hasProject
       }),
+      cmd('chapter.insertImage', 'cmd.insertImage', 'chapter', () => void pickPicturesForChapter(), {
+        enabled: activeDocId !== null && !combinedScope && !boardScope
+      }),
 
       cmd('view.left', 'cmd.toggleLeft', 'view', ui.toggleLeft, { keys: { code: 'Digit1', shift: true } }),
       cmd('view.right', 'cmd.toggleRight', 'view', ui.toggleRight, { keys: { code: 'Digit2', shift: true } }),
@@ -162,6 +166,15 @@ export function useCommands(): Command[] {
         'view',
         () => {
           if (manifest) void project.updateSettings({ typewriterMode: !manifest.settings.typewriterMode })
+        },
+        { enabled: hasProject }
+      ),
+      cmd(
+        'view.pageBreaks',
+        'cmd.pageBreaks',
+        'view',
+        () => {
+          if (manifest) void project.updateSettings({ pageBreaks: !manifest.settings.pageBreaks })
         },
         { enabled: hasProject }
       ),

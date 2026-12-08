@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../Editor/Icons'
 import { clipboardFragment } from '../Editor/clipboard-fragment'
 import { sliceToPlainText } from '../Editor/plain-text-clipboard'
 import { FontSize } from './font-size'
+import { resetEditorContent } from '@renderer/lib/editor-reset'
 import './notes.css'
 
 const notesExtensions = [
@@ -123,14 +124,14 @@ export function NotesPanel(): JSX.Element {
     void flush()
     if (!projectPath || !activeDocId) {
       ctxRef.current = null
-      editor.commands.setContent('', { emitUpdate: false })
+      resetEditorContent(editor, '')
       return
     }
     ctxRef.current = { path: projectPath, id: activeDocId }
     let cancelled = false
     setStatus('idle')
     window.api.workspace.loadNote(projectPath, activeDocId).then((raw) => {
-      if (!cancelled) editor.commands.setContent(noteToHtml(raw), { emitUpdate: false })
+      if (!cancelled) resetEditorContent(editor, noteToHtml(raw))
     })
     return () => {
       cancelled = true

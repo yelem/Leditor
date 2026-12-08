@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IpcChannels, type AppApi } from '@shared/ipc-contract'
-import type { AiStreamEvent } from '@shared/ai-types'
+import type { AiGrammarProgress, AiStreamEvent } from '@shared/ai-types'
 import type { ExportProgress } from '@shared/export-types'
 import type { UpdateStatus } from '@shared/update-types'
 
@@ -19,7 +19,8 @@ const api: AppApi = {
     stats: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStats, projectPath),
     statsReport: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStatsReport, projectPath),
     search: (projectPath, query, caseSensitive) =>
-      ipcRenderer.invoke(IpcChannels.projectSearch, projectPath, query, caseSensitive)
+      ipcRenderer.invoke(IpcChannels.projectSearch, projectPath, query, caseSensitive),
+    saveImage: (projectPath, data) => ipcRenderer.invoke(IpcChannels.projectSaveImage, projectPath, data)
   },
   document: {
     load: (projectPath, nodeId) =>
@@ -113,6 +114,11 @@ const api: AppApi = {
     improve: (requestId, text, instruction) =>
       ipcRenderer.invoke(IpcChannels.aiImprove, requestId, text, instruction),
     grammar: (requestId, text) => ipcRenderer.invoke(IpcChannels.aiGrammar, requestId, text),
+    onGrammarProgress: (callback) => {
+      const listener = (_event: unknown, payload: AiGrammarProgress): void => callback(payload)
+      ipcRenderer.on(IpcChannels.aiGrammarProgress, listener)
+      return () => ipcRenderer.removeListener(IpcChannels.aiGrammarProgress, listener)
+    },
     onStream: (callback) => {
       const listener = (_event: unknown, payload: AiStreamEvent): void => callback(payload)
       ipcRenderer.on(IpcChannels.aiStream, listener)

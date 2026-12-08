@@ -15,6 +15,7 @@
 
 import { resolve } from 'node:path'
 import { tMain } from '../i18n'
+import { projectImageKey } from '@shared/image-types'
 
 /** Windows and macOS resolve paths case-insensitively; Linux does not. */
 function normalize(target: string): string {
@@ -30,6 +31,18 @@ const directories = new Set<string>()
 /** Admit a project folder — call only after its manifest has been read. */
 export function rememberProject(projectPath: string): void {
   projects.add(normalize(projectPath))
+  imageRoots.set(projectImageKey(projectPath), projectPath)
+}
+
+/**
+ * Picture URLs name a project by a key derived from the path string the
+ * renderer was given (see @shared/image-types).
+ */
+const imageRoots = new Map<string, string>()
+
+/** The opened project a picture URL's key stands for, if any. */
+export function projectByImageKey(key: string): string | null {
+  return imageRoots.get(key.toLowerCase()) ?? null
 }
 
 /** Admit a folder the user picked in a native dialog. */

@@ -54,6 +54,19 @@ page.on('console', (m) => {
 })
 await page.waitForSelector('.tree__label', { timeout: 30_000 })
 
+/** Turn sentence capitalization on or off (a settings change needs a reload). */
+async function setCapitalize(on) {
+  await page.evaluate(async (on) => {
+    const s = await window.api.settings.get()
+    await window.api.settings.set({ ...s, typography: { ...s.typography, capitalizeSentences: on } })
+  }, on)
+  await page.reload()
+  await page.waitForSelector('.tree__label', { timeout: 30_000 })
+}
+// The scenarios type lower-case words at line starts and expect them kept;
+// the capitalization scenarios turn it on for themselves.
+await setCapitalize(false)
+
 // ---------- helpers ----------
 const EDITOR = '.editor__page .ProseMirror'
 
@@ -605,6 +618,35 @@ await test('type/quote-keeps-formatting', async () => {
   return await saved('e31')
 })
 
+await test('type/capitalize-sentences', async () => {
+  await setCapitalize(true)
+  await open('E32')
+  await page.click(EDITOR)
+  for (const line of [
+    'привет. как дела? хорошо! а ты',
+    '— куда? — спросил он. — домой, — ответила она.',
+    'т. е. всё. и т.д. потом. см. рис. 5. А. С. пушкин',
+    '«ну и ладно». потом (может быть) ещё.',
+    'x. у'
+  ]) {
+    await page.keyboard.type(line)
+    await page.keyboard.press('Enter')
+  }
+  // Backspace right after the capital takes it back to lower case.
+  await page.keyboard.type('end. а')
+  await page.keyboard.press('Backspace')
+  const doc = await saved('e32')
+  await setCapitalize(false)
+  return doc
+})
+
+await test('type/capitalize-sentences-off', async () => {
+  await open('E33')
+  await page.click(EDITOR)
+  await page.keyboard.type('привет. как дела?')
+  return await saved('e33')
+})
+
 await test('type/markdown-input-rules', async () => {
   await open('E17')
   await page.click(EDITOR)
@@ -793,7 +835,7 @@ await test('ai/fixture-suggestion-reject-all', async () => {
 // --- notes ---
 await test('notes/format-and-font-size', async () => {
   await open('E25')
-  await page.locator('.rpanel__tab').nth(1).click()
+  await page.locator('.panel--right .dock__tab').nth(1).click()
   await page.waitForSelector('.notes__prose')
   await page.click('.notes__prose')
   await page.keyboard.type('Заметка жирным и крупным')
@@ -818,7 +860,7 @@ await test('notes/format-and-font-size', async () => {
   await paste()
   await wait(1200)
   const note2 = fs.readFileSync(path.join(PROJECT, 'notes', `${idOf('e25')}.json`), 'utf8')
-  await page.locator('.rpanel__tab').nth(0).click()
+  await page.locator('.panel--right .dock__tab').nth(0).click()
   return { note: JSON.parse(note), note2: JSON.parse(note2) }
 })
 
@@ -863,7 +905,7 @@ await test('stats/word-counts', async () => {
 await test('typewriter/keeps-caret-centered', async () => {
   await open('Long')
   await page.locator('.fmt [title]', { hasText: 'View' }).click()
-  await page.locator('.appearance__row--switch input').check()
+  await page.locator('.appearance__row--switch input').first().check()
   await page.keyboard.press('Escape')
   await select('Абзац 150.', { mode: 'after' })
   await page.keyboard.type(' x')
@@ -875,7 +917,7 @@ await test('typewriter/keeps-caret-centered', async () => {
     return Math.round(r.top - (s.top + s.height / 2))
   })
   await page.locator('.fmt [title]', { hasText: 'View' }).click()
-  await page.locator('.appearance__row--switch input').uncheck()
+  await page.locator('.appearance__row--switch input').first().uncheck()
   await page.keyboard.press('Escape')
   return { caretFromCenterPx: Math.abs(offset) < 40 ? 'centered' : offset }
 })

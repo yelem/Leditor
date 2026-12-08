@@ -59,6 +59,8 @@ import {
   writeManifest
 } from '../services/storage'
 import { withLock } from '../services/lock'
+import { saveImage } from '../services/images'
+import type { SavedImage } from '@shared/image-types'
 import { assertProject, rememberProject } from '../services/allowed-paths'
 import { tMain } from '../i18n'
 
@@ -163,6 +165,12 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       const q = typeof query === 'string' ? query.slice(0, 500) : ''
       return searchProject(projectPath, collectDocumentIds(manifest.tree), q, caseSensitive === true)
     }
+  )
+
+  ipcMain.handle(
+    IpcChannels.projectSaveImage,
+    (_event, projectPath: string, data: unknown): Promise<SavedImage> =>
+      saveImage(assertProject(projectPath), data)
   )
 
   ipcMain.handle(

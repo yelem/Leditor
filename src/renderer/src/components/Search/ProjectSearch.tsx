@@ -4,7 +4,6 @@ import { useProject, useUi } from '@renderer/store'
 import { indexTree } from '@renderer/lib/tree'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { useT } from '@renderer/lib/i18n'
-import { LeftTabs } from './LeftTabs'
 import './search.css'
 import { Icon } from '@renderer/components/common/Icon'
 
@@ -76,10 +75,6 @@ export function ProjectSearch(): JSX.Element {
 
   return (
     <div className="psearch">
-      <div className="panel__header">
-        <LeftTabs />
-      </div>
-
       <div className="psearch__form">
         <input
           ref={inputRef}

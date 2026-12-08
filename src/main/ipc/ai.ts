@@ -8,6 +8,7 @@ import { ipcMain } from 'electron'
 import { IpcChannels } from '@shared/ipc-contract'
 import {
   type AiChatMessage,
+  type AiGrammarProgress,
   type AiModelInfo,
   type AiProfileDraft,
   type AiTestResult,
@@ -172,9 +173,32 @@ export function registerAiIpc(): void {
 
   ipcMain.handle(
     IpcChannels.aiGrammar,
-    async (_e, requestId: string, text: string): Promise<GrammarEdit[]> => {
+    async (event, requestId: string, text: string): Promise<GrammarEdit[]> => {
       const provider = await activeProvider()
-      return withAbort(requestId, (signal) => provider.checkGrammar(text, { signal }))
+      // Progress for the editor's indicator: fragments done, and whether the
+      // model is still reasoning. Thinking deltas arrive by the hundred, so
+      // only a change of state is sent.
+      let progress: AiGrammarProgress = { requestId, done: 0, total: 1, thinking: false }
+      const send = (next: Partial<AiGrammarProgress>): void => {
+        const merged = { ...progress, ...next }
+        if (
+          merged.done === progress.done &&
+          merged.total === progress.total &&
+          merged.thinking === progress.thinking
+        ) {
+          return
+        }
+        progress = merged
+        if (!event.sender.isDestroyed()) event.sender.send(IpcChannels.aiGrammarProgress, progress)
+      }
+      return withAbort(requestId, (signal) =>
+        provider.checkGrammar(text, {
+          signal,
+          onThinking: () => send({ thinking: true }),
+          onDelta: () => send({ thinking: false }),
+          onProgress: ({ done, total }) => send({ done, total })
+        })
+      )
     }
   )
 }

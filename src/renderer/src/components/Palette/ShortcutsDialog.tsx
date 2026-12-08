@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useT, type TranslationKey } from '@renderer/lib/i18n'
 import { formatShortcut, useCommands, type Command, type Shortcut } from './commands'
 import './palette.css'
-import { Icon } from '@renderer/components/common/Icon'
+import { Icon } from '@renderer/components/common/Icon'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 
 /** Editor shortcuts (tiptap's), listed for reference. */
@@ -75,19 +75,24 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }): JSX.Eleme
           </button>
         </div>
         <div className="shortcuts__body">
-          {GROUPS.map((g) => {
-            const list = commands.filter((c) => c.group === g.id && c.keys)
-            if (list.length === 0) return null
-            return (
-              <section key={g.id}>
-                <h3 className="shortcuts__group">{t(g.key)}</h3>
-                <ul className="shortcuts__list">
-                  {list.map((c) => row(c.title, c.keys as Shortcut, c.id))}
-                </ul>
-              </section>
-            )
-          })}
-          <section>
+          {/* Two explicit columns: app commands, editor keys. CSS columns
+              would drop the first heading's top margin in the second column
+              only, and the two headings would not line up. */}
+          <div className="shortcuts__col">
+            {GROUPS.map((g) => {
+              const list = commands.filter((c) => c.group === g.id && c.keys)
+              if (list.length === 0) return null
+              return (
+                <section key={g.id}>
+                  <h3 className="shortcuts__group">{t(g.key)}</h3>
+                  <ul className="shortcuts__list">
+                    {list.map((c) => row(c.title, c.keys as Shortcut, c.id))}
+                  </ul>
+                </section>
+              )
+            })}
+          </div>
+          <section className="shortcuts__col">
             <h3 className="shortcuts__group">{t('shortcuts.editor')}</h3>
             <ul className="shortcuts__list">
               {/* Button tooltips carry the key in brackets — it is in its own column here. */}

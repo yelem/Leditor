@@ -12,6 +12,7 @@ import {
 import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { exportWorkId } from '@shared/export-work'
 import { useProject, useSettings } from '@renderer/store'
+import { findNodeTitle } from '@renderer/lib/tree'
 import { type TranslationKey } from '@shared/i18n'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -58,7 +59,13 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
   const { projectPath, activeDocId, manifest } = useProject()
   const { settings, patch } = useSettings()
   const presets = settings.exportPresets
-  const hasSelection = (selectionIds?.length ?? 0) > 0
+  // A single node picked in the tree is named in the option. When it is the
+  // chapter already open, the option would duplicate "Current chapter", so
+  // that one is offered (and preselected) instead.
+  const soleId = selectionIds?.length === 1 ? selectionIds[0] : null
+  const selectionIsCurrent = soleId !== null && soleId === activeDocId
+  const hasSelection = (selectionIds?.length ?? 0) > 0 && !selectionIsCurrent
+  const soleTitle = soleId && manifest ? findNodeTitle(manifest.tree, soleId) : null
   const projectSettings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
   // Typography of the output: prefilled from the editor's writing area.
   const editorStyle = (): ExportStyle => ({
@@ -104,7 +111,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
   }
   const [format, setFormat] = useState<ExportFormat>('docx')
   const [granularity, setGranularity] = useState<ExportGranularity>(
-    hasSelection ? 'selection' : 'project'
+    hasSelection ? 'selection' : selectionIsCurrent ? 'current' : 'project'
   )
   const [outputDir, setOutputDir] = useState('')
   const [busy, setBusy] = useState(false)
@@ -191,8 +198,10 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
       ? [
           {
             value: 'selection' as const,
-            label: t('export.selectionN', { n: selectionIds?.length ?? 0 }),
-            meta: t('export.filePerItem')
+            label: soleTitle
+              ? t('export.selectedOne', { name: soleTitle })
+              : t('export.selectionN', { n: selectionIds?.length ?? 0 }),
+            meta: soleTitle ? t('export.oneFile') : t('export.filePerItem')
           }
         ]
       : []),

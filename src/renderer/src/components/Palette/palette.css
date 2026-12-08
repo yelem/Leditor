@@ -190,14 +190,16 @@
 }
 
 .shortcuts__body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  column-gap: 24px;
   padding: 4px 14px 14px;
   overflow-y: auto;
-  column-count: 2;
-  column-gap: 24px;
 }
 
-.shortcuts__body section {
-  break-inside: avoid;
+.shortcuts__col {
+  min-width: 0;
 }
 
 .shortcuts__group {

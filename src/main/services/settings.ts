@@ -81,7 +81,8 @@ function normalizeTypography(raw: Partial<TypographySettings> | undefined): Typo
   return {
     quotes,
     dashes: bool(raw?.dashes, d.dashes),
-    ellipsis: bool(raw?.ellipsis, d.ellipsis)
+    ellipsis: bool(raw?.ellipsis, d.ellipsis),
+    capitalizeSentences: bool(raw?.capitalizeSentences, d.capitalizeSentences)
   }
 }
 
@@ -161,6 +162,7 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
       lineHeight: num(inDefaults.lineHeight, DEFAULT_PROJECT_SETTINGS.lineHeight),
       editorWidth: num(inDefaults.editorWidth, DEFAULT_PROJECT_SETTINGS.editorWidth),
       typewriterMode: bool(inDefaults.typewriterMode, DEFAULT_PROJECT_SETTINGS.typewriterMode),
+      pageBreaks: bool(inDefaults.pageBreaks, DEFAULT_PROJECT_SETTINGS.pageBreaks),
       notesFontSize: num(inDefaults.notesFontSize, DEFAULT_PROJECT_SETTINGS.notesFontSize)
     },
     autosaveDelayMs: Math.max(100, num(raw?.autosaveDelayMs, d.autosaveDelayMs)),

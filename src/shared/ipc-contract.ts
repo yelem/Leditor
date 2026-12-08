@@ -17,6 +17,7 @@ import type { GlobalSettings } from './settings-types'
 import type { BackupInfo, BackupReason } from './backup-types'
 import type {
   AiChatMessage,
+  AiGrammarProgress,
   AiModelInfo,
   AiProfileDraft,
   AiStreamEvent,
@@ -27,6 +28,7 @@ import type { ExportOptions, ExportProgress, ExportResult } from './export-types
 import type { UpdateStatus } from './update-types'
 import type { ProjectSearchResult } from './search-types'
 import type { ProjectStatsReport } from './stats-types'
+import type { SavedImage } from './image-types'
 
 export const IpcChannels = {
   /** Renderer → main health check. Returns the string "pong". */
@@ -46,6 +48,8 @@ export const IpcChannels = {
   projectStatsReport: 'project:statsReport',
   /** Full-text search across all chapters. */
   projectSearch: 'project:search',
+  /** Store a picture in the project's images/ folder. */
+  projectSaveImage: 'project:saveImage',
 
   /** Load document contents. */
   documentLoad: 'document:load',
@@ -150,6 +154,8 @@ export const IpcChannels = {
   aiGrammar: 'ai:grammar',
   /** Chat streaming event channel (main → renderer). */
   aiStream: 'ai:stream',
+  /** Grammar-check progress events (main → renderer). */
+  aiGrammarProgress: 'ai:grammarProgress',
 
   /** Load the project chat history. */
   chatLoad: 'workspace:chatLoad',
@@ -192,6 +198,8 @@ export interface ProjectApi {
   statsReport: (projectPath: string) => Promise<ProjectStatsReport>
   /** Search the text of every chapter (as saved on disk). */
   search: (projectPath: string, query: string, caseSensitive: boolean) => Promise<ProjectSearchResult>
+  /** Store a picture (PNG or JPEG bytes); returns its src and pixel size. */
+  saveImage: (projectPath: string, data: Uint8Array) => Promise<SavedImage>
 }
 
 /** Document API (chapter/scene texts). */
@@ -317,6 +325,8 @@ export interface AiApi {
   improve: (requestId: string, text: string, instruction: string) => Promise<string>
   /** Check grammar/style (returns a list of edits). Cancellable by requestId. */
   grammar: (requestId: string, text: string) => Promise<GrammarEdit[]>
+  /** Subscribe to grammar-check progress. Returns an unsubscribe function. */
+  onGrammarProgress: (callback: (event: AiGrammarProgress) => void) => () => void
   /** Subscribe to chat streaming events. Returns an unsubscribe function. */
   onStream: (callback: (event: AiStreamEvent) => void) => () => void
 }

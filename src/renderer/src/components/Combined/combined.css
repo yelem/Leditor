@@ -84,3 +84,11 @@
   font-size: 13px;
   text-align: center;
 }
+
+/* Pictures (plain <img> here: no node view in the read-only view). */
+.combined__chapter .editor__prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.8em auto;
+}

@@ -13,7 +13,9 @@ import { EmptySelectAll } from './empty-select-all'
 import { InsertionMark, DeletionMark } from './suggestion-marks'
 import { SearchHighlight } from './search-extension'
 import { SmartTypography } from './typography'
+import { Pagination } from './pagination'
 import { DragSelect } from './drag-select'
+import { ImageBlock } from './image'
 
 // Scene break without auto-replacement on typing "***"/"---" (toolbar button only).
 const SceneBreak = HorizontalRule.extend({
@@ -49,6 +51,7 @@ export const editorExtensions: Extensions = [
     listKeymap: false
   }),
   SceneBreak,
+  ImageBlock,
   Highlight,
   Superscript,
   Subscript,
@@ -59,6 +62,7 @@ export const editorExtensions: Extensions = [
   DeletionMark,
   SearchHighlight,
   SmartTypography,
+  Pagination,
   TabIndent,
   EmptySelectAll,
   DragSelect,

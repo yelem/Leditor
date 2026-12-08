@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
 import { Icon, type IconName } from './Icons'
+import { alignSelectedPicture, pickPictures, selectedPicture, type PictureAlign } from './image'
 import { useT } from '@renderer/lib/i18n'
 import { Icon as UiIcon } from '@renderer/components/common/Icon'
 
@@ -224,6 +225,18 @@ export function FormatToolbar({
     active = false
   ): JSX.Element => btn(<Icon name={name} />, title, onClick, active)
 
+  // Alignment applies to a selected picture as well as to paragraphs.
+  const align = (a: PictureAlign): void => {
+    if (editor && alignSelectedPicture(editor, a)) return
+    chain()?.setTextAlign(a).run()
+  }
+  const isAligned = (a: PictureAlign): boolean => {
+    if (!editor) return false
+    const picture = selectedPicture(editor.state)
+    if (picture) return (picture.node.attrs.align ?? 'center') === a
+    return editor.isActive({ textAlign: a })
+  }
+
   const openLink = (): void => {
     if (!editor) return
     const prev = (editor.getAttributes('link').href as string | undefined) ?? ''
@@ -330,6 +343,7 @@ export function FormatToolbar({
           {iconBtn('listTask', t('fmt.taskList'), () => chain()?.toggleTaskList().run(), editor?.isActive('taskList'))}
           {iconBtn('quote', t('fmt.quote'), () => chain()?.toggleBlockquote().run(), editor?.isActive('blockquote'))}
           {iconBtn('codeBlock', t('fmt.codeBlock'), () => chain()?.toggleCodeBlock().run(), editor?.isActive('codeBlock'))}
+          {iconBtn('image', t('fmt.image'), () => editor && pickPictures(editor))}
         </>
       )
     },
@@ -370,9 +384,9 @@ export function FormatToolbar({
       key: 'align',
       content: (
         <>
-          {iconBtn('alignLeft', t('fmt.alignLeft'), () => chain()?.setTextAlign('left').run(), editor?.isActive({ textAlign: 'left' }))}
-          {iconBtn('alignCenter', t('fmt.alignCenter'), () => chain()?.setTextAlign('center').run(), editor?.isActive({ textAlign: 'center' }))}
-          {iconBtn('alignRight', t('fmt.alignRight'), () => chain()?.setTextAlign('right').run(), editor?.isActive({ textAlign: 'right' }))}
+          {iconBtn('alignLeft', t('fmt.alignLeft'), () => align('left'), isAligned('left'))}
+          {iconBtn('alignCenter', t('fmt.alignCenter'), () => align('center'), isAligned('center'))}
+          {iconBtn('alignRight', t('fmt.alignRight'), () => align('right'), isAligned('right'))}
           {iconBtn('alignJustify', t('fmt.alignJustify'), () => chain()?.setTextAlign('justify').run(), editor?.isActive({ textAlign: 'justify' }))}
         </>
       )
