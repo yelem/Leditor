@@ -15,10 +15,12 @@
   outline: none;
 }
 
-/* The document open in the editor while the selection is on another node:
-   a lighter tint of the selection color. */
-.tree__row.is-open:not(.is-selected) {
-  background: color-mix(in srgb, var(--bg-selected) 55%, transparent);
+/* The document open in the editor: its name and icon in the accent. Only
+   the selection has a background — a lighter tint of it for the open
+   chapter read as a second selection. */
+.tree__row.is-open .tree__label,
+.tree__row.is-open > .tree__icon {
+  color: var(--accent);
 }
 
 .tree__root,
@@ -266,7 +268,7 @@
 }
 
 .trash__act--danger:hover {
-  color: #d05a52;
+  color: var(--danger);
 }
 
 .trash__clear {
@@ -281,8 +283,8 @@
 }
 
 .trash__clear:hover {
-  border-color: #d05a52;
-  color: #d05a52;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 /* Context menu. */
@@ -316,11 +318,11 @@
 }
 
 .ctx__item--danger {
-  color: #d05a52;
+  color: var(--danger);
 }
 
 .ctx__item--danger:hover {
-  background: rgba(208, 90, 82, 0.14);
+  background: var(--danger-soft);
 }
 
 .ctx__sep {

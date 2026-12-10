@@ -26,6 +26,16 @@ export function resetEditorContent(
     selection: restoreSelection(doc, selection)
   })
   editor.view.updateState(state)
+  // ProseMirror puts its selection into the page only while it has the focus.
+  // Switched from the chapter tree, the browser kept the previous chapter's
+  // selection on the editor's root element (which stays), cut down to the new
+  // text: in an empty chapter, a caret-sized block over the placeholder.
+  const dom = editor.view.dom
+  const domSel = dom.ownerDocument.getSelection()
+  if (domSel && domSel.rangeCount && dom.contains(domSel.anchorNode)) {
+    if (editor.view.hasFocus()) editor.view.dispatch(editor.state.tr.setSelection(editor.state.selection))
+    else domSel.removeAllRanges()
+  }
   // updateState bypasses dispatch: let state subscribers (toolbar, counters)
   // see the new text with a no-op transaction that is not an edit.
   editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
@@ -33,9 +43,29 @@ export function resetEditorContent(
 
 /**
  * A remembered selection in a (possibly changed) text: clamped into range,
- * moved to the nearest valid position; the start when there is none.
+ * moved to the nearest valid position; the start when there is none. One
+ * that no longer holds anything (the text was emptied) becomes a caret.
  */
 function restoreSelection(
+  doc: PMNode,
+  saved: { type: string; anchor: number; head: number } | null | undefined
+): Selection {
+  const sel = savedSelection(doc, saved)
+  return sel.empty || holdsContent(doc, sel.from, sel.to) ? sel : TextSelection.near(sel.$head)
+}
+
+/** Any text or other content (a picture, a rule) between two positions. */
+function holdsContent(doc: PMNode, from: number, to: number): boolean {
+  let found = false
+  doc.nodesBetween(from, to, (node) => {
+    if (found) return false
+    if ((node.isText && node.text) || (node.isLeaf && !node.isText)) found = true
+    return !found
+  })
+  return found
+}
+
+function savedSelection(
   doc: PMNode,
   saved: { type: string; anchor: number; head: number } | null | undefined
 ): Selection {

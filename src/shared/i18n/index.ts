@@ -552,6 +552,9 @@ export const en = {
   'stats.todayShort': 'today',
   'stats.noHistory': 'The daily history starts now: it is recorded as you write.',
   'stats.perChapter': 'Words per chapter',
+  'stats.openNow': 'open',
+  'stats.showEmpty': 'Show empty chapters ({n})',
+  'stats.hideEmpty': 'Hide empty chapters',
 } as const
 
 export type TranslationKey = keyof typeof en
@@ -1080,6 +1083,9 @@ const uk: Record<TranslationKey, string> = {
   'stats.todayShort': 'сьогодні',
   'stats.noHistory': 'Історія по днях починається зараз: вона записується, поки ви пишете.',
   'stats.perChapter': 'Слова за розділами',
+  'stats.openNow': 'відкрито',
+  'stats.showEmpty': 'Показати порожні розділи ({n})',
+  'stats.hideEmpty': 'Сховати порожні розділи',
 }
 
 const ru: Record<TranslationKey, string> = {
@@ -1605,6 +1611,9 @@ const ru: Record<TranslationKey, string> = {
   'stats.todayShort': 'сегодня',
   'stats.noHistory': 'История по дням начинается сейчас: она записывается, пока вы пишете.',
   'stats.perChapter': 'Слова по главам',
+  'stats.openNow': 'открыта',
+  'stats.showEmpty': 'Показать пустые главы ({n})',
+  'stats.hideEmpty': 'Скрыть пустые главы',
 }
 
 const DICTS: Record<UiLanguage, Record<TranslationKey, string>> = { en, uk, ru }

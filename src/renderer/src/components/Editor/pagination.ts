@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core'
-import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 
 /**
@@ -236,6 +236,54 @@ function sameBreaks(a: PageBreak[], b: PageBreak[]): boolean {
   )
 }
 
+/** Column the caret keeps through a run of Up/Down presses across pages. */
+let goal: { view: EditorView; head: number; x: number } | null = null
+
+/**
+ * Up/Down onto a page gap. The browser moves the caret by lines itself, but
+ * the next "line" is then the spacer — an uneditable block most of a page
+ * tall — and Chromium found no place for the caret there and sent it to the
+ * end (or start) of the chapter. When the line beyond the caret is a spacer,
+ * step over it to the first (last) line of the next (previous) page, in the
+ * same column. Elsewhere the browser's own movement is kept.
+ */
+function crossPageGap(view: EditorView, dir: 1 | -1, extend: boolean): boolean {
+  const { selection } = view.state
+  const head = selection.head
+  let caret: { left: number; top: number; bottom: number }
+  try {
+    // A position where a line wraps belongs to both lines: take the one the
+    // caret is drawn on for this direction's neighbour test.
+    caret = view.coordsAtPos(head, dir === 1 ? -1 : 1)
+  } catch {
+    return false
+  }
+  const lineHeight = Math.max(8, caret.bottom - caret.top)
+  const spacers = view.dom.querySelectorAll<HTMLElement>('.pb-spacer')
+  let target: number | null = null
+  for (const el of spacers) {
+    const r = el.getBoundingClientRect()
+    const next =
+      dir === 1
+        ? r.top >= caret.bottom - 2 && r.top <= caret.bottom + lineHeight * 0.75
+        : r.bottom <= caret.top + 2 && r.bottom >= caret.top - lineHeight * 0.75
+    if (!next) continue
+    const x = goal && goal.view === view && goal.head === head ? goal.x : caret.left
+    const y = dir === 1 ? r.bottom + lineHeight / 2 : r.top - lineHeight / 2
+    const hit = view.posAtCoords({ left: x, top: y })
+    if (!hit) return false
+    target = hit.pos
+    goal = { view, head: target, x }
+    break
+  }
+  if (target === null || target === head) return false
+  const doc = view.state.doc
+  const anchor = extend ? selection.anchor : target
+  const sel = TextSelection.between(doc.resolve(anchor), doc.resolve(target))
+  view.dispatch(view.state.tr.setSelection(sel).scrollIntoView())
+  return true
+}
+
 export const Pagination = Extension.create({
   name: 'pagination',
 
@@ -261,7 +309,13 @@ export const Pagination = Extension.create({
           }
         },
         props: {
-          decorations: (state) => paginationKey.getState(state)?.decorations
+          decorations: (state) => paginationKey.getState(state)?.decorations,
+          handleKeyDown: (view, event) => {
+            if (!paginationKey.getState(view.state)?.enabled) return false
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return false
+            if (event.ctrlKey || event.metaKey || event.altKey) return false
+            return crossPageGap(view, event.key === 'ArrowDown' ? 1 : -1, event.shiftKey)
+          }
         },
         view(view) {
           let timer: ReturnType<typeof setTimeout> | null = null

@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ProjectProvider, SettingsProvider, UiProvider } from '@renderer/store'
 import { flushAll } from '@renderer/lib/flush-registry'
+import { installFocusTrap } from '@renderer/lib/focus-trap'
 import App from './App'
 import './styles/index.css'
 
@@ -12,6 +13,8 @@ window.api.app.onWillClose(() => {
     void window.api.app.closeReady()
   })
 })
+
+installFocusTrap()
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

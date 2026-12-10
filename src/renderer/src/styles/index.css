@@ -16,7 +16,7 @@
   --text: #222222;
   --text-muted: #5c5c5c;
   --select-arrow: url('../assets/chevron-down-light.svg');
-  --text-faint: #ababab;
+  --text-faint: #7a7a7a;
   --border: #e0e0e0;
   --border-strong: #d4d4d4;
   --accent: #a9763a;
@@ -35,6 +35,12 @@
   --btn-bg-hover: #f2f2f2;
   --btn-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
 
+  /* Status colors: errors and destructive actions, success. */
+  --danger: #c0524a;
+  --danger-soft: rgba(192, 82, 74, 0.12);
+  --success: #1f9d52;
+  --success-soft: rgba(46, 158, 68, 0.14);
+
   /* Shared sizes (both themes). */
   /* One radius scale for the whole UI: small details (keys, counters, the
      page), controls (buttons, fields, tabs, rows), surfaces (cards, menus,
@@ -47,6 +53,12 @@
   --control-h-lg: 30px;
   /* Height of every column header, so their bottom borders line up. */
   --header-h: 36px;
+  /* Solid danger surfaces (error banners, the delete button) carry white text. */
+  --danger-solid: #b3413a;
+  --danger-solid-hover: #a8453e;
+  --on-danger: #ffffff;
+  /* Dimming behind dialogs. */
+  --backdrop: rgba(0, 0, 0, 0.42);
 }
 
 :root[data-theme='dark'] {
@@ -59,7 +71,7 @@
   --text: #dadada;
   --text-muted: #b3b3b3;
   --select-arrow: url('../assets/chevron-down-dark.svg');
-  --text-faint: #666666;
+  --text-faint: #808080;
   --border: #333333;
   --border-strong: #3f3f3f;
   --accent: #d6a05f;
@@ -74,6 +86,11 @@
   --btn-bg: #363636;
   --btn-bg-hover: #3f3f3f;
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --danger: #d05a52;
+  --danger-soft: rgba(208, 90, 82, 0.14);
+  --success: #2e9e44;
+  --success-soft: rgba(46, 158, 68, 0.14);
 }
 
 * {
@@ -188,7 +205,7 @@ input.switch::before {
   left: 2px;
   width: 14px;
   height: 14px;
-  background: #fff;
+  background: #fff; /* lint-allow: color-literal — the knob is white in both themes */
   border-radius: 50%;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s ease;
@@ -205,6 +222,20 @@ input.switch:checked::before {
 input.switch:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 2px;
+}
+
+/* Keyboard focus on buttons and the like: the app's ring, in the accent,
+   instead of the browser's heavy black-and-white outline. (:where — a
+   component's own focus style still wins.) */
+:where(button, a[href], [role='tab'], [role='button'], summary, input[type='radio'], input[type='checkbox']):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+/* A dialog takes the focus itself when it opens (lib/focus-trap.ts): no ring
+   around the whole dialog. */
+[aria-modal='true']:focus {
+  outline: none;
 }
 
 input.switch:disabled {

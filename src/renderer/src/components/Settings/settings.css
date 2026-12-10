@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--backdrop);
 }
 
 .settings {
@@ -168,6 +168,14 @@
   border-radius: var(--radius);
 }
 
+/* Fields in focus: the accent border and soft ring of every other field
+   (number fields, export), not the browser's outline. */
+.settings :is(input:not([type='checkbox']):not([type='radio']):not(.switch):not(.numfield__input), select):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 .settings__path {
   padding: 7px 9px;
   font-size: 12px;
@@ -262,7 +270,7 @@
 .dict-list__remove {
   width: 18px;
   height: 18px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   background: transparent;
   border: none;
@@ -271,7 +279,7 @@
 
 .dict-list__remove:hover {
   background: var(--bg-hover);
-  color: #c0524a;
+  color: var(--danger);
 }
 
 /* --- AI profile list --- */
@@ -334,7 +342,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--backdrop);
 }
 
 .ai-editor {
@@ -397,7 +405,7 @@
 }
 
 .ai-editor__saved {
-  color: #2e9e44;
+  color: var(--success);
   font-style: normal;
 }
 
@@ -413,11 +421,11 @@
 }
 
 .ai-editor__result.is-ok {
-  color: #2e9e44;
+  color: var(--success);
 }
 
 .ai-editor__result.is-err {
-  color: #d05a52;
+  color: var(--danger);
 }
 
 .ai-editor__footer {

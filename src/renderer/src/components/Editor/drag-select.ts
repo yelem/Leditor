@@ -7,7 +7,7 @@ const MAX_SPEED = 30
 /** Pointer distance past the edge (px) that reaches full speed. */
 const RAMP = 140
 
-type Zone = 'inside' | 'start' | 'end' | 'up' | 'down'
+type Zone = 'inside' | 'start' | 'end' | 'up' | 'down' | 'side'
 
 /**
  * Mouse selection past the text, the way word processors do it. The browser
@@ -16,10 +16,14 @@ type Zone = 'inside' | 'start' | 'end' | 'up' | 'down'
  *    caret at the pointer's column instead of the start of the text, and below
  *    the last line likewise;
  *  - past the top/bottom of the scroll area it scrolls only while the mouse
- *    moves, so holding the pointer still above the page stops the selection.
+ *    moves, so holding the pointer still above the page stops the selection;
+ *  - beside the text (the desk around the page, the side panels, outside the
+ *    window) it stops following the pointer: the selection stays where the
+ *    pointer left the text.
  * While the button is held and the pointer is outside the lines, this takes
- * over: it extends the selection to the start/end, or scrolls continuously
- * (faster the further away the pointer is) and extends to the edge line.
+ * over: it extends the selection to the start/end, to the line beside the
+ * pointer, or scrolls continuously (faster the further away the pointer is)
+ * and extends to the edge line.
  * Inside the text the browser's own selection is left alone.
  */
 class DragSelectView {
@@ -91,6 +95,7 @@ class DragSelectView {
     if (this.y > r.bottom) return p.bottom <= r.bottom ? 'end' : 'down'
     if (this.y < p.top) return 'start'
     if (this.y > p.bottom) return 'end'
+    if (this.x < p.left || this.x > p.right) return 'side'
     return 'inside'
   }
 
@@ -121,13 +126,16 @@ class DragSelectView {
     if (zone === 'start') head = Selection.atStart(doc).from
     else if (zone === 'end') head = Selection.atEnd(doc).to
     else {
-      // The line at the edge of the visible area, under the pointer's column.
+      // Beside the text: the line at the pointer's height, from its start
+      // (pointer on the left) or to its end (on the right). Past the top or
+      // bottom: the line at the edge of the visible area, under the pointer's
+      // column.
       const scroller = this.scroller()
       if (!scroller) return
       const r = scroller.getBoundingClientRect()
       const p = view.dom.getBoundingClientRect()
       const left = Math.min(Math.max(this.x, p.left + 1), p.right - 1)
-      const top = zone === 'up' ? r.top + 2 : r.bottom - 2
+      const top = zone === 'up' ? r.top + 2 : zone === 'down' ? r.bottom - 2 : this.y
       head = view.posAtCoords({ left, top })?.pos ?? null
     }
     if (head === null) return
@@ -135,7 +143,8 @@ class DragSelectView {
     const sel = view.state.selection
     if (sel.anchor === anchorPos && sel.head === head) return
     const next = TextSelection.between(doc.resolve(anchorPos), doc.resolve(head))
-    view.dispatch(view.state.tr.setSelection(next))
+    // Marked as the mouse's, like ProseMirror's own: typewriter mode leaves it.
+    view.dispatch(view.state.tr.setSelection(next).setMeta('pointer', true))
   }
 }
 

@@ -365,7 +365,7 @@ export function FileTree(): JSX.Element {
       'tree__row',
       `tree__row--${node.type}`,
       isSelected ? 'is-selected' : '',
-      isActive && !isSelected ? 'is-open' : '',
+      isActive ? 'is-open' : '',
       dragId === node.id ? 'is-dragging' : '',
       drop ? `is-drop-${drop}` : ''
     ]

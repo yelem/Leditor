@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { TreeNode } from '@shared/project-types'
 import { useProject, useUi, type PaletteMode } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
+import { documentsWithPath } from '@renderer/lib/tree'
 import { formatShortcut, useCommands } from './commands'
 import './palette.css'
 import { Icon } from '@renderer/components/common/Icon'
@@ -39,19 +39,6 @@ function score(text: string, query: string): number | null {
   return 10 + gaps / 100
 }
 
-/** Documents with the path of folders above them. */
-function documentsWithPath(tree: TreeNode[]): Array<{ id: string; title: string; path: string }> {
-  const out: Array<{ id: string; title: string; path: string }> = []
-  const walk = (nodes: TreeNode[], path: string[]): void => {
-    for (const n of nodes) {
-      if (n.type === 'document') out.push({ id: n.id, title: n.title, path: path.join(' / ') })
-      if (n.children.length > 0) walk(n.children, n.type === 'folder' ? [...path, n.title] : path)
-    }
-  }
-  walk(tree, [])
-  return out
-}
-
 /** Command palette (Ctrl+P) and chapter switcher (Ctrl+O). */
 export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
@@ -69,6 +56,8 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
   const mode: PaletteMode = initialMode === 'files' && query.startsWith('>') ? 'commands' : initialMode
   const q = (initialMode === 'files' && mode === 'commands' ? query.slice(1) : query).trim()
 
+  // Where the focus was before the palette took it: given back on close.
+  const prevFocusRef = useRef<Element | null>(document.activeElement)
   useEffect(() => inputRef.current?.focus(), [])
 
   const items = useMemo<Item[]>(() => {
@@ -109,6 +98,11 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
   const runItem = (item: Item | undefined): void => {
     if (!item) return
     closePalette()
+    // A chapter opens ready to type, with its remembered selection shown;
+    // a command gets the focus back where it was (a dialog it opens takes it
+    // from there).
+    const target = mode === 'files' ? document.querySelector('.editor__prose') : prevFocusRef.current
+    if (target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true })
     item.run()
   }
 

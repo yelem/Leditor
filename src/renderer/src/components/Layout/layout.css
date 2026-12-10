@@ -19,13 +19,13 @@
   gap: 12px;
   padding: 8px 14px;
   font-size: 13px;
-  color: #fff;
-  background: #b3413a;
+  color: var(--on-danger);
+  background: var(--danger-solid);
   flex: 0 0 auto;
 }
 
 .app__error button {
-  color: #fff;
+  color: var(--on-danger);
   background: transparent;
   border: none;
   font-size: 13px;

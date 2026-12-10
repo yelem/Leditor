@@ -13,19 +13,26 @@ import { clipboardFragment } from '../Editor/clipboard-fragment'
 import { sliceToPlainText } from '../Editor/plain-text-clipboard'
 import { FontSize } from './font-size'
 import { resetEditorContent } from '@renderer/lib/editor-reset'
+import { TabIndent } from '@renderer/components/Editor/tab-indent'
 import './notes.css'
 
 const notesExtensions = [
   // Underline is part of StarterKit since v3. Link, list keymap and the
   // trailing node are new there too; notes never had them.
+  // pre-wrap in the saved html: tabs and runs of spaces survive it being
+  // read back (and show as typed).
   StarterKit.configure({
-    heading: { levels: [2, 3] },
+    heading: { levels: [2, 3], HTMLAttributes: { style: 'white-space: pre-wrap' } },
+    paragraph: { HTMLAttributes: { style: 'white-space: pre-wrap' } },
+    blockquote: { HTMLAttributes: { style: 'white-space: pre-wrap' } },
     horizontalRule: false,
     link: false,
     listKeymap: false,
     trailingNode: false
   }),
   FontSize,
+  // Tab types a tab, as in the chapters (it used to move the focus away).
+  TabIndent,
   Placeholder.configure({ placeholder: () => tGlobal('notes.placeholder') })
 ]
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditorContent, useEditor, type Editor as TipTapEditor } from '@tiptap/react'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
 import {
   type DocumentContent,
   type ProjectStats,
@@ -327,7 +328,22 @@ export function Editor(): JSX.Element {
   // Typewriter mode: keep the caret line centered.
   useEffect(() => {
     if (!editor || !settings.typewriterMode) return
-    const center = (): void => {
+    // Not for the mouse: a click or a drag would pull the text away from
+    // under the pointer (and a drag would chase the moving text). ProseMirror
+    // marks only the first moments of a drag as the pointer's, so the button
+    // is tracked too.
+    let mouseDown = false
+    const onDown = (): void => {
+      mouseDown = true
+    }
+    const onUp = (): void => {
+      mouseDown = false
+    }
+    editor.view.dom.addEventListener('mousedown', onDown)
+    window.addEventListener('mouseup', onUp, true)
+    window.addEventListener('blur', onUp)
+    const center = ({ transaction }: { transaction: Transaction }): void => {
+      if (mouseDown || transaction.getMeta('pointer')) return
       const scroll = scrollRef.current
       if (!scroll) return
       const pos = editor.state.selection.head
@@ -339,6 +355,9 @@ export function Editor(): JSX.Element {
     editor.on('selectionUpdate', center)
     editor.on('update', center)
     return () => {
+      editor.view.dom.removeEventListener('mousedown', onDown)
+      window.removeEventListener('mouseup', onUp, true)
+      window.removeEventListener('blur', onUp)
       editor.off('selectionUpdate', center)
       editor.off('update', center)
     }

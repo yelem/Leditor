@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--backdrop);
 }
 
 .backups {
@@ -69,11 +69,11 @@
 .backups__error {
   margin: 8px 0 0;
   padding: 8px 10px;
-  border: 1px solid #d05a52;
+  border: 1px solid var(--danger);
   border-radius: var(--radius);
   font-size: 12px;
   line-height: 1.4;
-  color: #d05a52;
+  color: var(--danger);
   word-break: break-word;
 }
 
@@ -144,8 +144,8 @@
 }
 
 .backups__btn--danger:hover:not(:disabled) {
-  color: #d05a52;
-  border-color: #d05a52;
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .backups__footer {

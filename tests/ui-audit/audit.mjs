@@ -23,6 +23,21 @@ const PROJECT = path.join(WORK, 'Audit.bookproj')
 fs.rmSync(WORK, { recursive: true, force: true })
 fs.mkdirSync(WORK, { recursive: true })
 buildProject(PROJECT)
+// Folders (one nested) after the first chapters: the tree, the statistics'
+// chapter list and the palette's paths have folder levels to show.
+{
+  const file = path.join(PROJECT, 'project.json')
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const take = (...titles) => titles.map((t) => {
+    const i = manifest.tree.findIndex((n) => n.title === t)
+    return manifest.tree.splice(i, 1)[0]
+  })
+  const folder = (id, title, children) => ({ id, type: 'folder', title, children })
+  const scenes = folder('f-scenes', 'Сцены', take('E4', 'E5'))
+  const part = folder('f-part', 'Часть первая', [...take('Target', 'AiDoc', 'E1'), scenes])
+  manifest.tree.splice(manifest.tree.findIndex((n) => n.title === 'FindDoc') + 1, 0, part)
+  fs.writeFileSync(file, JSON.stringify(manifest))
+}
 fs.writeFileSync(
   path.join(WORK, 'launcher.js'),
   `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(WORK, 'udata'))}); require(${JSON.stringify(path.join(REPO, 'out/main/index.js'))});\n`
@@ -47,7 +62,10 @@ const ALLOW = [
   // The editor's own text (user content, not UI).
   ['*', '.ProseMirror *'],
   ['*', '.combined__page *'],
-  ['*', '.chat__bubble *']
+  ['*', '.chat__bubble *'],
+  // The send button is a filled accent circle with its own glyph, not one of
+  // the row's plain icon buttons.
+  ['row-icons', '.chat__field-row svg']
 ]
 
 // ------------------------------------------------------------------ checks --
@@ -57,9 +75,9 @@ async function runChecks({ rootSel, allow }) {
   const issues = []
   const allowed = (check, el) =>
     allow.some(([c, sel]) => (c === '*' || c === check) && el.matches(sel))
-  const report = (check, el, detail) => {
+  const report = (check, el, detail, level = 'error') => {
     if (allowed(check, el)) return
-    issues.push({ check, at: describe(el), detail })
+    issues.push({ check, at: describe(el), detail, level })
   }
 
   function describe(el) {
@@ -232,6 +250,26 @@ async function runChecks({ rootSel, allow }) {
     }
   }
 
+  // 4b. Text cut by an ancestor that hides its overflow (not a scrolling
+  //     area — what scrolls can be scrolled to): the end of a status line
+  //     sliced off by the column's edge.
+  for (const el of els) {
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())
+    if (!hasText) continue
+    const r = el.getBoundingClientRect()
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const pcs = getComputedStyle(p)
+      if (!/hidden|clip/.test(pcs.overflowX)) continue
+      if (pcs.textOverflow === 'ellipsis') break
+      const pr = p.getBoundingClientRect()
+      const cut = Math.max(0, r.right - pr.right) + Math.max(0, pr.left - r.left)
+      if (cut > 1 && r.left < pr.right && r.right > pr.left) {
+        report('clipped', el, `${Math.round(cut)}px cut off by ${p.className || p.tagName.toLowerCase()}`)
+      }
+      break
+    }
+  }
+
   // 5. Buttons and tabs wrapping onto a second line.
   for (const el of els) {
     if (!(textButton(el) || el.getAttribute('role') === 'tab')) continue
@@ -304,6 +342,168 @@ async function runChecks({ rootSel, allow }) {
     if (!ok) report('broken-image', el, url.slice(0, 80))
   }
 
+  // 9. Text contrast (WCAG AA): 4.5:1, or 3:1 for large text (24px, or
+  //    18.66px bold). Colors are read through a canvas, so color-mix() and
+  //    alpha are resolved the way they are painted.
+  const ctx = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+  const rgba = (css) => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = css
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0], d[1], d[2], d[3] / 255]
+  }
+  const over = (top, under) => {
+    const a = top[3]
+    return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1)
+  }
+  /** The color behind an element: its own and its ancestors' backgrounds. */
+  const backdrop = (el) => {
+    const layers = []
+    for (let n = el; n; n = n.parentElement) {
+      const c = rgba(getComputedStyle(n).backgroundColor)
+      if (c[3] > 0) layers.push(c)
+      if (c[3] >= 1) break
+    }
+    let color = [255, 255, 255, 1]
+    for (let i = layers.length - 1; i >= 0; i--) color = over(layers[i], color)
+    return color
+  }
+  const lum = ([r, g, b]) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+  }
+  for (const el of els) {
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())
+    if (!hasText || el.closest(':disabled, [aria-disabled="true"], .is-disabled, [hidden]')) continue
+    const cs = getComputedStyle(el)
+    // Elements whose background is an image or gradient: not measurable here.
+    if (cs.backgroundImage !== 'none') continue
+    let opacity = 1
+    for (let n = el; n; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity)
+    const bg = backdrop(el)
+    const fg0 = rgba(cs.color)
+    if (fg0[3] === 0) continue // transparent text: drawn by something else
+    const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * opacity], bg)
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+    const ratio = (a + 0.05) / (b + 0.05)
+    const size = px(cs.fontSize)
+    const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700)
+    // Below 3:1 text is hard to read for anyone: an error. Between 3:1 and
+    // the AA level: a warning (secondary text such as hints and units).
+    const need = large ? 3 : 4.5
+    const what = `${ratio.toFixed(2)}:1 (${cs.color} on rgb(${bg.slice(0, 3).map(Math.round).join(', ')}))`
+    if (ratio < 3) report('contrast', el, `${what}, under 3:1`)
+    else if (ratio < need) report('contrast-aa', el, `${what}, AA needs ${need}:1`, 'warn')
+  }
+
+  // 10. Icons on the size scale.
+  //     Off the scale: a warning. Icon buttons side by side in one row
+  //     with icons of different sizes: an error.
+  const ICONS = [10, 12, 14, 16, 18, 20, 24, 32]
+  const iconRows = new Map()
+  for (const el of els) {
+    if (el.tagName.toLowerCase() !== 'svg' || el.parentElement?.closest('svg')) continue
+    const r = el.getBoundingClientRect()
+    const w = Math.round(r.width)
+    const h = Math.round(r.height)
+    if (w !== h || !ICONS.includes(w)) report('icon-size', el, `${w}x${h}px`, 'warn')
+    const btn = el.parentElement
+    if (btn?.tagName === 'BUTTON' && !(btn.textContent ?? '').trim() && isRow(btn.parentElement)) {
+      if (!iconRows.has(btn.parentElement)) iconRows.set(btn.parentElement, [])
+      iconRows.get(btn.parentElement).push([el, `${w}x${h}`])
+    }
+  }
+  for (const [, list] of iconRows) {
+    const sizes = new Set(list.map(([, s]) => s))
+    if (sizes.size > 1) report('row-icons', list[0][0], [...sizes].join(' vs '))
+  }
+
+  // 11. Parts of the UI cut off by the window's edge.
+  for (const el of els) {
+    if (!(isControl(el) || el.tagName.toLowerCase() === 'svg' || el.getAttribute('role') === 'tab')) continue
+    const r = el.getBoundingClientRect()
+    const box = visibleRect(el)
+    if (!box) continue
+    // What scrolling containers clip is fine; what the window's edge cuts is not.
+    if (box.r > innerWidth + 1 || box.b > innerHeight + 1 || box.l < -1) {
+      report('offscreen', el, `${Math.round(r.left)},${Math.round(r.top)}–${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth}x${innerHeight}`)
+    }
+  }
+
+  // Look of every button, for the cross-state comparison (variant-drift).
+  const looks = []
+  for (const el of els) {
+    if (!el.classList.contains('btn')) continue
+    const cs = getComputedStyle(el)
+    looks.push({
+      kind: [...el.classList].filter((c) => !c.startsWith('is-')).sort().join('.'),
+      look: `h ${Math.round(el.getBoundingClientRect().height)} / ${cs.fontSize} ${cs.fontWeight} / r ${cs.borderTopLeftRadius} / pad ${cs.paddingLeft}`,
+      at: describe(el)
+    })
+  }
+
+  return { issues, looks }
+}
+
+/**
+ * Keyboard focus inside a dialog: every stop shows a visible focus mark, and
+ * Tab stays inside the dialog.
+ */
+async function focusChecks(rootSel) {
+  const issues = []
+  if (!rootSel) return issues
+  const start = await page.evaluate((sel) => {
+    const root = document.querySelector(sel)
+    return !!root && root.contains(document.activeElement)
+  }, rootSel)
+  if (!start) return issues
+  const seen = new Set()
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab')
+    const r = await page.evaluate(async (sel) => {
+      // State-driven marks (a React class set on focus) land a frame later.
+      const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))
+      const root = document.querySelector(sel)
+      const el = document.activeElement
+      const describe = (el) => {
+        const cls = [...el.classList].filter((c) => !c.startsWith('is-')).slice(0, 2)
+        const text = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 30)
+        return `${el.tagName.toLowerCase()}${cls.length ? '.' + cls.join('.') : ''}${text ? ` "${text}"` : ''}`
+      }
+      if (!el || el === document.body) return { escaped: 'body' }
+      if (!root?.contains(el)) return { escaped: describe(el) }
+      // A field whose dropdown is open already shows the focus ring.
+      if (el.closest('.numfield.is-open')) return { at: describe(el), ring: true, native: false }
+      // The mark may be drawn by a wrapper (:focus-within), e.g. a number field.
+      const look = () =>
+        [el, el.parentElement, el.parentElement?.parentElement, el.parentElement?.parentElement?.parentElement]
+          .filter(Boolean)
+          .map((n) => {
+            const c = getComputedStyle(n)
+            return [c.outlineStyle !== 'none' ? `${c.outlineWidth} ${c.outlineColor}` : '', c.boxShadow, c.borderColor, c.backgroundColor].join('|')
+          })
+          .join('||')
+      const focused = look()
+      // The browser's own focus outline (outline-style: auto) instead of the app's ring.
+      const native = getComputedStyle(el).outlineStyle === 'auto'
+      el.blur()
+      await frame()
+      const blurred = look()
+      el.focus()
+      await frame()
+      return { at: describe(el), ring: focused !== blurred, native }
+    }, rootSel)
+    if (r.escaped) {
+      issues.push({ check: 'focus-escape', at: r.escaped, detail: 'Tab moved the focus out of the dialog', level: 'error' })
+      break
+    }
+    if (seen.has(r.at)) break
+    seen.add(r.at)
+    if (!r.ring) issues.push({ check: 'focus-ring', at: r.at, detail: 'no visible change when focused with Tab', level: 'error' })
+    else if (r.native) issues.push({ check: 'focus-ring', at: r.at, detail: "the browser's own focus outline, not the app's ring", level: 'error' })
+  }
   return issues
 }
 
@@ -315,6 +515,25 @@ const app = await electron.launch({
 })
 const page = await app.firstWindow()
 await page.waitForSelector('.tree__label', { timeout: 30_000 })
+// Console errors (failed loads, CSP blocks, exceptions) while a state is open.
+let consoleErrors = []
+page.on('console', (m) => {
+  if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200))
+})
+page.on('pageerror', (e) => consoleErrors.push(String(e).slice(0, 200)))
+async function setWindowSize(w, h) {
+  // The app maximizes its window once it is shown (asynchronously, after the
+  // page has loaded), and a maximized window ignores a new size: wait for
+  // that, then restore it.
+  const maximized = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMaximized())
+  for (let i = 0; i < 30 && !(await maximized()); i++) await wait(100)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize())
+  for (let i = 0; i < 30 && (await maximized()); i++) await wait(100)
+  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h])
+  await wait(300)
+  const got = await page.evaluate(() => [innerWidth, innerHeight])
+  if (Math.abs(got[0] - w) > 2 || Math.abs(got[1] - h) > 2) throw new Error(`window is ${got}, wanted ${w}x${h}`)
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function topModal() {
@@ -382,6 +601,25 @@ const STATES = [
   ],
   ['shortcuts', async () => (await command(LABELS.shortcuts), topModal())],
   ['stats', async () => (await command(LABELS.stats), topModal())],
+  [
+    'stats-chapters',
+    async () => {
+      await command(LABELS.stats)
+      await page.evaluate(() => document.querySelector('.stats__table--docs')?.scrollIntoView({ block: 'start' }))
+      await wait(150)
+      return topModal()
+    }
+  ],
+  [
+    'stats-empty-shown',
+    async () => {
+      await command(LABELS.stats)
+      await page.locator('.stats__empty-toggle').click()
+      await page.evaluate(() => document.querySelector('.stats__folder-row')?.scrollIntoView({ block: 'center' }))
+      await wait(150)
+      return topModal()
+    }
+  ],
   ['backups', async () => (await command(LABELS.backups), topModal())],
   ...['Word', 'EPUB', 'FB2'].map((format) => [
     `export-${format.toLowerCase()}`,
@@ -453,7 +691,13 @@ const STATES = [
 ]
 
 const findings = []
-for (const theme of THEMES) {
+const looks = []
+/** Runs: the themes at the normal size, then a small window (dark). */
+const RUNS = [
+  ...THEMES.map((theme) => ({ theme, size: [1280, 800], tag: theme })),
+  ...(process.env.UI_NARROW === '0' ? [] : [{ theme: 'dark', size: [1000, 680], tag: 'narrow' }])
+]
+for (const { theme, size, tag } of RUNS) {
   await page.evaluate(async (theme) => {
     const s = await window.api.settings.get()
     await window.api.settings.set({
@@ -471,16 +715,25 @@ for (const theme of THEMES) {
   }, theme)
   await page.reload()
   await page.waitForSelector('.tree__label', { timeout: 30_000 })
+  // After the reload: the app maximizes its window again when it is shown.
+  await setWindowSize(...size)
   await wait(400)
   // AUDIT_INJECT_CSS: extra CSS, to check that the checks catch a known slip.
   if (process.env.AUDIT_INJECT_CSS) await page.addStyleTag({ content: process.env.AUDIT_INJECT_CSS })
 
   const audit = async (name, rootSel) => {
-    const issues = await page.evaluate(runChecks, { rootSel, allow: ALLOW })
-    const shot = path.join(WORK, `${theme}-${name.replace(/[^\p{L}\p{N}-]+/gu, '_')}.png`)
+    const out = await page.evaluate(runChecks, { rootSel, allow: ALLOW })
+    const issues = out.issues
+    for (const l of out.looks) looks.push({ ...l, state: name, theme: tag })
+    const shot = path.join(WORK, `${tag}-${name.replace(/[^\p{L}\p{N}-]+/gu, '_')}.png`)
     await page.screenshot({ path: shot })
-    for (const i of issues) findings.push({ theme, state: name, ...i })
-    console.log(`${issues.length ? 'FAIL' : 'ok  '} ${theme} ${name}${issues.length ? ` (${issues.length})` : ''}`)
+    // Focus marks do not depend on the window size: checked in the themes.
+    if (tag !== 'narrow' && rootSel?.startsWith('[data-audit-root]')) issues.push(...(await focusChecks(rootSel)))
+    for (const e of consoleErrors) issues.push({ check: 'console-error', at: 'console', detail: e, level: 'error' })
+    consoleErrors = []
+    for (const i of issues) findings.push({ theme: tag, state: name, ...i })
+    const errs = issues.filter((i) => i.level !== 'warn').length
+    console.log(`${errs ? 'FAIL' : 'ok  '} ${tag} ${name}${errs ? ` (${errs})` : ''}`)
   }
 
   for (const [name, enter, sub] of STATES) {
@@ -494,6 +747,27 @@ for (const theme of THEMES) {
 }
 await app.close()
 
+// One kind of button, one look: the same class list rendered differently in
+// two places is a slip in one of them. (Height in a small window may differ.)
+const byKind = new Map()
+for (const l of looks) {
+  if (l.theme === 'narrow') continue
+  if (!byKind.has(l.kind)) byKind.set(l.kind, new Map())
+  const variants = byKind.get(l.kind)
+  if (!variants.has(l.look)) variants.set(l.look, l)
+}
+for (const [kind, variants] of byKind) {
+  if (variants.size < 2) continue
+  findings.push({
+    theme: 'all',
+    state: [...new Set([...variants.values()].map((v) => v.state))].join(', '),
+    check: 'variant-drift',
+    level: 'error',
+    at: `button.${kind}`,
+    detail: [...variants.values()].map((v) => `${v.look} (${v.state}: ${v.at})`).join(' | ')
+  })
+}
+
 // One line per distinct finding (the same slip in both themes is one slip).
 const seen = new Map()
 for (const f of findings) {
@@ -501,9 +775,21 @@ for (const f of findings) {
   if (!seen.has(key)) seen.set(key, { ...f, themes: [f.theme] })
   else seen.get(key).themes.push(f.theme)
 }
-for (const f of seen.values()) {
+const all = [...seen.values()]
+const errors = all.filter((f) => f.level !== 'warn')
+const warnings = all.filter((f) => f.level === 'warn')
+for (const f of errors) {
   console.log(`\n[${f.check}] ${f.state} (${f.themes.join(', ')})\n  ${f.at}\n  ${f.detail}`)
 }
-fs.writeFileSync(path.join(WORK, 'findings.json'), JSON.stringify([...seen.values()], null, 1))
-console.log(`\n${seen.size} finding(s). Screenshots: ${WORK}`)
-process.exit(seen.size ? 1 : 0)
+// Warnings: one line per kind of element, not per occurrence.
+const warnGroups = new Map()
+for (const f of warnings) {
+  const key = `${f.check}  ${f.at.replace(/ "[^"]*"$/, '').split(' > ').slice(-2).join(' > ')}`
+  if (!warnGroups.has(key)) warnGroups.set(key, { n: 0, detail: f.detail })
+  warnGroups.get(key).n++
+}
+if (warnGroups.size) console.log('\nWarnings (not failing):')
+for (const [key, g] of warnGroups) console.log(`  ${key}  ×${g.n}  ${g.detail}`)
+fs.writeFileSync(path.join(WORK, 'findings.json'), JSON.stringify(all, null, 1))
+console.log(`\n${errors.length} error(s), ${warnings.length} warning(s). Screenshots: ${WORK}`)
+process.exit(errors.length ? 1 : 0)

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ProjectStatsReport, WritingDay } from '@shared/stats-types'
+import type { TreeNode } from '@shared/project-types'
 import { LANGUAGE_LOCALES } from '@shared/i18n'
 import { useProject, useSettings } from '@renderer/store'
 import { collectDocuments } from '@renderer/lib/tree'
@@ -50,16 +51,68 @@ function streak(days: Record<string, WritingDay>): number {
   }
 }
 
+/** A line of the words-per-chapter list: a folder or a chapter, at its depth in the tree. */
+interface ChapterRow {
+  id: string
+  kind: 'folder' | 'document'
+  title: string
+  depth: number
+  words: number
+}
+
+/**
+ * The project tree as list lines, in the tree's order, folders above their
+ * chapters. Chapters without a word are left out unless `withEmpty` (the open
+ * chapter always stays); a folder with nothing left in it is left out too.
+ * Returns the lines and how many chapters were left out.
+ */
+function chapterRows(
+  tree: TreeNode[],
+  wordsOf: (id: string) => number,
+  openId: string | null,
+  withEmpty: boolean
+): { rows: ChapterRow[]; hidden: number } {
+  let hidden = 0
+  const walk = (nodes: TreeNode[], depth: number): { rows: ChapterRow[]; words: number } => {
+    const rows: ChapterRow[] = []
+    let words = 0
+    for (const n of nodes) {
+      if (n.type === 'document') {
+        const w = wordsOf(n.id)
+        words += w
+        if (w > 0 || withEmpty || n.id === openId) {
+          rows.push({ id: n.id, kind: 'document', title: n.title, depth, words: w })
+        } else hidden++
+        // A chapter's own sub-chapters, if any, under it.
+        if (n.children.length > 0) {
+          const sub = walk(n.children, depth + 1)
+          rows.push(...sub.rows)
+          words += sub.words
+        }
+      } else {
+        const sub = walk(n.children, depth + 1)
+        words += sub.words
+        if (sub.rows.length > 0) {
+          rows.push({ id: n.id, kind: 'folder', title: n.title, depth, words: sub.words }, ...sub.rows)
+        }
+      }
+    }
+    return { rows, words }
+  }
+  return { rows: walk(tree, 0).rows, hidden }
+}
+
 /** Project statistics: totals, the daily writing chart, words per chapter. */
 export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
   useFrameDim(true)
   const t = useT()
   const { settings } = useSettings()
-  const { projectPath, manifest } = useProject()
+  const { projectPath, manifest, activeDocId } = useProject()
   const [report, setReport] = useState<ProjectStatsReport | null>(null)
   const [hover, setHover] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
+  const [showEmpty, setShowEmpty] = useState(false)
   const locale = LANGUAGE_LOCALES[settings.language]
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const df = useMemo(() => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }), [locale])
@@ -91,6 +144,12 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
 
   const docs = useMemo(() => collectDocuments(manifest?.tree ?? []), [manifest])
   const perDoc = report?.perDoc ?? {}
+  // Words per chapter, laid out like the project tree. Chapters without a
+  // word are folded away: a long tail of empty drafts pushed the chapter
+  // being written far down the list.
+  const wordsOf = (id: string): number => perDoc[id]?.words ?? 0
+  const { rows: chapterList, hidden: emptyCount } = chapterRows(manifest?.tree ?? [], wordsOf, activeDocId, showEmpty)
+  const emptyTotal = showEmpty ? docs.filter((d) => wordsOf(d.id) === 0).length : emptyCount
   const days = report?.days ?? {}
   const totals = docs.reduce(
     (acc, d) => ({
@@ -122,7 +181,13 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
 
   return (
     <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className="stats" role="dialog" aria-label={t('stats.title')} onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="stats"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('stats.title')}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="stats__head">
           <h2 className="stats__title">{t('stats.title')}</h2>
           <button type="button" className="stats__close" onClick={onClose} aria-label={t('common.close')}>
@@ -241,20 +306,43 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
               <h3 className="stats__subtitle">{t('stats.perChapter')}</h3>
               <table className="stats__table stats__table--docs">
                 <tbody>
-                  {docs.map((d) => {
-                    const w = perDoc[d.id]?.words ?? 0
-                    return (
-                      <tr key={d.id}>
-                        <td className="stats__doc-title">{d.title}</td>
-                        <td className="stats__doc-bar">
-                          <span style={{ width: `${(w / maxDocWords) * 100}%` }} />
+                  {chapterList.map((r) => {
+                    const open = r.id === activeDocId
+                    const indent = { paddingLeft: `${6 + r.depth * 16}px` }
+                    return r.kind === 'folder' ? (
+                      <tr key={r.id} className="stats__folder-row">
+                        <td className="stats__doc-title" style={indent} colSpan={2}>
+                          <span className="stats__doc-name">
+                            <Icon name="folder" size={14} className="stats__doc-icon" />
+                            <span className="stats__doc-text">{r.title}</span>
+                          </span>
                         </td>
-                        <td className="stats__num">{nf.format(w)}</td>
+                        <td className="stats__num">{nf.format(r.words)}</td>
+                      </tr>
+                    ) : (
+                      <tr key={r.id} className={open ? 'is-current' : undefined}>
+                        <td className="stats__doc-title" style={indent} title={r.title}>
+                          <span className="stats__doc-name">
+                            <Icon name="file" size={14} className="stats__doc-icon" />
+                            <span className="stats__doc-text">{r.title}</span>
+                            {open && <span className="stats__doc-open">{t('stats.openNow')}</span>}
+                          </span>
+                        </td>
+                        <td className="stats__doc-bar">
+                          <span style={{ width: `${(r.words / maxDocWords) * 100}%` }} />
+                        </td>
+                        <td className="stats__num">{nf.format(r.words)}</td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
+              {emptyTotal > 0 && (
+                <button type="button" className="stats__empty-toggle" onClick={() => setShowEmpty((v) => !v)}>
+                  <Icon name={showEmpty ? 'chevronUp' : 'chevronDown'} size={12} />
+                  {showEmpty ? t('stats.hideEmpty') : t('stats.showEmpty', { n: emptyTotal })}
+                </button>
+              )}
             </section>
           </div>
         )}

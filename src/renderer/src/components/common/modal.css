@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--backdrop);
 }
 
 .modal {
@@ -66,12 +66,12 @@
 }
 
 .modal__btn--danger {
-  background: #c0524a;
-  border-color: #c0524a;
-  color: #fff;
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+  color: var(--on-danger);
 }
 
 .modal__btn--danger:hover {
-  background: #a8453e;
-  border-color: #a8453e;
+  background: var(--danger-solid-hover);
+  border-color: var(--danger-solid-hover);
 }

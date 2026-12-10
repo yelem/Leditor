@@ -243,7 +243,13 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
 
   return (
     <div className="export__backdrop" onMouseDown={onClose}>
-      <div className="export" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="export"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('export.title')}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <header className="export__header">
           <h2 className="export__title">{t('export.title')}</h2>
           <button type="button" className="settings__close" onClick={onClose} aria-label={t('common.close')}>

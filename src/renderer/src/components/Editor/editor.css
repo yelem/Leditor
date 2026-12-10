@@ -149,7 +149,7 @@
 .fmt__link-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 199;
+  z-index: 199; /* lint-allow: z-index — just under its popover (200) */
 }
 
 .fmt__link {
@@ -199,8 +199,8 @@
 }
 
 .fmt__link-remove:hover {
-  border-color: #c0524a;
-  color: #c0524a;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 /* --- Writing-area settings popover --- */
@@ -493,6 +493,30 @@
   color: var(--text-faint);
 }
 
+/* A narrow column: the project's count goes first; below that the
+   chapter's counts give way with an ellipsis. The save state and the
+   focus-mode button at the right end always stay whole. */
+.editor__status {
+  container-type: inline-size;
+}
+
+@container (max-width: 470px) {
+  .editor__status-project {
+    display: none;
+  }
+}
+
+.editor__status > span:not(.editor__status-save) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor__status-save,
+.editor__status-btn {
+  flex-shrink: 0;
+}
+
 /* Right end of the status bar: the save state, then the focus-mode toggle. */
 .editor__status-save {
   display: inline-flex;
@@ -503,7 +527,7 @@
 }
 
 .editor__status-save.is-error {
-  color: #d0675e;
+  color: var(--danger);
 }
 
 .editor__status-btn {
@@ -531,15 +555,15 @@
 /* --- Suggested edits (review mode) --- */
 .editor__prose ins.sg-ins {
   text-decoration: none;
-  color: #1f9d52;
-  background: rgba(46, 158, 68, 0.14);
+  color: var(--success);
+  background: var(--success-soft);
   border-radius: 2px;
 }
 
 .editor__prose del.sg-del {
   text-decoration: line-through;
-  color: #c0524a;
-  background: rgba(192, 82, 74, 0.12);
+  color: var(--danger);
+  background: var(--danger-soft);
   border-radius: 2px;
 }
 
@@ -723,13 +747,13 @@
   gap: 12px;
   padding: 7px 14px;
   font-size: 13px;
-  color: #fff;
-  background: #b3413a;
+  color: var(--on-danger);
+  background: var(--danger-solid);
   flex: 0 0 auto;
 }
 
 .editor__ai-error button {
-  color: #fff;
+  color: var(--on-danger);
   background: transparent;
   border: none;
   font-size: 13px;
@@ -777,13 +801,13 @@
 }
 
 .sg-review__accept-all {
-  border-color: #2e9e44 !important;
-  color: #2e9e44 !important;
+  border-color: var(--success) !important;
+  color: var(--success) !important;
 }
 
 .sg-review__reject-all {
-  border-color: #c0524a !important;
-  color: #c0524a !important;
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
 }
 
 .sg-review__list {
@@ -816,7 +840,7 @@
 }
 
 .sg-review__old {
-  color: #c0524a;
+  color: var(--danger);
   text-decoration: line-through;
 }
 
@@ -825,7 +849,7 @@
 }
 
 .sg-review__new {
-  color: #1f9d52;
+  color: var(--success);
 }
 
 .sg-review__reason {
@@ -849,11 +873,11 @@
 }
 
 .sg-review__accept {
-  color: #2e9e44;
+  color: var(--success);
 }
 
 .sg-review__reject {
-  color: #c0524a;
+  color: var(--danger);
 }
 
 /* Pictures: a centred block, sized as a share of the text column. */
@@ -932,6 +956,12 @@
   pointer-events: none;
 }
 
+/* The selection while the focus is elsewhere (tree, palette, panels): greyed
+   out, the way word processors show it. */
+.editor__prose:not(:focus) .is-inactive-selection {
+  background-color: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
 /* Alignment panel over a selected picture. */
 .editor__prose .img-block__bar {
   position: absolute;
@@ -944,7 +974,7 @@
   line-height: 0;
   background: var(--bg-elevated, var(--page-bg));
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   transform: translateX(-50%);
 }
@@ -967,7 +997,7 @@
   color: var(--text);
   background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 

@@ -55,7 +55,7 @@ export function SuggestionsReview({
                 title={t('sg.accept')}
                 onClick={() => onAccept(it.sid)}
               >
-                <Icon name="check" size={13} />
+                <Icon name="check" />
               </button>
               <button
                 type="button"

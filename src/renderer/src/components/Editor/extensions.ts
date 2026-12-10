@@ -15,6 +15,7 @@ import { SearchHighlight } from './search-extension'
 import { SmartTypography } from './typography'
 import { Pagination } from './pagination'
 import { DragSelect } from './drag-select'
+import { InactiveSelection } from './inactive-selection'
 import { ImageBlock } from './image'
 
 // Scene break without auto-replacement on typing "***"/"---" (toolbar button only).
@@ -66,6 +67,7 @@ export const editorExtensions: Extensions = [
   TabIndent,
   EmptySelectAll,
   DragSelect,
+  InactiveSelection,
   Placeholder.configure({ placeholder: () => tGlobal('editor.placeholder') }),
   CharacterCount
 ]

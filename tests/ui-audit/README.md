@@ -12,6 +12,22 @@ rendered for slips that are easy to miss by eye:
 | `text-cut`, `select-cut` | Text clipped without an ellipsis; a select too narrow for its value. |
 | `wrapped` | Button or tab labels breaking onto a second line. |
 | `radius` | Corner radii off the scale (4/6/8/12 px, or fully round). |
+| `clipped` | Text sliced off by an ancestor that hides its overflow (not a scrolling area). |
+| `contrast` | Text under 3:1 against what is behind it. (`contrast-aa`, a warning: under the WCAG AA level, 4.5:1 or 3:1 for large text.) |
+| `row-icons` | Icon buttons side by side with icons of different sizes. (`icon-size`, a warning: an icon off the 10/12/14/16/18/20/24 scale.) |
+| `offscreen` | Controls cut by the window's edge. |
+| `focus-ring`, `focus-escape` | In dialogs, walked with Tab: a stop with no visible focus mark; Tab leaving the dialog. |
+| `variant-drift` | One kind of button (same class list) looking different in two places. |
+| `console-error` | Errors in the console (exceptions, failed loads, CSP blocks) while a state is open. |
+
+Everything runs in both themes at 1280×800, and once more (dark) in a small
+1000×680 window (`UI_NARROW=0` skips that). Warnings are listed but do not
+fail the run.
+
+`npm run test:css` (part of `npm run test:ui`, no build needed) checks the
+CSS source itself: colors only through theme variables, font sizes on the
+type scale, z-index on the stacking layers, radii through the radius
+variables. A deliberate exception: `/* lint-allow: <rule> — why */` on the line.
 
 Screenshots of every state, and `findings.json`, go to
 `<tmp>/leditor-ui-audit/`. The exit code is 1 when anything is found.

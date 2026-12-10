@@ -61,6 +61,19 @@ export function collectDocuments(tree: TreeNode[]): Array<{ id: string; title: s
   return out
 }
 
+/** Documents in tree order with the path of folders above them ("Part 1 / Act 2"). */
+export function documentsWithPath(tree: TreeNode[]): Array<{ id: string; title: string; path: string }> {
+  const out: Array<{ id: string; title: string; path: string }> = []
+  const walk = (nodes: TreeNode[], path: string[]): void => {
+    for (const n of nodes) {
+      if (n.type === 'document') out.push({ id: n.id, title: n.title, path: path.join(' / ') })
+      if (n.children.length > 0) walk(n.children, n.type === 'folder' ? [...path, n.title] : path)
+    }
+  }
+  walk(tree, [])
+  return out
+}
+
 /** Whether `nodeId` is a descendant of (or the same as) `ancestorId`. */
 export function isDescendant(tree: TreeNode[], ancestorId: string, nodeId: string): boolean {
   if (ancestorId === nodeId) return true

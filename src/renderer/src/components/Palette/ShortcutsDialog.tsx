@@ -65,6 +65,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }): JSX.Eleme
       <div
         className="shortcuts"
         role="dialog"
+        aria-modal="true"
         aria-label={t('shortcuts.title')}
         onMouseDown={(e) => e.stopPropagation()}
       >

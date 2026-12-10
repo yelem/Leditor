@@ -1,0 +1,26 @@
+# UI behavior checks
+
+`npm run test:behavior` builds the app and checks how the editor *feels* —
+things a screenshot cannot show. Each case asserts; the exit code is 1 when
+any fails. Every case runs in three layouts: plain, page view, typewriter mode.
+
+| Cases | Checks |
+|---|---|
+| `drag-*-desk`, `drag-over-*-panel`, `drag-out-of-window-left` | A mouse selection dragged off the side of the page (the desk, the side panels, outside the window) keeps following the pointer's line. |
+| `drag-hold-above/below`, `drag-out-bottom-left` | Holding the pointer above/below the text scrolls and extends the selection. |
+| `shift-arrows-by-lines` | Shift+↓ and Shift+End grow the selection by lines from many starting points (in page view also across page gaps). |
+| `arrows-across-page-gap` | Page view: ↓ from a page's last line lands on the next page's first line; ↑ comes back to the same place. |
+| `return-<selection>-<switch>-via-<chapter>` | A chapter left and reopened (by the tree, the Ctrl+O palette, Ctrl+PgDn) comes back with the same selection and scroll offset, without the view moving while it loads, and with the selection visible (greyed out while the focus is elsewhere). |
+| `return-then-shift-click` | After coming back, Shift+click extends from the remembered caret and the view does not jump. |
+
+Usage (after `npm run build`):
+
+- `node tests/ui-behavior/behavior.mjs` — everything;
+- `node tests/ui-behavior/behavior.mjs "drag|return-mouse"` — cases whose `layout/name` matches;
+- `UI_MODES=pages node tests/ui-behavior/behavior.mjs` — one layout.
+
+Results and screenshots of the "coming back" states go to
+`<tmp>/leditor-ui-behavior/`.
+
+The test window takes real focus: don't click into it while it runs (cases
+check where the keyboard focus is).

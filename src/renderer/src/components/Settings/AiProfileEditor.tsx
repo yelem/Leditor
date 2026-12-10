@@ -79,7 +79,13 @@ export function AiProfileEditor({ profile, onSave, onCancel }: AiProfileEditorPr
 
   return (
     <div className="ai-editor__backdrop" onMouseDown={onCancel}>
-      <div className="ai-editor" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="ai-editor"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('ai.profileTitle')}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <header className="ai-editor__header">
           <h3>{t('ai.profileTitle')}</h3>
           <button type="button" className="settings__close" onClick={onCancel} aria-label={t('common.close')}>

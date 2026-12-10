@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.36",
+  "version": "1.0.37",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -28,7 +28,9 @@
     "dist:dir": "electron-vite build && electron-builder --dir",
     "test:e2e": "electron-vite build && node tests/editor-e2e/suite.mjs current",
     "test:e2e:compare": "node tests/editor-e2e/compare.mjs",
-    "test:ui": "electron-vite build && node tests/ui-audit/audit.mjs"
+    "test:ui": "node tests/ui-audit/css-lint.mjs && electron-vite build && node tests/ui-audit/audit.mjs",
+    "test:css": "node tests/ui-audit/css-lint.mjs",
+    "test:behavior": "electron-vite build && node tests/ui-behavior/behavior.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

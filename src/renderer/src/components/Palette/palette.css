@@ -7,7 +7,7 @@
   justify-content: center;
   align-items: flex-start;
   padding-top: 12vh;
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.32); /* lint-allow: color-literal — matches the frame dim (useFrameDim 0.32) */
 }
 
 .palette {
