@@ -12,6 +12,7 @@ export interface AiPreset {
 }
 
 export const AI_PRESETS: AiPreset[] = [
+  { id: 'chatgpt-plan', label: '', kind: 'chatgpt-plan', baseUrl: '', model: '', needsKey: false },
   { id: 'claude', label: 'Claude (Anthropic)', kind: 'anthropic', baseUrl: '', model: 'claude-opus-5-5', needsKey: true },
   { id: 'openai', label: 'ChatGPT (OpenAI)', kind: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-5.1', needsKey: true },
   { id: 'deepseek', label: 'DeepSeek', kind: 'openai', baseUrl: 'https://api.deepseek.com', model: 'deepseek-chat', needsKey: true },
@@ -31,6 +32,7 @@ export const AI_PRESETS: AiPreset[] = [
 /** Preset label for the list (local and custom ones are localized). */
 export function presetLabel(p: AiPreset, t: Translator): string {
   if (p.id === 'custom') return t('ai.presetCustom')
+  if (p.id === 'chatgpt-plan') return t('ai.presetChatgptPlan')
   if (!p.needsKey) return `${p.label} (${t('ai.presetLocal')})`
   return p.label
 }

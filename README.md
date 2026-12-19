@@ -59,6 +59,11 @@ with any AI provider you choose, including fully local ones.
   Gemini, or any OpenAI-compatible server. That includes local **LM Studio** and
   **Ollama**, which are free and fully offline. Switch models right from the chat
   box.
+- **Use your ChatGPT plan** (Plus or Pro, preview): sign in with ChatGPT instead
+  of entering an API key. See [Using your ChatGPT plan](#using-your-chatgpt-plan).
+- **Effort: Fast / Balanced / Thorough**, picked next to the model in the chat
+  box. It applies to chat, rewriting and proofreading. *Thorough* proofreads in
+  smaller pieces and has the model double-check every edit before it is shown.
 - **Chat about your book**: attach the current chapter and short summaries of the
   other chapters to the model context. A live indicator shows the context size.
 - **Check for errors**: select text, then right-click → *Check for errors*. The
@@ -69,6 +74,30 @@ with any AI provider you choose, including fully local ones.
 
 ![AI assistant: tracked suggestions and chat](docs/screenshots/ai-assistant.png)
 
+#### Using your ChatGPT plan
+
+1. **Settings → Assistant → Add profile**, preset *ChatGPT — your plan (sign in)*.
+2. Click **Continue with ChatGPT**. Your browser opens OpenAI's sign-in page.
+   Sign in, name the app if asked, and allow it to use your ChatGPT plan.
+   Leditor never sees your password.
+3. Back in Leditor, click **Load models**, pick a model, optionally **Test**, and
+   **Save**. The profile can now be chosen in the chat box like any other.
+
+Good to know:
+- Requests from this profile use your ChatGPT plan and may use available credits,
+  according to your account settings. Review usage and limits in
+  [ChatGPT settings → Usage](https://chatgpt.com/settings/usage). Leditor cannot
+  see how much is left.
+- When the limit is reached, Leditor says so and stops. It never switches to
+  another provider or a paid API on its own.
+- Signing in, testing and loading models send no text from your book. Chat sends
+  only the context you tick; ChatGPT history and memory are not used.
+- The sign-in is stored encrypted on this computer and survives restarts.
+  **Sign out** ends the session here; to remove Leditor's access entirely,
+  disconnect it in ChatGPT settings.
+- This uses OpenAI's *Sign in with ChatGPT* plan-usage preview for open-source
+  apps. Availability depends on your account, plan, workspace and region.
+
 ### Data safety
 - Projects are plain folders (`*.bookproj`) with JSON files inside. There is no
   lock-in, and they are easy to sync or back up yourself.
@@ -77,8 +106,8 @@ with any AI provider you choose, including fully local ones.
   saves a protective snapshot of the current state.
 - All file writes are atomic, and unsaved changes are flushed before the window
   closes.
-- API keys are stored encrypted with the OS keychain (Electron `safeStorage`) and
-  never leave the main process.
+- API keys and ChatGPT sign-in tokens are stored encrypted with the OS keychain
+  (Electron `safeStorage`) and never leave the main process.
 - No telemetry and no analytics. Your text never leaves the machine, except in the
   AI requests you trigger yourself.
 - The only other network traffic is the update check against GitHub Releases on
@@ -155,6 +184,8 @@ App icons are generated from code: `npm run icons` rebuilds
 - [TipTap](https://tiptap.dev/) 3 (ProseMirror) for the editor
 - [docx](https://github.com/dolanmiu/docx) and [JSZip](https://stuk.github.io/jszip/) for exports
 - `@anthropic-ai/sdk` for Claude; plain `fetch` + SSE for OpenAI-compatible providers
+  and the ChatGPT plan (Responses API); [jose](https://github.com/panva/jose) to
+  verify ChatGPT sign-in tokens
 
 The renderer runs sandboxed, with `contextIsolation` on and no Node integration,
 under a strict Content-Security-Policy. All disk and network access goes through

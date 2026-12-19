@@ -1,16 +1,29 @@
 /**
  * AI layer types.
  *
- * Two provider kinds behind a single interface:
- *  - 'anthropic'  — Claude via the official @anthropic-ai/sdk;
- *  - 'openai'     — any OpenAI-compatible endpoint (LM Studio, Ollama,
- *                   OpenAI, DeepSeek, Gemini-OpenAI, etc.) by baseUrl.
+ * Three provider kinds behind a single interface:
+ *  - 'anthropic'    — Claude via the official @anthropic-ai/sdk;
+ *  - 'openai'       — any OpenAI-compatible endpoint (LM Studio, Ollama,
+ *                     OpenAI, DeepSeek, Gemini-OpenAI, etc.) by baseUrl;
+ *  - 'chatgpt-plan' — the user's ChatGPT plan through Sign in with ChatGPT
+ *                     (OAuth in main, fixed OpenAI endpoints, no key, no URL).
  *
- * Profiles are stored in global settings (without keys). Keys live separately,
- * encrypted via Electron safeStorage, and never reach the renderer.
+ * Profiles are stored in global settings (without keys). Keys and OAuth tokens
+ * live separately, encrypted via Electron safeStorage, and never reach the
+ * renderer.
  */
 
-export type AiProviderKind = 'anthropic' | 'openai'
+export type AiProviderKind = 'anthropic' | 'openai' | 'chatgpt-plan'
+
+export const AI_PROVIDER_KINDS: AiProviderKind[] = ['anthropic', 'openai', 'chatgpt-plan']
+
+/**
+ * How hard the model works on a request — the user's trade of speed (and plan
+ * or token spend) for care. Mapped per provider to its reasoning-effort knob.
+ */
+export type AiEffort = 'fast' | 'balanced' | 'thorough'
+
+export const AI_EFFORTS: AiEffort[] = ['fast', 'balanced', 'thorough']
 
 /** Saved connection profile (without the key). */
 export interface AiProfile {
@@ -27,11 +40,14 @@ export interface AiProfile {
 export interface AiSettings {
   activeProfileId: string | null
   profiles: AiProfile[]
+  /** Effort for chat, rewriting and proofreading (all profiles). */
+  effort: AiEffort
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   activeProfileId: null,
-  profiles: []
+  profiles: [],
+  effort: 'balanced'
 }
 
 /** Message role in the conversation. */
@@ -83,6 +99,33 @@ export type AiStreamEvent =
 /** API model as reported by the provider (for list selection). */
 export interface AiModelInfo {
   id: string
+  /** Human-readable name, when the provider gives one. */
+  label?: string
+}
+
+/**
+ * Connection state of a ChatGPT-plan profile, safe for the renderer: no
+ * tokens, codes or ids beyond what the user sees in ChatGPT itself.
+ */
+export interface ChatGptStatus {
+  /** Encrypted storage works; without it nothing can be saved. */
+  storageAvailable: boolean
+  /** Tokens are stored for this profile. */
+  signedIn: boolean
+  /** The account email from the verified ID token. */
+  email?: string
+  /** The grant includes ChatGPT plan usage (chatgpt.tokens.use.direct). */
+  planEnabled: boolean
+  /** The session cannot be renewed: the user has to sign in again. */
+  needsSignIn: boolean
+  /** An app registration exists for this profile (reused on next sign-in). */
+  registered: boolean
+}
+
+/** Result of signing out of a ChatGPT-plan profile. */
+export interface ChatGptSignOutResult {
+  /** OpenAI confirmed the session was revoked. */
+  revoked: boolean
 }
 
 /** Profile draft for testing/listing models before the key is saved. */

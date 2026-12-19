@@ -44,6 +44,7 @@ import {
   rejectSuggestion,
   scrollToSuggestion
 } from './suggestions'
+import { isRealEdit, sameFragment } from '@shared/grammar-filter'
 import './editor.css'
 import { Icon as UiIcon } from '@renderer/components/common/Icon'
 import { formatShortcut } from '@renderer/components/Palette/commands'
@@ -403,8 +404,10 @@ export function Editor(): JSX.Element {
       const used: Array<[number, number]> = []
       const located: Array<{ from: number; to: number; original: string; suggestion: string; reason: string }> = []
 
-      for (const e of edits) {
-        if (!e.original) continue
+      // Main has filtered already; this is the last guard, and the only one
+      // that sees the document's own characters.
+      const real = edits.filter(isRealEdit)
+      for (const e of real) {
         const needle = normalizeFragment(e.original)
         if (!needle) continue
         // First occurrence not overlapping already-claimed edits (order irrelevant).
@@ -426,6 +429,8 @@ export function Editor(): JSX.Element {
         // The deletion part gets the actual document text, not the model's
         // version — so rejecting the edit restores the original characters.
         const realOriginal = map.slice(idx, end).map((m) => m.ch).join('')
+        // Matched fuzzily, the "fix" can turn out to be the text as it stands.
+        if (sameFragment(realOriginal, e.suggestion)) continue
         located.push({
           from: map[idx].pos,
           to: map[end - 1].pos + 1,
@@ -449,7 +454,7 @@ export function Editor(): JSX.Element {
           scrollToSuggestion(editor, first.sid)
           centerSelection()
         }
-      } else if (edits.length === 0) {
+      } else if (real.length === 0) {
         setAiError(t('editor.noEdits'))
       } else {
         setAiError(t('editor.matchFailed'))

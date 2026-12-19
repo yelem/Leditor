@@ -123,6 +123,12 @@ const api: AppApi = {
       const listener = (_event: unknown, payload: AiStreamEvent): void => callback(payload)
       ipcRenderer.on(IpcChannels.aiStream, listener)
       return () => ipcRenderer.removeListener(IpcChannels.aiStream, listener)
+    },
+    chatgpt: {
+      status: (profileId) => ipcRenderer.invoke(IpcChannels.aiChatgptStatus, profileId),
+      signIn: (profileId) => ipcRenderer.invoke(IpcChannels.aiChatgptSignIn, profileId),
+      cancelSignIn: () => ipcRenderer.invoke(IpcChannels.aiChatgptCancelSignIn),
+      signOut: (profileId) => ipcRenderer.invoke(IpcChannels.aiChatgptSignOut, profileId)
     }
   },
   workspace: {

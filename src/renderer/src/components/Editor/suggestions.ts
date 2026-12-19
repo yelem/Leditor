@@ -19,26 +19,8 @@ interface Range {
   to: number
 }
 
-/**
- * Canonicalize one character for fuzzy edit matching: typographic
- * quotes/dashes/spaces map to plain ones. The mapping is 1:1 (length is
- * preserved), so positions in the normalized string match the original.
- */
-export function normalizeChar(ch: string): string {
-  if ('«»„“”‹›"˝'.includes(ch)) return '"'
-  if ("‘’‚'´`".includes(ch)) return "'"
-  if ('—–−‑-'.includes(ch)) return '-'
-  if (/\s/.test(ch)) return ' '
-  return ch
-}
-
-/**
- * Normalize the needle fragment from the model: first collapse "..." into "…"
- * (the ellipsis is one character in the text due to typography), then per char.
- */
-export function normalizeFragment(s: string): string {
-  return Array.from(s.replace(/\.{3}/g, '…')).map(normalizeChar).join('')
-}
+// Shared with main, which filters the model's reply with the same rules.
+export { normalizeChar, normalizeFragment } from '@shared/grammar-filter'
 
 /** Map of document position → character for text nodes in the [from,to] range. */
 export function buildCharMap(editor: Editor, from: number, to: number): Array<{ pos: number; ch: string }> {

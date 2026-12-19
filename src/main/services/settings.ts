@@ -17,7 +17,13 @@ import {
   SETTINGS_SCHEMA_VERSION
 } from '@shared/settings-types'
 import { type ProjectSettings, DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
-import { type AiProfile, type AiSettings } from '@shared/ai-types'
+import {
+  type AiProfile,
+  type AiSettings,
+  AI_EFFORTS,
+  AI_PROVIDER_KINDS,
+  DEFAULT_AI_SETTINGS
+} from '@shared/ai-types'
 import {
   type ExportMeta,
   type ExportPreset,
@@ -55,20 +61,26 @@ function str(value: unknown, fallback: string): string {
 }
 
 /** Normalize the set of AI profiles (no keys). */
-function normalizeAi(raw: Partial<AiSettings> | undefined): AiSettings {
+export function normalizeAi(raw: Partial<AiSettings> | undefined): AiSettings {
   const profilesIn = Array.isArray(raw?.profiles) ? raw.profiles : []
   const profiles: AiProfile[] = profilesIn
     .filter((p): p is AiProfile => typeof p?.id === 'string')
     .map((p) => ({
       id: p.id,
       name: str(p.name, 'Profile'),
-      kind: p.kind === 'anthropic' ? 'anthropic' : 'openai',
+      // Known kinds are kept as they are; anything else (a file from a newer
+      // version, a hand edit) falls back to the OpenAI-compatible kind, as
+      // before chatgpt-plan existed.
+      kind: AI_PROVIDER_KINDS.includes(p.kind) ? p.kind : 'openai',
       baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl : '',
       model: typeof p.model === 'string' ? p.model : ''
     }))
   const activeId = typeof raw?.activeProfileId === 'string' ? raw.activeProfileId : null
   const active = activeId && profiles.some((p) => p.id === activeId) ? activeId : null
-  return { activeProfileId: active, profiles }
+  const effort = AI_EFFORTS.includes(raw?.effort as AiSettings['effort'])
+    ? (raw?.effort as AiSettings['effort'])
+    : DEFAULT_AI_SETTINGS.effort
+  return { activeProfileId: active, profiles, effort }
 }
 
 /** Normalize typography settings. */

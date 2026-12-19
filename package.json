@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.37",
+  "version": "1.0.38",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -30,7 +30,8 @@
     "test:e2e:compare": "node tests/editor-e2e/compare.mjs",
     "test:ui": "node tests/ui-audit/css-lint.mjs && electron-vite build && node tests/ui-audit/audit.mjs",
     "test:css": "node tests/ui-audit/css-lint.mjs",
-    "test:behavior": "electron-vite build && node tests/ui-behavior/behavior.mjs"
+    "test:behavior": "electron-vite build && node tests/ui-behavior/behavior.mjs",
+    "test:ai": "node tests/ai-unit/run.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
@@ -51,6 +52,7 @@
     "@tiptap/starter-kit": "^3.33.0",
     "docx": "^9.7.1",
     "electron-updater": "^6.8.9",
+    "jose": "^6.3.1",
     "jszip": "^3.10.1",
     "react-markdown": "^9.1.0"
   },
@@ -67,11 +69,13 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7"
+    "vite": "^7.3.8"
   },
   "overrides": {
     "tar": "^8.1.4",
     "minimatch@^9.0.0": "^11.0.10",
-    "minimatch@^10.0.0": "^11.0.10"
+    "minimatch@^10.0.0": "^11.0.10",
+    "semver@^6.0.0": "^6.3.2",
+    "semver@^7.0.0": "^7.8.6"
   }
 }

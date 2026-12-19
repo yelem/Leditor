@@ -4,12 +4,13 @@
  * Every chapter save reports how its word count changed; the day's added and
  * removed words accumulate, and each minute with a save counts as a minute of
  * writing. Only saves of the text count — duplicating, restoring from trash or
- * a backup is not writing.
+ * a backup is not writing. Each chapter also keeps when it was last written
+ * in and its recent days, for the per-chapter list.
  */
 
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
-import type { WritingDay, WritingLog } from '@shared/stats-types'
+import type { DocActivity, DocDay, WritingDay, WritingLog } from '@shared/stats-types'
 import { atomicWriteJson } from './storage'
 import { withLock } from './lock'
 
@@ -17,6 +18,11 @@ const logPath = (projectPath: string): string => join(projectPath, 'stats.json')
 
 /** Last minute (epoch minutes) a save was counted in, per project. */
 const lastMinute = new Map<string, number>()
+/** Last minute a chapter's activity was written, per project and chapter. */
+const lastDocMinute = new Map<string, number>()
+
+/** Days of per-chapter history kept (the whole-project days are kept forever). */
+export const DOC_DAYS_KEPT = 120
 
 function localDay(date: Date): string {
   const y = date.getFullYear()
@@ -29,9 +35,35 @@ function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : 0
 }
 
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
+
+function readDocs(raw: unknown): Record<string, DocActivity> {
+  const docs: Record<string, DocActivity> = {}
+  if (!raw || typeof raw !== 'object') return docs
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const v = value as { last?: unknown; days?: unknown } | null
+    if (!v || typeof v !== 'object' || typeof v.last !== 'string' || Number.isNaN(Date.parse(v.last))) continue
+    const days: Record<string, DocDay> = {}
+    if (v.days && typeof v.days === 'object') {
+      for (const [key, d] of Object.entries(v.days as Record<string, Partial<DocDay>>)) {
+        if (!DAY_KEY.test(key) || !d || typeof d !== 'object') continue
+        days[key] = { added: count(d.added), removed: count(d.removed) }
+      }
+    }
+    docs[id] = { last: v.last, days }
+  }
+  return docs
+}
+
+/** Keep only the last DOC_DAYS_KEPT days of a chapter's history. */
+function pruneDocDays(days: Record<string, DocDay>, now: Date): void {
+  const oldest = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DOC_DAYS_KEPT - 1)))
+  for (const key of Object.keys(days)) if (key < oldest) delete days[key]
+}
+
 /** Read the log; a missing or damaged file is an empty log. */
 export async function readWritingLog(projectPath: string): Promise<WritingLog> {
-  const empty: WritingLog = { version: 1, days: {} }
+  const empty: WritingLog = { version: 1, days: {}, docs: {} }
   let raw: unknown
   try {
     raw = JSON.parse(await fs.readFile(logPath(projectPath), 'utf8'))
@@ -42,27 +74,53 @@ export async function readWritingLog(projectPath: string): Promise<WritingLog> {
   if (!daysIn || typeof daysIn !== 'object') return empty
   const days: Record<string, WritingDay> = {}
   for (const [key, value] of Object.entries(daysIn as Record<string, Partial<WritingDay>>)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !value || typeof value !== 'object') continue
+    if (!DAY_KEY.test(key) || !value || typeof value !== 'object') continue
     days[key] = { added: count(value.added), removed: count(value.removed), minutes: count(value.minutes) }
   }
-  return { version: 1, days }
+  return { version: 1, days, docs: readDocs((raw as { docs?: unknown }).docs) }
 }
 
-/** Record a chapter save that changed its word count from `before` to `after`. */
-export async function recordSave(projectPath: string, before: number, after: number): Promise<void> {
-  const now = new Date()
+/** Record a save of chapter `docId` that changed its word count from `before` to `after`. */
+export async function recordSave(
+  projectPath: string,
+  docId: string,
+  before: number,
+  after: number,
+  now: Date = new Date()
+): Promise<void> {
   const minute = Math.floor(now.getTime() / 60_000)
+  const docKey = `${projectPath}\u0000${docId}`
   const newMinute = lastMinute.get(projectPath) !== minute
-  if (before === after && !newMinute) return
+  const newDocMinute = lastDocMinute.get(docKey) !== minute
+  // Nothing to write: same count, and this minute was already counted.
+  if (before === after && !newMinute && !newDocMinute) return
   await withLock(`${projectPath}\u0000stats`, async () => {
     const log = await readWritingLog(projectPath)
     const key = localDay(now)
     const day = log.days[key] ?? { added: 0, removed: 0, minutes: 0 }
-    if (after > before) day.added += after - before
-    else day.removed += before - after
+    const added = Math.max(0, after - before)
+    const removed = Math.max(0, before - after)
+    day.added += added
+    day.removed += removed
     if (newMinute) day.minutes += 1
     log.days[key] = day
+
+    const docs = log.docs ?? {}
+    const doc = docs[docId] ?? { last: '', days: {} }
+    // To the minute: the list shows "5 min ago", not seconds.
+    doc.last = new Date(minute * 60_000).toISOString()
+    if (added > 0 || removed > 0) {
+      const dd = doc.days[key] ?? { added: 0, removed: 0 }
+      dd.added += added
+      dd.removed += removed
+      doc.days[key] = dd
+    }
+    pruneDocDays(doc.days, now)
+    docs[docId] = doc
+    log.docs = docs
+
     lastMinute.set(projectPath, minute)
+    lastDocMinute.set(docKey, minute)
     await atomicWriteJson(logPath(projectPath), log)
   })
 }

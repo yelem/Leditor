@@ -38,6 +38,37 @@ buildProject(PROJECT)
   manifest.tree.splice(manifest.tree.findIndex((n) => n.title === 'FindDoc') + 1, 0, part)
   fs.writeFileSync(file, JSON.stringify(manifest))
 }
+// A writing history (deterministic): the year map, week and month cards and
+// the "Today" / "Edited" columns of the chapter list have something to show.
+{
+  const manifest = JSON.parse(fs.readFileSync(path.join(PROJECT, 'project.json'), 'utf8'))
+  const ids = {}
+  const walk = (nodes) => nodes.forEach((n) => ((ids[n.title] = n.id), walk(n.children ?? [])))
+  walk(manifest.tree)
+  const key = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const ago = (n) => {
+    const d = new Date()
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n)
+  }
+  const days = {}
+  let seed = 7
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 300; i++) {
+    if (rnd() < 0.45) continue
+    const added = Math.round(150 + rnd() * 1800)
+    days[key(ago(i))] = { added, removed: Math.round(added * 0.1), minutes: Math.round(added / 25) }
+  }
+  days[key(ago(0))] = { added: 640, removed: 35, minutes: 42 }
+  const minutesAgo = (m) => new Date(Math.floor(Date.now() / 60_000 - m) * 60_000).toISOString()
+  const docs = {
+    [ids.Multi]: { last: minutesAgo(3), days: { [key(ago(0))]: { added: 520, removed: 20 } } },
+    [ids.AiDoc]: { last: minutesAgo(95), days: { [key(ago(0))]: { added: 120, removed: 15 } } },
+    [ids.Rich]: { last: minutesAgo(60 * 26), days: { [key(ago(1))]: { added: 900, removed: 40 } } },
+    [ids.Target]: { last: minutesAgo(60 * 24 * 9), days: {} }
+  }
+  fs.writeFileSync(path.join(PROJECT, 'stats.json'), JSON.stringify({ version: 1, days, docs }))
+}
 fs.writeFileSync(
   path.join(WORK, 'launcher.js'),
   `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(WORK, 'udata'))}); require(${JSON.stringify(path.join(REPO, 'out/main/index.js'))});\n`
@@ -65,7 +96,10 @@ const ALLOW = [
   ['*', '.chat__bubble *'],
   // The send button is a filled accent circle with its own glyph, not one of
   // the row's plain icon buttons.
-  ['row-icons', '.chat__field-row svg']
+  ['row-icons', '.chat__field-row svg'],
+  // Effort levels: a name with a one-line explanation under it, by design.
+  // Each line is still checked for clipping.
+  ['wrapped', '.chat__model-item--rich']
 ]
 
 // ------------------------------------------------------------------ checks --
@@ -557,6 +591,35 @@ async function command(label) {
   await wait(400)
 }
 
+/** Forget the chosen order of the statistics' chapter list (a state may change it). */
+async function resetStatsSort() {
+  await page.evaluate(() => localStorage.removeItem('leditor:stats-sort'))
+}
+
+/** Fake (or stop faking) a signed-in ChatGPT account in the main process. */
+async function fakeChatgptStatus(on) {
+  await app.evaluate(({ ipcMain }, on) => {
+    const channel = 'ai:chatgptStatus'
+    const handlers = ipcMain._invokeHandlers
+    if (!handlers) throw new Error('ipcMain._invokeHandlers is not available')
+    if (on) {
+      globalThis.__auditStatus ??= handlers.get(channel)
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, () => ({
+        storageAvailable: true,
+        signedIn: true,
+        email: 'writer@example.com',
+        planEnabled: true,
+        needsSignIn: false,
+        registered: true
+      }))
+    } else if (globalThis.__auditStatus) {
+      ipcMain.removeHandler(channel)
+      handlers.set(channel, globalThis.__auditStatus)
+    }
+  }, on)
+}
+
 async function closeAll() {
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Escape')
@@ -600,10 +663,12 @@ const STATES = [
     }
   ],
   ['shortcuts', async () => (await command(LABELS.shortcuts), topModal())],
-  ['stats', async () => (await command(LABELS.stats), topModal())],
+  ['stats', async () => (await resetStatsSort(), await command(LABELS.stats), topModal())],
   [
     'stats-chapters',
+    // The default order: recently written chapters first.
     async () => {
+      await resetStatsSort()
       await command(LABELS.stats)
       await page.evaluate(() => document.querySelector('.stats__table--docs')?.scrollIntoView({ block: 'start' }))
       await wait(150)
@@ -611,9 +676,21 @@ const STATES = [
     }
   ],
   [
-    'stats-empty-shown',
+    'stats-year',
     async () => {
       await command(LABELS.stats)
+      await page.locator('.stats__segmented button').nth(1).click()
+      await page.evaluate(() => document.querySelector('.stats__year')?.scrollIntoView({ block: 'center' }))
+      await wait(150)
+      return topModal()
+    }
+  ],
+  [
+    'stats-empty-shown',
+    // The tree order, with folders and the empty chapters shown.
+    async () => {
+      await command(LABELS.stats)
+      await page.locator('.stats__select').selectOption('tree')
       await page.locator('.stats__empty-toggle').click()
       await page.evaluate(() => document.querySelector('.stats__folder-row')?.scrollIntoView({ block: 'center' }))
       await wait(150)
@@ -673,9 +750,60 @@ const STATES = [
     'chat-model-menu',
     async () => {
       await page.locator('.panel--right .dock__tab').first().click()
-      await page.locator('.chat__model-btn').click()
+      await page.locator('.chat__model-btn').first().click()
       await wait(150)
       return '.panel--right'
+    }
+  ],
+  [
+    'chat-effort-menu',
+    async () => {
+      await page.locator('.panel--right .dock__tab').first().click()
+      await page.locator('.chat__model-btn').nth(1).click()
+      await wait(150)
+      return '.panel--right'
+    }
+  ],
+  [
+    'chat-chatgpt-plan',
+    // The ChatGPT plan profile made active: "Using ChatGPT plan · Manage usage".
+    async () => {
+      await page.locator('.panel--right .dock__tab').first().click()
+      await page.locator('.chat__model-btn').first().click()
+      await page.locator('.chat__model-item', { hasText: 'ChatGPT' }).click()
+      await page.waitForSelector('.chat__plan')
+      await wait(150)
+      return '.panel--right'
+    }
+  ],
+  [
+    'ai-profile-chatgpt',
+    // The profile editor for a ChatGPT plan profile (not signed in: no network).
+    async () => {
+      await command(LABELS.settings)
+      await page.locator('.settings__nav-item', { hasText: 'Ассистент' }).click()
+      await page.locator('.ai-list__item', { hasText: 'ChatGPT' }).locator('.ai-list__actions button').first().click()
+      await page.waitForSelector('.ai-editor__account')
+      await wait(150)
+      return '.ai-editor'
+    }
+  ],
+  [
+    'ai-profile-chatgpt-signed-in',
+    // The same editor once signed in: the account line and "Sign out" on one
+    // row. The status answer is faked in the main process for this state only.
+    async () => {
+      await fakeChatgptStatus(true)
+      await command(LABELS.settings)
+      await page.locator('.settings__nav-item', { hasText: 'Ассистент' }).click()
+      await page.locator('.ai-list__item', { hasText: 'ChatGPT' }).locator('.ai-list__actions button').first().click()
+      await page.waitForSelector('.ai-editor__sub')
+      await wait(150)
+      return '.ai-editor'
+    },
+    async (audit) => {
+      await audit('ai-profile-chatgpt-signed-in', '.ai-editor')
+      await fakeChatgptStatus(false)
     }
   ],
   [
@@ -708,8 +836,10 @@ for (const { theme, size, tag } of RUNS) {
         activeProfileId: 'a',
         profiles: [
           { id: 'a', name: 'google/gemma-4-27b-it', kind: 'openai', baseUrl: 'http://localhost:1/v1', model: 'gemma' },
-          { id: 'b', name: 'Claude', kind: 'anthropic', baseUrl: '', model: 'claude' }
-        ]
+          { id: 'b', name: 'Claude', kind: 'anthropic', baseUrl: '', model: 'claude' },
+          { id: 'c', name: 'ChatGPT', kind: 'chatgpt-plan', baseUrl: '', model: '' }
+        ],
+        effort: 'balanced'
       }
     })
   }, theme)

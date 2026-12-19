@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import type { AiChatMessage } from '@shared/ai-types'
+import { type AiChatMessage, type AiEffort, AI_EFFORTS } from '@shared/ai-types'
+import type { TranslationKey } from '@shared/i18n'
 import { documentToText } from '@shared/document-text'
 import { useDocVersion, useProject, useSettings, useUi } from '@renderer/store'
 import { collectDocuments, findNodeTitle } from '@renderer/lib/tree'
@@ -480,6 +481,7 @@ export function ChatPanel(): JSX.Element {
               <Icon name="trash" size={14} />
             </button>
             <ModelPicker />
+            <EffortPicker />
             <span className="chat__field-spacer" />
             {streaming ? (
               <button
@@ -505,7 +507,100 @@ export function ChatPanel(): JSX.Element {
             )}
           </div>
         </div>
+        {activeProfile?.kind === 'chatgpt-plan' && (
+          // Requests of this profile use the user's ChatGPT plan: say so next
+          // to the composer, with the way to manage it.
+          <div className="chat__plan">
+            <span>{t('chat.usingPlan')}</span>
+            <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">
+              {t('ai.chatgptManageUsage')}
+            </a>
+          </div>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** Close a popover on an outside click or Escape. */
+function useDismiss(open: boolean, setOpen: (open: boolean) => void, ref: React.RefObject<HTMLElement>): void {
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent): void => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open, setOpen, ref])
+}
+
+const EFFORT_LABEL: Record<AiEffort, TranslationKey> = {
+  fast: 'ai.effortFast',
+  balanced: 'ai.effortBalanced',
+  thorough: 'ai.effortThorough'
+}
+const EFFORT_HINT: Record<AiEffort, TranslationKey> = {
+  fast: 'ai.effortFastHint',
+  balanced: 'ai.effortBalancedHint',
+  thorough: 'ai.effortThoroughHint'
+}
+
+/**
+ * How hard the model works — for chat, rewriting and proofreading alike, as
+ * the speed/thoroughness switch of chat apps. One setting for all profiles.
+ */
+function EffortPicker(): JSX.Element {
+  const t = useT()
+  const { settings, patch } = useSettings()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const { ai } = settings
+  useDismiss(open, setOpen, ref)
+
+  return (
+    <div className="chat__model" ref={ref}>
+      <button
+        type="button"
+        className={`chat__model-btn${open ? ' is-open' : ''}`}
+        title={t('chat.effortTitle', { level: t(EFFORT_LABEL[ai.effort]) })}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="chat__model-name">{t(EFFORT_LABEL[ai.effort])}</span>
+        <Icon name="chevronDown" size={12} />
+      </button>
+      {open && (
+        <ul className="chat__model-menu chat__model-menu--end" role="menu" aria-label={t('ai.effort')}>
+          {AI_EFFORTS.map((level) => (
+            <li key={level}>
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={level === ai.effort}
+                className="chat__model-item chat__model-item--rich"
+                onClick={() => {
+                  patch({ ai: { ...ai, effort: level } })
+                  setOpen(false)
+                }}
+              >
+                <span className="chat__model-text">
+                  <span className="chat__model-name">{t(EFFORT_LABEL[level])}</span>
+                  <span className="chat__model-hint">{t(EFFORT_HINT[level])}</span>
+                </span>
+                {level === ai.effort && <Icon name="check" size={13} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -522,22 +617,7 @@ function ModelPicker(): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const { ai } = settings
   const active = ai.profiles.find((p) => p.id === ai.activeProfileId)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent): void => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(open, setOpen, ref)
 
   return (
     <div className="chat__model" ref={ref}>

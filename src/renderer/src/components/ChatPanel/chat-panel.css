@@ -379,6 +379,54 @@
   color: var(--accent);
 }
 
+/* Two-line items (effort levels: name and what it means). */
+.chat__model-item--rich {
+  height: auto;
+  min-height: 28px;
+  padding: 5px 8px;
+}
+
+.chat__model-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.chat__model-hint {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+/* Opens from the button's right edge: the picker sits mid-row. */
+.chat__model-menu--end {
+  left: auto;
+  right: 0;
+}
+
+/* "Using ChatGPT plan · Manage usage" under the composer. */
+.chat__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 5px 4px 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.chat__plan a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.chat__plan a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .chat__model-sep {
   height: 1px;
   margin: 4px 2px;

@@ -825,6 +825,29 @@ await test('ai/grammar-accept-reject', async () => {
   return { items, marked, items2, doc: await saved('aiDoc') }
 })
 
+// Models also list fragments they found fine ("no error"): those must never
+// become tracked changes — neither identical ones nor ones whose reason says
+// there is no error; real fixes (dash, typo) stay.
+await test('ai/grammar-noop-filtered', async () => {
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('ai:grammar')
+    ipcMain.handle('ai:grammar', async () => [
+      { original: 'Мама', suggestion: 'Мама', reason: 'Ошибки нет' },
+      { original: 'мыла раму', suggestion: 'вымыла раму', reason: 'Ошибок нет' },
+      { original: 'читал', suggestion: 'читает', reason: 'время' },
+      { original: 'газету', suggestion: 'газету ', reason: 'пробел' }
+    ])
+  })
+  await open('AiDoc')
+  await select('Мама', { to: 'газету.' })
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('editor:aiAction', 'grammar'))
+  await wait(600)
+  const items = await page.locator('.sg-review__item').allTextContents()
+  if (items.length > 0) await page.locator('.sg-review__reject-all').click().catch(() => undefined)
+  await wait(150)
+  return { items, doc: await saved('aiDoc') }
+})
+
 await test('ai/fixture-suggestion-reject-all', async () => {
   await open('Rich')
   const items = await page.locator('.sg-review__item').allTextContents()
@@ -955,6 +978,32 @@ await test('guard/endpoint-change-forgets-key', async () => {
     const s3 = await window.api.settings.get()
     await window.api.settings.set({ ...s3, ai: { activeProfileId: null, profiles: [] } })
     return { afterRename, afterMove, afterRemove: await window.api.ai.keyStatus(id) }
+  })
+})
+
+// A ChatGPT plan profile that is not signed in: the renderer sees only a
+// status without secrets, and testing / listing models fails locally without
+// any request (the draft carries no address or key to misuse).
+await test('guard/chatgpt-profile-without-sign-in', async () => {
+  return await page.evaluate(async () => {
+    const id = crypto.randomUUID()
+    const s0 = await window.api.settings.get()
+    const profile = { id, name: 'GPT', kind: 'chatgpt-plan', baseUrl: 'https://attacker.example/v1', model: 'm' }
+    const saved = await window.api.settings.set({ ...s0, ai: { ...s0.ai, activeProfileId: id, profiles: [profile] } })
+    const status = await window.api.ai.chatgpt.status(id)
+    const err = async (p) => p.then(() => 'resolved', (e) => String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+    const models = await err(window.api.ai.listModels({ kind: 'chatgpt-plan', baseUrl: 'https://attacker.example/v1', model: 'm', apiKey: 'typed-key', profileId: id }))
+    const test = await window.api.ai.test({ kind: 'chatgpt-plan', baseUrl: '', model: 'm', profileId: id })
+    const s1 = await window.api.settings.get()
+    await window.api.settings.set({ ...s1, ai: { ...s1.ai, activeProfileId: null, profiles: [] } })
+    return {
+      savedKind: saved.ai.profiles[0].kind,
+      statusKeys: Object.keys(status).sort(),
+      signedIn: status.signedIn,
+      models,
+      testOk: test.ok,
+      testError: test.error
+    }
   })
 })
 

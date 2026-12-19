@@ -12,6 +12,8 @@ import {
   type AiModelInfo,
   type AiProfileDraft,
   type AiTestResult,
+  type ChatGptSignOutResult,
+  type ChatGptStatus,
   type GrammarEdit
 } from '@shared/ai-types'
 import { getSettings, withSettingsLock } from '../services/settings'
@@ -25,6 +27,9 @@ import {
   setKey
 } from '../services/ai-keys'
 import { tMain } from '../i18n'
+import { chatGptSessions } from '../services/chatgpt/instance'
+import { describeAuthError } from '../services/chatgpt/errors'
+import { isSafeProfileId } from '../services/chatgpt/store'
 
 /** Create a provider from the active saved profile. */
 async function activeProvider(): Promise<AiProvider> {
@@ -33,6 +38,16 @@ async function activeProvider(): Promise<AiProvider> {
   if (!profile) {
     throw new Error(tMain('main.errNoActiveProfile'))
   }
+  if (profile.kind === 'chatgpt-plan') {
+    // No key and no address: the provider takes the profile's OAuth session.
+    return createProvider(profile.kind, {
+      apiKey: '',
+      baseUrl: '',
+      model: profile.model,
+      effort: ai.effort,
+      profileId: profile.id
+    })
+  }
   const key = (await getKey(profile.id)) ?? ''
   if (profile.kind === 'anthropic' && !key) {
     throw new Error(tMain('main.errNoKey', { name: profile.name }))
@@ -40,7 +55,8 @@ async function activeProvider(): Promise<AiProvider> {
   return createProvider(profile.kind, {
     apiKey: key,
     baseUrl: profile.baseUrl,
-    model: profile.model
+    model: profile.model,
+    effort: ai.effort
   })
 }
 
@@ -56,6 +72,18 @@ async function activeProvider(): Promise<AiProvider> {
  * was saved for; a changed address has to be tested with a key typed in.
  */
 async function draftProvider(draft: AiProfileDraft): Promise<AiProvider> {
+  if (draft.kind === 'chatgpt-plan') {
+    // The session belongs to the profile and only ever talks to OpenAI's
+    // fixed endpoints, so there is no address in the draft to check. A key
+    // typed into the form for another kind is never used here.
+    if (!isSafeProfileId(draft.profileId)) throw new Error(tMain('main.errChatgptNotSignedIn'))
+    return createProvider('chatgpt-plan', {
+      apiKey: '',
+      baseUrl: '',
+      model: draft.model,
+      profileId: draft.profileId
+    })
+  }
   let key = draft.apiKey ?? ''
   if (!key && draft.profileId) {
     const { ai } = await getSettings()
@@ -98,6 +126,27 @@ export function registerAiIpc(): void {
       controllers.delete(requestId)
     }
   }
+
+  ipcMain.handle(IpcChannels.aiChatgptStatus, (_e, profileId: string): Promise<ChatGptStatus> =>
+    chatGptSessions().status(profileId)
+  )
+
+  ipcMain.handle(IpcChannels.aiChatgptSignIn, async (_e, profileId: string) => {
+    try {
+      return await chatGptSessions().signIn(profileId)
+    } catch (error) {
+      // Only a localized description crosses to the renderer — never a code,
+      // token or callback URL.
+      throw new Error(describeAuthError(error))
+    }
+  })
+
+  ipcMain.handle(IpcChannels.aiChatgptCancelSignIn, (): void => chatGptSessions().cancelSignIn())
+
+  ipcMain.handle(
+    IpcChannels.aiChatgptSignOut,
+    (_e, profileId: string): Promise<ChatGptSignOutResult> => chatGptSessions().signOut(profileId)
+  )
 
   ipcMain.handle(IpcChannels.aiStorageAvailable, (): boolean => isKeyStorageAvailable())
 

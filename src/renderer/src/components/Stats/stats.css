@@ -104,20 +104,204 @@
   color: var(--text);
 }
 
-.stats__toggle {
-  height: 24px;
+/* View switch of the activity section: 30 days / year / table. */
+.stats__segmented {
+  display: inline-flex;
   margin-bottom: 8px;
-  padding: 0 10px;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--btn-bg);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--btn-shadow);
+  overflow: hidden;
 }
 
-.stats__toggle:hover {
-  background: var(--btn-bg-hover);
+.stats__segmented button {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border: none;
+}
+
+.stats__segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.stats__segmented button:hover:not(.is-active) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.stats__segmented button.is-active {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+/* Order of the chapter list: as wide as the chosen order, not the longest. */
+.stats__select {
+  field-sizing: content;
+  height: 24px;
+  margin-bottom: 8px;
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--text);
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stats__select:hover {
+  border-color: var(--border-strong);
+}
+
+.stats__select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Week and month. */
+.stats__periods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stats__period {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.stats__period-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.stats__period-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.stats__period-val {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Year heat map: weeks in columns, weekdays in rows. */
+.stats__year {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 6px;
+  row-gap: 4px;
+}
+
+.stats__year-months {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(53, minmax(0, 1fr));
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stats__year-months span {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.stats__year-days {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.stats__year-days span {
+  display: flex;
+  align-items: center;
+}
+
+.stats__year-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(53, minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  gap: 2px;
+}
+
+.stats__heat {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--bg-hover);
+}
+
+.stats__heat.l1 {
+  background: color-mix(in srgb, var(--accent) 28%, var(--bg-panel));
+}
+
+.stats__heat.l2 {
+  background: color-mix(in srgb, var(--accent) 50%, var(--bg-panel));
+}
+
+.stats__heat.l3 {
+  background: color-mix(in srgb, var(--accent) 75%, var(--bg-panel));
+}
+
+.stats__heat.l4 {
+  background: var(--accent);
+}
+
+.stats__heat.is-future {
+  background: transparent;
+}
+
+.stats__heat.is-hover {
+  outline: 1px solid var(--text);
+  outline-offset: 0;
+}
+
+.stats__year-foot {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stats__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.stats__legend .stats__heat {
+  width: 10px;
+}
+
+.stats__legend .stats__heat:first-of-type {
+  margin-left: 3px;
+}
+
+.stats__legend .stats__heat:last-of-type {
+  margin-right: 3px;
 }
 
 /* Daily chart: one series, bars anchored to the baseline. */
@@ -247,6 +431,16 @@
   text-overflow: ellipsis;
 }
 
+/* The folders above a chapter in the sorted list: gives way first. */
+.stats__doc-path {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 /* Folder and chapter icons, as in the project tree. */
 .stats__doc-icon {
   flex: 0 0 auto;
@@ -299,7 +493,7 @@
 }
 
 .stats__doc-bar {
-  width: 40%;
+  width: 22%;
 }
 
 .stats__doc-bar span {
@@ -310,6 +504,34 @@
 }
 
 .stats__num {
-  width: 70px;
+  width: 64px;
+  text-align: right;
+}
+
+.stats__table th.stats__num {
+  text-align: right;
+}
+
+/* Words added today: green when there are any. */
+.stats__today {
+  color: var(--text-muted);
+}
+
+.stats__table td.stats__today.is-up {
+  color: var(--success);
+}
+
+.stats__edited {
+  width: 96px;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.stats__table td.stats__edited {
+  color: var(--text-muted);
+}
+
+.stats__table th.stats__edited {
   text-align: right;
 }

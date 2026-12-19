@@ -11,6 +11,7 @@ import { registerSettingsIpc } from './ipc/settings'
 import { registerBackupIpc, snapshotOnQuitIfNeeded } from './ipc/backup'
 import { registerDialogIpc } from './ipc/dialog'
 import { registerAiIpc } from './ipc/ai'
+import { chatGptSessions, initChatGpt } from './services/chatgpt/instance'
 import { registerWorkspaceIpc } from './ipc/workspace'
 import { registerExportIpc } from './ipc/export'
 import { registerUpdateIpc } from './ipc/updater'
@@ -374,7 +375,17 @@ function registerIpcHandlers(): void {
   // Native dialogs (folder picker, etc.).
   registerDialogIpc(() => mainWindow)
 
-  // AI providers.
+  // AI providers. The ChatGPT session manager first; sign-ins left behind
+  // by a profile that was never saved (editor cancelled, app closed) are
+  // dropped once settings are known.
+  initChatGpt()
+  void getSettings()
+    .then((s) =>
+      chatGptSessions().forgetExcept(
+        new Set(s.ai.profiles.filter((p) => p.kind === 'chatgpt-plan').map((p) => p.id))
+      )
+    )
+    .catch(() => undefined)
   registerAiIpc()
 
   // Workspace data: chat, chapter summaries.

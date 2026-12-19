@@ -4,8 +4,9 @@ import { useSettings } from '@renderer/store'
 import { AiProfileEditor } from './AiProfileEditor'
 import { useT } from '@renderer/lib/i18n'
 
-function kindLabel(p: AiProfile, fallback: string): string {
+function kindLabel(p: AiProfile, fallback: string, chatgpt: string): string {
   if (p.kind === 'anthropic') return 'Claude'
+  if (p.kind === 'chatgpt-plan') return chatgpt
   try {
     return new URL(p.baseUrl).host
   } catch {
@@ -41,7 +42,7 @@ export function AiSettingsSection(): JSX.Element {
       : [...ai.profiles, profile]
     // The first added profile automatically becomes active.
     const activeProfileId = ai.activeProfileId ?? profile.id
-    patch({ ai: { activeProfileId, profiles } })
+    patch({ ai: { ...ai, activeProfileId, profiles } })
     if (key !== null) void window.api.ai.setKey(profile.id, key).catch(() => undefined)
     setEditing(null)
   }
@@ -50,7 +51,7 @@ export function AiSettingsSection(): JSX.Element {
     void window.api.ai.deleteKey(id).catch(() => undefined)
     const profiles = ai.profiles.filter((p) => p.id !== id)
     const activeProfileId = ai.activeProfileId === id ? (profiles[0]?.id ?? null) : ai.activeProfileId
-    patch({ ai: { activeProfileId, profiles } })
+    patch({ ai: { ...ai, activeProfileId, profiles } })
   }
 
   return (
@@ -79,7 +80,7 @@ export function AiSettingsSection(): JSX.Element {
               <div className="ai-list__info">
                 <span className="ai-list__name">{p.name}</span>
                 <span className="ai-list__meta">
-                  {kindLabel(p, t('ai.openaiCompat'))}, {p.model || t('ai.modelNotSet')}
+                  {kindLabel(p, t('ai.openaiCompat'), t('ai.kindChatgpt'))}, {p.model || t('ai.modelNotSet')}
                 </span>
               </div>
               <div className="ai-list__actions">
@@ -104,7 +105,12 @@ export function AiSettingsSection(): JSX.Element {
       </button>
 
       {editing && (
-        <AiProfileEditor profile={editing} onSave={saveProfile} onCancel={() => setEditing(null)} />
+        <AiProfileEditor
+          profile={editing}
+          isNew={!ai.profiles.some((p) => p.id === editing.id)}
+          onSave={saveProfile}
+          onCancel={() => setEditing(null)}
+        />
       )}
     </section>
   )

@@ -1,200 +1,30 @@
 /**
  * Abstraction over the language model. All calls happen in main only.
  *
- * A single AiProvider interface with two implementations:
+ * A single AiProvider interface (ai-base.ts) with three implementations:
  *  - AnthropicProvider     — Claude via @anthropic-ai/sdk;
- *  - OpenAICompatProvider  — any OpenAI-compatible endpoint (fetch + SSE).
+ *  - OpenAICompatProvider  — any OpenAI-compatible endpoint (fetch + SSE);
+ *  - ChatGptPlanProvider   — the user's ChatGPT plan (chatgpt/provider.ts).
  *
  * improveText / checkGrammar / testConnection are implemented in the base
  * class on top of chat(), so they are identical for all providers.
  */
 
 import Anthropic from '@anthropic-ai/sdk'
-import {
-  type AiChatMessage,
-  type AiModelInfo,
-  type AiProviderKind,
-  type AiTestResult,
-  type GrammarEdit
-} from '@shared/ai-types'
+import { type AiChatMessage, type AiEffort, type AiModelInfo, type AiProviderKind } from '@shared/ai-types'
 import { tMain } from '../i18n'
+import {
+  type AiProvider,
+  type ChatOptions,
+  type ReasoningLevel,
+  BaseProvider,
+  EmptyReplyError,
+  LIST_TIMEOUT_MS
+} from './ai-base'
+import { ChatGptPlanProvider } from './chatgpt/provider'
 
-export interface ChatOptions {
-  signal?: AbortSignal
-  onDelta?: (text: string) => void
-  /**
-   * The model is emitting reasoning tokens and no answer yet. Called as a
-   * heartbeat only — the reasoning text is deliberately not passed on.
-   */
-  onThinking?: () => void
-  maxTokens?: number
-  /**
-   * Ask the model to reason as little as it allows. Proofreading needs no
-   * deliberation, and a reasoning model left at its default spends minutes and
-   * thousands of tokens on a paragraph (measured: 64 s against 2.5 s).
-   */
-  minimalReasoning?: boolean
-}
-
-/** Progress of a multi-chunk proofreading request. */
-export interface GrammarProgress {
-  done: number
-  total: number
-}
-
-export interface GrammarOptions extends ChatOptions {
-  onProgress?: (progress: GrammarProgress) => void
-}
-
-export interface AiProvider {
-  chat: (messages: AiChatMessage[], opts?: ChatOptions) => Promise<string>
-  improveText: (text: string, instruction: string, opts?: ChatOptions) => Promise<string>
-  checkGrammar: (text: string, opts?: GrammarOptions) => Promise<GrammarEdit[]>
-  testConnection: () => Promise<AiTestResult>
-  listModels: () => Promise<AiModelInfo[]>
-}
-
-/**
- * The model streamed reasoning until it hit the token limit and never got to
- * the answer. Typed so a caller can retry with a larger budget.
- */
-export class EmptyReplyError extends Error {}
-
-/** Strip noise around JSON: reasoning-model think blocks and ``` fences. */
-function stripNoise(raw: string): string {
-  return raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<\|[^|]*\|>/g, '')
-    .replace(/```[a-zA-Z]*\n?/g, '')
-    .replace(/```/g, '')
-}
-
-/**
- * Find ALL balanced JSON arrays in the text, correctly skipping brackets
- * inside string literals. All candidates must be tried because reasoning
- * models emit brackets in their deliberations before the real array.
- */
-function extractJsonArrays(text: string): string[] {
-  const out: string[] = []
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] !== '[') continue
-    let depth = 0
-    let inStr = false
-    let esc = false
-    for (let j = i; j < text.length; j++) {
-      const ch = text[j]
-      if (inStr) {
-        if (esc) esc = false
-        else if (ch === '\\') esc = true
-        else if (ch === '"') inStr = false
-        continue
-      }
-      if (ch === '"') inStr = true
-      else if (ch === '[') depth++
-      else if (ch === ']') {
-        depth--
-        if (depth === 0) {
-          out.push(text.slice(i, j + 1))
-          break
-        }
-      }
-    }
-  }
-  return out
-}
-
-function toEdits(parsed: unknown): GrammarEdit[] {
-  if (!Array.isArray(parsed)) return []
-  return parsed
-    .filter(
-      (e): e is GrammarEdit =>
-        typeof e === 'object' &&
-        e !== null &&
-        typeof (e as GrammarEdit).original === 'string' &&
-        typeof (e as GrammarEdit).suggestion === 'string'
-    )
-    .map((e) => ({
-      original: e.original,
-      suggestion: e.suggestion,
-      reason: typeof e.reason === 'string' ? e.reason : ''
-    }))
-}
-
-/** Extract the JSON array of edits from the model reply (tolerant of surrounding text). */
-function parseGrammar(raw: string): GrammarEdit[] {
-  const tryParse = (s: string): unknown => {
-    try {
-      return JSON.parse(s)
-    } catch {
-      return undefined
-    }
-  }
-  // Of all balanced arrays, take the one that yields the most valid edits.
-  let best: GrammarEdit[] = []
-  for (const candidate of extractJsonArrays(stripNoise(raw))) {
-    const parsed = tryParse(candidate) ?? tryParse(candidate.replace(/,\s*([\]}])/g, '$1'))
-    const edits = toEdits(parsed)
-    if (edits.length > best.length) best = edits
-  }
-  return best
-}
-
-/**
- * Max characters of text in one proofreading request. The reply's token budget
- * has to cover the model's reasoning as well as the JSON of edits, and a
- * reasoning model spends the more of it the longer the fragment is — a whole
- * chapter in one request runs out of budget mid-reasoning and returns nothing.
- * Models also proofread a long fragment noticeably less carefully.
- */
-const GRAMMAR_CHUNK_CHARS = 4000
-
-/**
- * Reply budget for one proofreading request. A chunk of the size above needs
- * some 1500 tokens for a reasoning model, but the length of the reasoning
- * varies a lot between runs on the same text, so the budget is generous — and
- * a chunk that overruns it anyway is retried once with twice as much.
- */
-const GRAMMAR_MAX_TOKENS = 8192
-
-/** How many proofreading chunks are in flight at once. */
-const GRAMMAR_CONCURRENCY = 3
-
-/**
- * Split the text into chunks of at most `limit` characters, preferring
- * paragraph breaks, then sentence ends, and only then a hard cut. Chunks are
- * verbatim slices: the model must quote fragments character for character for
- * the edits to be matched back to the document.
- */
-function splitForGrammar(text: string, limit: number): string[] {
-  if (text.length <= limit) return [text]
-
-  // Pieces small enough to be packed; anything still too long is cut harder.
-  const split = (parts: string[], separator: RegExp): string[] =>
-    parts.flatMap((part) =>
-      part.length <= limit ? [part] : part.split(separator).filter((p) => p.length > 0)
-    )
-  let pieces = split([text], /(?<=\n)/)
-  pieces = split(pieces, /(?<=[.!?…][»"')\]]?\s)/)
-  pieces = pieces.flatMap((part) => {
-    if (part.length <= limit) return [part]
-    const out: string[] = []
-    for (let i = 0; i < part.length; i += limit) out.push(part.slice(i, i + limit))
-    return out
-  })
-
-  // Greedily pack the pieces back up to the limit.
-  const chunks: string[] = []
-  let current = ''
-  for (const piece of pieces) {
-    if (current && current.length + piece.length > limit) {
-      chunks.push(current)
-      current = ''
-    }
-    current += piece
-  }
-  if (current) chunks.push(current)
-  return chunks.filter((c) => c.trim().length > 0)
-}
+export type { AiProvider, ChatOptions, GrammarOptions, GrammarProgress } from './ai-base'
+export { EmptyReplyError } from './ai-base'
 
 /**
  * Reply budget of a Claude chat turn. Current Claude models think before they
@@ -203,116 +33,18 @@ function splitForGrammar(text: string, limit: number): string[] {
  */
 const ANTHROPIC_CHAT_MAX_TOKENS = 64000
 
-/** Model list and connection test: a hung server must not freeze the dialog. */
-const LIST_TIMEOUT_MS = 30_000
-const TEST_TIMEOUT_MS = 120_000
-
 /** Default Claude model when a profile names none. */
 const DEFAULT_CLAUDE_MODEL = 'claude-opus-5-5'
 
-abstract class BaseProvider implements AiProvider {
-  abstract chat(messages: AiChatMessage[], opts?: ChatOptions): Promise<string>
-  abstract listModels(): Promise<AiModelInfo[]>
-
-  async improveText(text: string, instruction: string, opts?: ChatOptions): Promise<string> {
-    const messages: AiChatMessage[] = [
-      {
-        role: 'system',
-        content:
-          'You are an attentive literary editor. Rewrite the provided text according to the user’s instruction, preserving the author’s meaning and the language of the text. Return ONLY the reworked text, without comments, explanations or surrounding quotes.'
-      },
-      { role: 'user', content: `Instruction: ${instruction}\n\nText:\n${text}` }
-    ]
-    const result = await this.chat(messages, { ...opts, maxTokens: opts?.maxTokens ?? 8192 })
-    return result.trim()
-  }
-
-  async checkGrammar(text: string, opts?: GrammarOptions): Promise<GrammarEdit[]> {
-    // A long fragment is proofread in several requests, a few at a time; the
-    // edits of all of them are merged in text order. Duplicates are not
-    // filtered out: a repeated typo is a separate edit, and the caller matches
-    // each one to its own occurrence.
-    const { onProgress, ...chatOpts } = opts ?? {}
-    const budget = chatOpts.maxTokens ?? GRAMMAR_MAX_TOKENS
-    const fast: ChatOptions = { ...chatOpts, minimalReasoning: true }
-    const chunks = splitForGrammar(text, GRAMMAR_CHUNK_CHARS)
-    const results: GrammarEdit[][] = new Array(chunks.length)
-    let done = 0
-    let next = 0
-    let failure: unknown = null
-    onProgress?.({ done, total: chunks.length })
-
-    const checkOne = async (chunk: string): Promise<GrammarEdit[]> => {
-      try {
-        return await this.checkGrammarChunk(chunk, fast, budget)
-      } catch (error) {
-        // The reasoning ran away and ate the budget — one more try with twice
-        // as much before giving up on the whole check.
-        if (!(error instanceof EmptyReplyError)) throw error
-        return this.checkGrammarChunk(chunk, fast, budget * 2)
-      }
-    }
-    const worker = async (): Promise<void> => {
-      while (failure === null && next < chunks.length) {
-        const index = next++
-        try {
-          results[index] = await checkOne(chunks[index])
-        } catch (error) {
-          failure ??= error
-          return
-        }
-        onProgress?.({ done: ++done, total: chunks.length })
-      }
-    }
-    await Promise.all(
-      Array.from({ length: Math.min(GRAMMAR_CONCURRENCY, chunks.length) }, worker)
-    )
-    if (failure !== null) throw failure
-    return results.flat()
-  }
-
-  /** One proofreading request over a fragment that fits the token budget. */
-  private async checkGrammarChunk(
-    text: string,
-    opts: ChatOptions | undefined,
-    maxTokens: number
-  ): Promise<GrammarEdit[]> {
-    const messages: AiChatMessage[] = [
-      {
-        role: 'system',
-        content:
-          'Do not think out loud and do not write introductions — output a JSON array right away. ' +
-          'You are a proofreader. Detect the language of the text and fix only OBVIOUS errors in that language: ' +
-          'spelling, punctuation, grammar, agreement, typos. ' +
-          'Do NOT touch style or authorial phrasing: no rewrites for elegance, no synonyms, ' +
-          'no word-order changes, no acceptable-punctuation changes. When in doubt — skip. ' +
-          'Do not include correct fragments. For each real error return an object ' +
-          '{"original":"<exact fragment as in the text>","suggestion":"<corrected fragment>","reason":"<brief, in the language of the text>"}. ' +
-          'Copy the original field from the text character for character. ' +
-          'Respond with ONLY a JSON array of such objects, no explanations, no Markdown, no ``` . ' +
-          'If there are no obvious errors, return []. ' +
-          'Example: [{"original":"teh word","suggestion":"the word","reason":"typo"},' +
-          '{"original":"some one","suggestion":"someone","reason":"missing joining"}]'
-      },
-      { role: 'user', content: `Check the text and return a JSON array of edits:\n\n${text}` }
-    ]
-    const raw = await this.chat(messages, { ...opts, maxTokens })
-    return parseGrammar(raw)
-  }
-
-  async testConnection(): Promise<AiTestResult> {
-    try {
-      // The budget leaves room for a reasoning model to think first: a tiny one
-      // made a healthy connection fail with an empty reply.
-      const reply = await this.chat([{ role: 'user', content: 'Reply with a single word: hello.' }], {
-        maxTokens: 2048,
-        signal: AbortSignal.timeout(TEST_TIMEOUT_MS)
-      })
-      return { ok: true, reply: reply.trim().slice(0, 200) }
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
-    }
-  }
+/**
+ * Effort levels to try for Claude, best first: a model that rejects one (older
+ * models have no xhigh, some none at all) gets the next, and finally none.
+ */
+const CLAUDE_EFFORT_LADDER: Record<ReasoningLevel, Array<ReasoningLevel | null>> = {
+  low: ['low', null],
+  medium: ['medium', null],
+  high: ['high', null],
+  xhigh: ['xhigh', 'high', null]
 }
 
 /** Claude provider on top of the official SDK. */
@@ -334,7 +66,7 @@ class AnthropicProvider extends BaseProvider {
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))
 
-    const run = async (lowEffort: boolean): Promise<string> => {
+    const run = async (effort: ReasoningLevel | null): Promise<string> => {
       const stream = client.messages.stream(
         {
           model: this.model,
@@ -343,7 +75,7 @@ class AnthropicProvider extends BaseProvider {
           max_tokens: opts?.maxTokens ?? ANTHROPIC_CHAT_MAX_TOKENS,
           system: system || undefined,
           messages: conversation,
-          ...(lowEffort ? { output_config: { effort: 'low' as const } } : {})
+          ...(effort ? { output_config: { effort } } : {})
         },
         { signal: opts?.signal }
       )
@@ -364,15 +96,17 @@ class AnthropicProvider extends BaseProvider {
       return full
     }
 
-    if (!opts?.minimalReasoning) return run(false)
-    try {
-      return await run(true)
-    } catch (error) {
-      // Older models do not take an effort level: ask again without one.
-      if (error instanceof Anthropic.BadRequestError && /effort|output_config/i.test(error.message)) {
-        return run(false)
+    const ladder = opts?.reasoning ? CLAUDE_EFFORT_LADDER[opts.reasoning] : [null]
+    for (let i = 0; ; i++) {
+      try {
+        return await run(ladder[i])
+      } catch (error) {
+        // A model that does not take this effort level: ask again one step
+        // down (nothing was streamed — the request was refused up front).
+        const rejected =
+          error instanceof Anthropic.BadRequestError && /effort|output_config/i.test(error.message)
+        if (!rejected || i + 1 >= ladder.length) throw error
       }
-      throw error
     }
   }
 
@@ -386,14 +120,24 @@ class AnthropicProvider extends BaseProvider {
 }
 
 /**
- * Request fields that ask an OpenAI-compatible server to reason less. There is
- * no common one: DeepSeek turns reasoning off with `thinking`, OpenAI, Gemini,
- * Ollama and LM Studio take `reasoning_effort`. Both are sent, and a server that
- * rejects one gets the request again without it.
+ * Request fields that set how much an OpenAI-compatible server reasons. There
+ * is no common one: DeepSeek turns reasoning off with `thinking`, OpenAI,
+ * Gemini, Ollama and LM Studio take `reasoning_effort`. 'high' sends nothing —
+ * the server's normal depth, which keeps local models that know neither field
+ * working exactly as before. A server that rejects a field gets the request
+ * again without it.
  */
-const REASONING_HINTS: Record<string, unknown> = {
-  thinking: { type: 'disabled' },
-  reasoning_effort: 'low'
+function reasoningHints(level: ReasoningLevel | undefined): Record<string, unknown> {
+  switch (level) {
+    case 'low':
+      return { thinking: { type: 'disabled' }, reasoning_effort: 'low' }
+    case 'medium':
+      return { reasoning_effort: 'medium' }
+    case 'xhigh':
+      return { reasoning_effort: 'high' }
+    default:
+      return {}
+  }
 }
 
 /** Hints a given endpoint + model has rejected, so they are not sent again. */
@@ -439,11 +183,10 @@ class OpenAICompatProvider extends BaseProvider {
     if (opts?.maxTokens != null) body.max_tokens = opts.maxTokens
 
     const hintKey = `${this.baseUrl}|${this.model}`
-    if (opts?.minimalReasoning) {
-      const rejected = rejectedHints.get(hintKey)
-      for (const [name, value] of Object.entries(REASONING_HINTS)) {
-        if (!rejected?.has(name)) body[name] = value
-      }
+    const hints = reasoningHints(opts?.reasoning)
+    const rejected = rejectedHints.get(hintKey)
+    for (const [name, value] of Object.entries(hints)) {
+      if (!rejected?.has(name)) body[name] = value
     }
 
     let res = await this.post(body, opts?.signal)
@@ -468,7 +211,7 @@ class OpenAICompatProvider extends BaseProvider {
         // A reasoning hint the server does not know (or the model does not
         // support): drop the one the error names, or all of them if it names
         // none, and remember only the named ones.
-        const sent = Object.keys(REASONING_HINTS).filter((name) => name in body)
+        const sent = Object.keys(hints).filter((name) => name in body)
         if (sent.length === 0) throw fail()
         const named = sent.filter((name) => errText.includes(name))
         for (const name of named.length > 0 ? named : sent) delete body[name]
@@ -551,10 +294,26 @@ class OpenAICompatProvider extends BaseProvider {
 /** Create a provider from its kind and parameters. */
 export function createProvider(
   kind: AiProviderKind,
-  params: { apiKey: string; baseUrl: string; model: string }
-): AiProvider {
-  if (kind === 'anthropic') {
-    return new AnthropicProvider(params.apiKey, params.model || DEFAULT_CLAUDE_MODEL)
+  params: {
+    apiKey: string
+    baseUrl: string
+    model: string
+    effort?: AiEffort
+    /** ChatGPT plan: the profile whose stored OAuth session is used. */
+    profileId?: string
   }
-  return new OpenAICompatProvider(params.baseUrl, params.apiKey, params.model)
+): AiProvider {
+  let provider: BaseProvider
+  if (kind === 'anthropic') {
+    provider = new AnthropicProvider(params.apiKey, params.model || DEFAULT_CLAUDE_MODEL)
+  } else if (kind === 'chatgpt-plan') {
+    // No key and no address: the OAuth session lives in main, keyed by the
+    // profile, and requests go only to the fixed OpenAI endpoints.
+    if (!params.profileId) throw new Error(tMain('main.errChatgptNotSignedIn'))
+    provider = new ChatGptPlanProvider(params.profileId, params.model)
+  } else {
+    provider = new OpenAICompatProvider(params.baseUrl, params.apiKey, params.model)
+  }
+  provider.effort = params.effort ?? 'balanced'
+  return provider
 }

@@ -147,9 +147,13 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
     IpcChannels.projectStatsReport,
     async (_event, projectPath: string): Promise<ProjectStatsReport> => {
       const manifest = await readManifest(assertProject(projectPath))
-      const perDoc = await documentStatsMap(projectPath, collectDocumentIds(manifest.tree))
+      const ids = collectDocumentIds(manifest.tree)
+      const perDoc = await documentStatsMap(projectPath, ids)
       const log = await readWritingLog(projectPath)
-      return { perDoc, days: log.days }
+      // Chapters deleted since stay in the log; they are not shown.
+      const docs: ProjectStatsReport['docs'] = {}
+      for (const id of ids) if (log.docs?.[id]) docs[id] = log.docs[id]
+      return { perDoc, days: log.days, docs }
     }
   )
 
@@ -198,7 +202,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         await writeDocument(projectPath, nodeId, content)
         await rememberDocumentStats(projectPath, nodeId, content)
         // Statistics must never make a save fail.
-        await recordSave(projectPath, before?.words ?? 0, countDocument(content).words).catch(
+        await recordSave(projectPath, nodeId, before?.words ?? 0, countDocument(content).words).catch(
           () => undefined
         )
       })

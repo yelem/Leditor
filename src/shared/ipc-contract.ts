@@ -22,6 +22,8 @@ import type {
   AiProfileDraft,
   AiStreamEvent,
   AiTestResult,
+  ChatGptSignOutResult,
+  ChatGptStatus,
   GrammarEdit
 } from './ai-types'
 import type { ExportOptions, ExportProgress, ExportResult } from './export-types'
@@ -156,6 +158,14 @@ export const IpcChannels = {
   aiStream: 'ai:stream',
   /** Grammar-check progress events (main → renderer). */
   aiGrammarProgress: 'ai:grammarProgress',
+  /** ChatGPT plan profile: connection state (no secrets). */
+  aiChatgptStatus: 'ai:chatgptStatus',
+  /** ChatGPT plan profile: sign in through the system browser. */
+  aiChatgptSignIn: 'ai:chatgptSignIn',
+  /** ChatGPT plan profile: cancel a sign-in waiting for the browser. */
+  aiChatgptCancelSignIn: 'ai:chatgptCancelSignIn',
+  /** ChatGPT plan profile: sign out (revoke the session, clear tokens). */
+  aiChatgptSignOut: 'ai:chatgptSignOut',
 
   /** Load the project chat history. */
   chatLoad: 'workspace:chatLoad',
@@ -329,6 +339,17 @@ export interface AiApi {
   onGrammarProgress: (callback: (event: AiGrammarProgress) => void) => () => void
   /** Subscribe to chat streaming events. Returns an unsubscribe function. */
   onStream: (callback: (event: AiStreamEvent) => void) => () => void
+  /**
+   * ChatGPT plan profiles. The OAuth flow, tokens and every request to
+   * OpenAI stay in main; the renderer sees only this status.
+   */
+  chatgpt: {
+    status: (profileId: string) => Promise<ChatGptStatus>
+    /** Opens the official sign-in page; resolves when the browser returns. */
+    signIn: (profileId: string) => Promise<ChatGptStatus & { firstPlanUse: boolean }>
+    cancelSignIn: () => Promise<void>
+    signOut: (profileId: string) => Promise<ChatGptSignOutResult>
+  }
 }
 
 /** Auto-update API (electron-updater, GitHub Releases). */
