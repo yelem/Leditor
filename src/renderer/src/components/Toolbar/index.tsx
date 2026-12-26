@@ -92,6 +92,7 @@ export function Toolbar(): JSX.Element {
             ref={menuBtnRef}
             type="button"
             className={`toolbar__menu-btn${menuOpen ? ' is-active' : ''}`}
+            aria-expanded={menuOpen}
             onClick={openMenu}
             disabled={busy}
           >

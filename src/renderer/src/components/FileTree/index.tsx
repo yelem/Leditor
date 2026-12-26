@@ -1,13 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { NodeType, TreeNode } from '@shared/project-types'
-import { useProject } from '@renderer/store'
-import { indexTree, isDescendant } from '@renderer/lib/tree'
+import { NEW_NODE_TITLE, useProject } from '@renderer/store'
+import { canvasesWithPath, indexTree, isDescendant } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { DockActions } from '@renderer/components/Dock/dock-actions'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
+import { getScrollPosition, persistScrollPositions, setScrollPosition } from '@renderer/components/Editor/scroll-memory'
+import { registerFlusher } from '@renderer/lib/flush-registry'
 import { useT } from '@renderer/lib/i18n'
+import { workOf } from '@shared/card-types'
+import { findOrPlace } from '@renderer/components/Cards/places'
 import './file-tree.css'
-import { Icon } from '@renderer/components/common/Icon'
+import { Icon, type IconName } from '@renderer/components/common/Icon'
+
+/** The tree's place among the scroll positions of the chapters. */
+const TREE_SCROLL = '#tree'
+
+const NODE_ICONS: Record<NodeType, IconName> = { folder: 'folder', document: 'file', canvas: 'canvas' }
 
 type DropPos = 'before' | 'inside' | 'after'
 
@@ -33,6 +42,7 @@ export function FileTree(): JSX.Element {
     manifest,
     activeDocId,
     selectDocument,
+    openCanvas,
     createTreeNode,
     renameTreeNode,
     trashNodes,
@@ -49,7 +59,7 @@ export function FileTree(): JSX.Element {
   const trash = manifest?.trash ?? []
   const idx = useMemo(() => indexTree(tree), [tree])
 
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => (projectPath ? loadCollapsed(projectPath) : new Set()))
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
   const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null)
@@ -73,6 +83,7 @@ export function FileTree(): JSX.Element {
     const out: string[] = []
     const walk = (nodes: TreeNode[]): void => {
       for (const n of nodes) {
+        if (n.type === 'canvas') continue
         out.push(n.id)
         if (n.type === 'folder' && !collapsed.has(n.id) && n.children.length > 0) walk(n.children)
       }
@@ -81,10 +92,29 @@ export function FileTree(): JSX.Element {
     return out
   }, [tree, collapsed])
 
-  // Restore the collapsed folders of the project being opened.
-  useEffect(() => {
+  // Restore the collapsed folders of the project being opened. Not a frame
+  // later: the list would be drawn open first, and lose its scroll position.
+  const [collapsedOf, setCollapsedOf] = useState(projectPath)
+  if (collapsedOf !== projectPath) {
+    setCollapsedOf(projectPath)
     setCollapsed(projectPath ? loadCollapsed(projectPath) : new Set())
-  }, [projectPath])
+  }
+
+  // The list stays where it was scrolled to: the panel is made anew each time
+  // another tab is chosen, the side is shown again, or the app is started.
+  const hasTree = manifest !== null
+  const scrollOf = useRef<string | null>(null)
+  useEffect(() => registerFlusher(persistScrollPositions), [])
+  useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!projectPath || !hasTree || !body) return
+    body.scrollTop = getScrollPosition(projectPath, TREE_SCROLL)
+    scrollOf.current = projectPath
+    return () => {
+      scrollOf.current = null
+      persistScrollPositions()
+    }
+  }, [projectPath, hasTree])
 
   // Focus and select the text when entering rename mode.
   useEffect(() => {
@@ -217,7 +247,7 @@ export function FileTree(): JSX.Element {
     if (newId) {
       selectOnly(newId)
       setEditingId(newId)
-      setEditValue(type === 'folder' ? t('tree.newFolder') : t('tree.newDocument'))
+      setEditValue(t(NEW_NODE_TITLE[type]))
     }
   }
 
@@ -256,6 +286,15 @@ export function FileTree(): JSX.Element {
   const requestExport = (nodeId: string): void => {
     setMenu(null)
     setExportIds(selectedIds.has(nodeId) && selectedIds.size > 1 ? [...selectedIds] : [nodeId])
+  }
+
+  /** Show a chapter on the canvas it is on, or put it on the book's one. */
+  const showOnCanvas = (node: TreeNode): void => {
+    setMenu(null)
+    if (!projectPath) return
+    void findOrPlace(projectPath, tree, { type: 'chapter', docId: node.id }, workOf(tree, node.id))
+      .then((at) => at && openCanvas(at.canvasId, at.itemId))
+      .catch(() => undefined)
   }
 
   const handleRowClick = (node: TreeNode, e: React.MouseEvent): void => {
@@ -353,7 +392,9 @@ export function FileTree(): JSX.Element {
     if (draggedId) void moveTreeNode(draggedId, null, tree.length)
   }
 
-  const renderNode = (node: TreeNode, depth: number): JSX.Element => {
+  const renderNode = (node: TreeNode, depth: number): JSX.Element | null => {
+    // Reached by the tab above the text: a canvas is no chapter.
+    if (node.type === 'canvas') return null
     const isFolder = node.type === 'folder'
     const isCollapsed = collapsed.has(node.id)
     const isEditing = editingId === node.id
@@ -394,7 +435,7 @@ export function FileTree(): JSX.Element {
           <span className="tree__twisty" onClick={(e) => { e.stopPropagation(); toggleCollapse(node.id) }}>
             {isFolder && <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={12} />}
           </span>
-          <Icon name={isFolder ? 'folder' : 'file'} size={14} className="tree__icon" />
+          <Icon name={NODE_ICONS[node.type]} size={14} className="tree__icon" />
           {isEditing ? (
             <input
               ref={inputRef}
@@ -424,6 +465,7 @@ export function FileTree(): JSX.Element {
 
   const menuNode = menu ? idx.nodeOf.get(menu.nodeId) : null
   const deleteCount = menu && selectedIds.has(menu.nodeId) ? selectedIds.size : 1
+  const hasCanvas = useMemo(() => canvasesWithPath(tree).length > 0, [tree])
   const confirmTitle =
     confirmIds && confirmIds.length === 1 ? idx.nodeOf.get(confirmIds[0])?.title ?? '' : ''
 
@@ -456,6 +498,9 @@ export function FileTree(): JSX.Element {
         <div
           className="tree__body"
           ref={bodyRef}
+          onScroll={(e) => {
+            if (scrollOf.current) setScrollPosition(scrollOf.current, TREE_SCROLL, e.currentTarget.scrollTop)
+          }}
           tabIndex={0}
           onKeyDown={onTreeKeyDown}
           onDragOver={(e) => {
@@ -463,7 +508,7 @@ export function FileTree(): JSX.Element {
           }}
           onDrop={onRootDrop}
         >
-          {tree.length > 0 ? (
+          {tree.some((n) => n.type !== 'canvas') ? (
             <ul className="tree__root">{tree.map((node) => renderNode(node, 0))}</ul>
           ) : (
             <div className="tree__empty">{t('tree.empty')}</div>
@@ -495,7 +540,7 @@ export function FileTree(): JSX.Element {
                   <ul className="trash__list">
                     {trash.map((item) => (
                       <li className="trash__item" key={item.node.id}>
-                        <Icon name={item.node.type === 'folder' ? 'folder' : 'file'} size={14} className="tree__icon" />
+                        <Icon name={NODE_ICONS[item.node.type]} size={14} className="tree__icon" />
                         <span className="trash__label" title={item.node.title}>
                           {item.node.title}
                         </span>
@@ -562,6 +607,11 @@ export function FileTree(): JSX.Element {
               >
                 {t('tree.newFolder')}
               </li>
+              {menuNode.type === 'document' && hasCanvas && (
+                <li className="ctx__item" onClick={() => showOnCanvas(menuNode)}>
+                  {t('tree.onCanvas')}
+                </li>
+              )}
               {menuNode.type === 'folder' && (
                 <li
                   className="ctx__item"

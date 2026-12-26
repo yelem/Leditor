@@ -1,36 +1,41 @@
 import { useCallback, useRef } from 'react'
 
 /**
- * Horizontal-drag hook for panel dividers.
- * Returns an onMouseDown handler; on every move it calls onDelta(dx),
- * where dx is the cursor's X offset since the previous event.
+ * Drag hook for panel dividers, along one axis.
+ * Returns an onMouseDown handler; on every move it calls onDelta(d),
+ * where d is the cursor's offset along the axis since the previous event.
  */
-export function useDrag(onDelta: (deltaX: number) => void): (e: React.MouseEvent) => void {
+export function useDrag(
+  onDelta: (delta: number) => void,
+  axis: 'x' | 'y' = 'x'
+): (e: React.MouseEvent) => void {
+  const coord = axis === 'x' ? 'clientX' : 'clientY'
+  const bodyClass = axis === 'x' ? 'is-resizing' : 'is-resizing-rows'
   const onDeltaRef = useRef(onDelta)
   onDeltaRef.current = onDelta
-  const lastX = useRef(0)
+  const last = useRef(0)
 
   const handleMove = useCallback((e: MouseEvent) => {
-    const dx = e.clientX - lastX.current
-    lastX.current = e.clientX
-    onDeltaRef.current(dx)
-  }, [])
+    const delta = e[coord] - last.current
+    last.current = e[coord]
+    onDeltaRef.current(delta)
+  }, [coord])
 
   const handleUp = useCallback(() => {
-    document.body.classList.remove('is-resizing')
+    document.body.classList.remove(bodyClass)
     window.removeEventListener('mousemove', handleMove)
     window.removeEventListener('mouseup', handleUp)
-  }, [handleMove])
+  }, [handleMove, bodyClass])
 
   const startDrag = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault()
-      lastX.current = e.clientX
-      document.body.classList.add('is-resizing')
+      last.current = e[coord]
+      document.body.classList.add(bodyClass)
       window.addEventListener('mousemove', handleMove)
       window.addEventListener('mouseup', handleUp)
     },
-    [handleMove, handleUp]
+    [handleMove, handleUp, coord, bodyClass]
   )
 
   return startDrag

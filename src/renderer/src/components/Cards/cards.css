@@ -1,0 +1,646 @@
+/* --- The window of cards: the list and the chosen one --- */
+.export.export--wide {
+  width: 940px;
+  height: min(760px, calc(100vh - 60px));
+}
+
+.export__col.cards-win__side {
+  gap: 10px;
+  overflow: visible;
+}
+
+.cards-win__side .card-form__input {
+  flex: 0 0 auto;
+}
+
+.cards-win__acts {
+  display: flex;
+  gap: 8px;
+}
+
+.cards-win__acts .btn {
+  flex: 1 1 0;
+}
+
+.cards-win__main {
+  gap: 16px;
+}
+
+.cards-win__main > * {
+  flex: 0 0 auto;
+}
+
+.cards-win__main .assist__field {
+  margin: 0;
+}
+
+.cards-win__main > .export__empty {
+  flex: 1 1 auto;
+}
+
+.cast__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 6px 8px;
+  overflow-y: auto;
+}
+
+.export__card.cast__list > * + * {
+  border-top: none;
+}
+
+.cast__heading {
+  margin: 12px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.cast__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 3px 6px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.cast__row:hover {
+  background: var(--bg-hover);
+}
+
+.cast__row.is-active {
+  background: var(--bg-selected);
+}
+
+.cast__face {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.cast__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cast__name,
+.cast__about {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cast__name {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.cast__about {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.cast__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+/* --- One card --- */
+.card-form__top {
+  display: flex;
+  gap: 16px;
+}
+
+.card-form__names {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-form__portrait {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.card-form__unpicture {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.card-form__unpicture:hover {
+  color: var(--danger);
+}
+
+.card-form__picture {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 102px;
+  height: 127px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.card-form__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-form__canvases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.card-form__name,
+.card-form__input,
+.kinds__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--control-h-lg);
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.card-form__name {
+  height: 36px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card-form__name:focus,
+.card-form__input:focus,
+.kinds__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.card-form__text {
+  min-height: 34px;
+  max-height: 260px;
+}
+
+.btn.card-form__delete {
+  color: var(--danger);
+}
+
+/* --- Words of the book behind a statement --- */
+.quotes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.quotes__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0;
+  font-size: 12px;
+  color: var(--text-faint);
+  background: none;
+  border: none;
+}
+
+.quotes__toggle:hover {
+  color: var(--text);
+}
+
+.quotes__toggle .icon {
+  transform: rotate(-90deg);
+}
+
+.quotes__toggle[aria-expanded='true'] .icon {
+  transform: none;
+}
+
+.quote {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.quote__text {
+  padding: 1px 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: left;
+  background: none;
+  border: none;
+  overflow-wrap: anywhere;
+}
+
+.quote__text:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.quote__drop {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.quote__drop:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+/* --- Kinds of cards --- */
+.kinds__list .icon {
+  color: var(--text-muted);
+}
+
+.export__caption.kinds__caption {
+  margin-top: -10px;
+  line-height: 1.45;
+}
+
+.kinds__main {
+  gap: 20px;
+}
+
+.kinds__main .cv-pop {
+  right: 0;
+  left: auto;
+}
+
+.kinds__field,
+.kinds__add {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 6px 8px;
+}
+
+.kinds__field .kinds__input {
+  flex: 1 1 auto;
+  margin-right: 6px;
+}
+
+.kinds__input::placeholder {
+  color: var(--text);
+}
+
+.kinds__add {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kinds__down .icon {
+  transform: rotate(180deg);
+}
+
+/* --- What the assistant found --- */
+.collect__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.collect__now {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collect__about {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.collect__setup {
+  gap: 20px;
+}
+
+/* The tree scrolls, not the column. */
+.export__col.collect__chapters {
+  margin-right: 0;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.collect__kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  /* Under the words of the task it belongs to. */
+  padding: 0 12px 10px 38px;
+}
+
+.collect__kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.collect__kind input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.collect__met {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.collect__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.collect__name .icon {
+  color: var(--text-muted);
+}
+
+.collect__minor {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.collect__minor .export__heading {
+  margin-bottom: 2px;
+}
+
+.collect__found {
+  gap: 14px;
+}
+
+/* A list card keeps its height: the column scrolls, not the card. */
+.collect__found > * {
+  flex: 0 0 auto;
+}
+
+.collect__found > .export__empty {
+  flex: 1 1 auto;
+}
+
+.found,
+.clash {
+  overflow-wrap: anywhere;
+}
+
+.found__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+}
+
+.found__head .icon {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.found__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.found__state,
+.found__aliases {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.found__aliases {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 12px 7px 36px;
+}
+
+.found__join {
+  flex: 0 0 auto;
+  width: 138px;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.found__join:hover {
+  color: var(--text);
+  background-color: var(--bg-hover);
+}
+
+.found__joined {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 12px 4px 36px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.found.is-off .fact,
+.found.is-off .found__aliases {
+  opacity: 0.45;
+}
+
+.fact {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.fact__check {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.fact > .fact__check {
+  margin-top: 5px;
+}
+
+.fact__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fact__field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+}
+
+.fact__field > span {
+  flex: 0 0 110px;
+  color: var(--text-muted);
+}
+
+/* Reads as text, edits as a field. */
+.fact__text {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 6px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  resize: none;
+  field-sizing: content;
+}
+
+.found__name.fact__text {
+  margin-left: -7px;
+  font-size: 14px;
+  field-sizing: fixed;
+}
+
+.fact__text:hover {
+  border-color: var(--border-strong);
+}
+
+.fact__text:focus {
+  background: var(--bg-elevated);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.fact__relation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+}
+
+.fact__relation b {
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+
+.fact__arrow {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  transform: rotate(180deg);
+}
+
+.fact__arrow.is-back {
+  margin-right: -8px;
+  transform: none;
+}
+
+.fact__chapter {
+  margin-left: 8px;
+  font-style: normal;
+  color: var(--text-faint);
+}
+
+.fact__unproven {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.clash__head,
+.clash__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.clash__head span {
+  color: var(--text-muted);
+}
+
+.clash .fact__unproven {
+  color: var(--text-faint);
+}

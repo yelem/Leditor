@@ -4,6 +4,8 @@ import { Toolbar } from '@renderer/components/Toolbar'
 import { Editor } from '@renderer/components/Editor'
 import { CombinedView } from '@renderer/components/Combined/CombinedView'
 import { Board } from '@renderer/components/Board/Board'
+import { Canvas } from '@renderer/components/Canvas/Canvas'
+import { CardsHost } from '@renderer/components/Cards/CardsHost'
 import { CommandHost } from '@renderer/components/Palette/CommandHost'
 import { DockColumn, DockEdge } from '@renderer/components/Dock/Dock'
 import { Resizer } from './Resizer'
@@ -33,6 +35,7 @@ export function AppLayout(): JSX.Element {
     projectPath,
     combinedScope,
     boardScope,
+    canvasId,
     openProjectByPath
   } = useProject()
   const { settings } = useSettings()
@@ -119,6 +122,7 @@ export function AppLayout(): JSX.Element {
           system window buttons off the text. */}
       {focusMode ? <div className="titlebar-strip" /> : <Toolbar />}
       <CommandHost />
+      <CardsHost />
 
       {error && (
         <div className="app__error" role="alert">
@@ -142,7 +146,7 @@ export function AppLayout(): JSX.Element {
         )}
 
         <main className="panel panel--center">
-          {boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
+          {canvasId ? <Canvas /> : boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
         </main>
 
         {showRight ? (

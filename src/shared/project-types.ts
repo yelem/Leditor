@@ -15,12 +15,18 @@ export const MANIFEST_FILENAME = 'project.json'
 export const CONTENT_DIRNAME = 'content'
 export const NOTES_DIRNAME = 'notes'
 export const BACKUPS_DIRNAME = 'backups'
+/** What the assistant is given: picked chapters and the user's instructions. */
+export const CHAT_CONTEXT_FILENAME = 'chat-context.json'
+/** Canvases, one file per canvas node of the tree (see canvas-types). */
+export const CANVASES_DIRNAME = 'canvases'
+/** Story cards of the project (see card-types). */
+export const CARDS_FILENAME = 'cards.json'
 /** Pictures inserted into chapters (content-addressed, never modified). */
 export const IMAGES_DIRNAME = 'images'
 
-export type NodeType = 'folder' | 'document'
+export type NodeType = 'folder' | 'document' | 'canvas'
 
-/** Project tree node (folder or document). */
+/** Project tree node (folder, document or canvas). */
 export interface TreeNode {
   id: string
   type: NodeType

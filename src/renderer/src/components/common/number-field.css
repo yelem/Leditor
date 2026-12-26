@@ -122,6 +122,37 @@
   opacity: 0.3;
 }
 
+/* A text field with suggestions: the same list. */
+.suggest {
+  anchor-scope: --suggest;
+}
+
+.suggest input {
+  box-sizing: border-box;
+  width: 100%;
+  anchor-name: --suggest;
+}
+
+.suggest .numfield__menu {
+  position: fixed;
+  inset: auto;
+  position-anchor: --suggest;
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  box-sizing: border-box;
+  width: anchor-size(width);
+  margin: 4px 0;
+  color: var(--text);
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.suggest__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Presets dropdown. */
 .numfield__menu {
   position: absolute;

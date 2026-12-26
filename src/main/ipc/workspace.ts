@@ -19,11 +19,13 @@ import {
 import { assertProject } from '../services/allowed-paths'
 
 export function registerWorkspaceIpc(): void {
-  ipcMain.handle(IpcChannels.chatLoad, (_e, projectPath: string) =>
-    readChat(assertProject(projectPath))
+  ipcMain.handle(IpcChannels.chatLoad, (_e, projectPath: string, workId: string) =>
+    readChat(assertProject(projectPath), workId)
   )
-  ipcMain.handle(IpcChannels.chatSave, (_e, projectPath: string, messages: AiChatMessage[]) =>
-    writeChat(assertProject(projectPath), messages)
+  ipcMain.handle(
+    IpcChannels.chatSave,
+    (_e, projectPath: string, workId: string, messages: AiChatMessage[]) =>
+      writeChat(assertProject(projectPath), workId, messages)
   )
   ipcMain.handle(IpcChannels.summariesLoad, (_e, projectPath: string) =>
     readSummaries(assertProject(projectPath))

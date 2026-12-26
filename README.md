@@ -3,11 +3,17 @@
 A cross-platform desktop editor for writing books, with an integrated AI assistant.
 Built with Electron, React, TypeScript and TipTap.
 
-Leditor keeps your whole book in one place: parts, chapters, notes and synopses.
-An AI assistant can discuss your story with you and proofread your prose. It works
-with any AI provider you choose, including fully local ones.
+Leditor keeps your whole book in one place: parts, chapters, notes and synopses,
+the cast, and a canvas to plan the story on. An AI assistant can discuss your story
+with you, proofread your prose and collect the characters from your chapters. It
+works with any AI provider you choose, including fully local ones, and everything
+else works without AI at all.
 
-![Leditor — main window](docs/screenshots/main-window.png)
+![Leditor: a chapter open in the editor](docs/screenshots/writing.png)
+
+One click away from the text, the canvas of the same book:
+
+![The canvas: characters, relations, a hand-drawn map and the chapters of Part One](docs/screenshots/canvas-story-map.png)
 
 ## Features
 
@@ -35,6 +41,10 @@ with any AI provider you choose, including fully local ones.
 ### Planning & progress
 - **Card board**: every chapter as an index card with its synopsis and word count.
   Drag cards to reorder chapters, and click a card to edit its synopsis.
+- **Canvas**: a free-form canvas for every book, for characters, relations, maps
+  and plot lines. See [The canvas](#the-canvas).
+- **Story cards**: characters, places, things and events, with the fields you
+  choose. See [Story cards](#story-cards).
 - **Statistics**: words and characters per project and per chapter, author's
   sheets, and estimated reading time. A daily writing history shows words added
   and removed, minutes spent writing, and your streak of writing days, as a chart
@@ -42,7 +52,60 @@ with any AI provider you choose, including fully local ones.
 
 | Card board with synopses | Statistics and writing history |
 | --- | --- |
-| ![Card board](docs/screenshots/board.png) | ![Statistics](docs/screenshots/stats.png) |
+| ![Card board](docs/screenshots/card-board.png) | ![Statistics](docs/screenshots/writing-statistics.png) |
+
+### The canvas
+
+The *Text* and *Canvas* tabs above the page (`Ctrl+Shift+M`) switch between the
+chapter and the canvas of the book it belongs to. A book can have several canvases.
+
+- **Put anything on it**: story cards, chapters, notes, text, shapes, frames,
+  pictures and labelled arrows. Chapters are dragged in from the project tree.
+  Double-click empty space to type.
+- **Draw** with a pen, a pencil or a marker, with adjustable size, opacity and
+  smoothing. Lines follow stylus pressure. Pick from ten colors that adapt to the
+  theme, or mix any other.
+- **Arrange**: put the selected things in a row, a column or a grid, align them, or
+  let *Arrange by relations* move connected cards together.
+- **Go to the text and back**: open a chapter from the canvas and return in one
+  click. Everything on the canvas can be undone.
+
+![Drawing a map on the canvas, dark theme, with the color picker open](docs/screenshots/canvas-drawing.png)
+
+A few ways to use it:
+
+- **Who and why.** Put the characters on the canvas, draw arrows between them and
+  write on each arrow what connects the two: *father*, *hides*, *saw it*.
+- **Plot line.** Drag the chapters of a part into a frame and join them with arrows.
+  Each one shows its synopsis. Add notes where something has to change.
+- **Map.** Sketch the island, the house or the street, and keep it next to the
+  people who live there.
+
+### Story cards
+
+A card describes a character, a place, a thing or an event. Choose which fields it
+has, add your own, and give it a picture. Change a card in one place and it changes
+on every canvas. Facts can carry quotes from the book, with the chapter they came
+from.
+
+![The Cards window: a character with quotes from the chapters](docs/screenshots/story-cards.png)
+
+The assistant can fill the cards from a finished draft. This is optional: cards work
+just as well by hand.
+
+1. Open **Cards → Collect…** and choose what to do: *Collect cards*, *Suggest
+   relations* or *Find contradictions*.
+2. Pick the chapters to read. The window shows how much text will be sent and in
+   about how many requests.
+3. Look through the results and keep what you need. If one person was found under
+   two names, join them into one card.
+
+The editor looks up every quote in the chapter itself, so a fact the model made up
+does not pass as one from your book. Your own text in a card is never replaced.
+
+| Collect the cast from the chapters | Find contradictions between chapters |
+| --- | --- |
+| ![Collected characters with quotes](docs/screenshots/collect-cast.png) | ![Contradictions with both quotes](docs/screenshots/find-contradictions.png) |
 
 ### Fast navigation
 - **Command palette** (Ctrl+P): every action of the app, searchable, with its
@@ -52,7 +115,7 @@ with any AI provider you choose, including fully local ones.
   Examples: next/previous chapter (Ctrl+PgDn/PgUp), new document (Ctrl+N), focus
   mode (Ctrl+Shift+D), card board (Ctrl+Shift+K).
 
-![Command palette](docs/screenshots/palette.png)
+![Command palette](docs/screenshots/command-palette.png)
 
 ### AI assistant
 - **Multiple provider profiles**: Anthropic (Claude), OpenAI/ChatGPT, DeepSeek,
@@ -64,16 +127,19 @@ with any AI provider you choose, including fully local ones.
 - **Effort: Fast / Balanced / Thorough**, picked next to the model in the chat
   box. It applies to chat, rewriting and proofreading. *Thorough* proofreads in
   smaller pieces and has the model double-check every edit before it is shown.
-- **Chat about your book**: attach the current chapter and any other chapters or
-  folders you pick (full text or short summaries) to the model context, and give the
-  assistant standing instructions. Each work in a project keeps its own. A live indicator shows the context size.
+- **Chat about your book**: attach the current chapter, the canvas, story cards, and
+  any other chapters or folders you pick (full text or short summaries), and give
+  the assistant standing instructions. Each book in a project keeps its own
+  instructions and its own conversation. A live indicator shows the context size.
+- **Collect the cast**, suggest relations and find contradictions: see
+  [Story cards](#story-cards).
 - **Check for errors**: select text, then right-click → *Check for errors*. The
   model returns a list of concrete edits, which appear as tracked suggestions in
   the text. Accept or reject them one by one or all at once. Nothing is applied
   silently.
 - Streaming responses, cancellable requests, and generated chapter summaries.
 
-![AI assistant: tracked suggestions and chat](docs/screenshots/ai-assistant.png)
+![AI assistant: tracked suggestions and chat](docs/screenshots/assistant-suggestions.png)
 
 #### Using your ChatGPT plan
 
@@ -128,11 +194,11 @@ Good to know:
 
 | Dark theme, language and accent color | Export to docx / EPUB / FB2 |
 | --- | --- |
-| ![Dark theme and appearance settings](docs/screenshots/appearance-dark.png) | ![Export dialog](docs/screenshots/export-dialog.png) |
+| ![Dark theme and appearance settings](docs/screenshots/dark-theme.png) | ![Export dialog](docs/screenshots/export-window.png) |
 
 Autosave and automatic backups (on open/close, on an interval, and manually):
 
-![Backup settings](docs/screenshots/saving-backups.png)
+![Backup settings](docs/screenshots/automatic-backups.png)
 
 ## Installation
 
@@ -152,6 +218,7 @@ npm install
 npm run dev        # run in development mode
 npm run typecheck  # type checking
 npm run test:e2e   # end-to-end editor suite (see tests/editor-e2e/README.md)
+npm run test:canvas # canvas and story cards
 npm run test:ui    # visual consistency audit of every dialog (see tests/ui-audit/README.md)
 ```
 

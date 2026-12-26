@@ -7,6 +7,20 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import {
+  type DockLayout,
+  type DockSide,
+  type DockTarget,
+  type PanelId,
+  activate,
+  defaultDock,
+  locate,
+  movePanel as moveInDock,
+  parseDock,
+  resizeGroups
+} from './dock-layout'
+
+export type { DockGroup, DockLayout, DockSide, DockTarget, PanelId } from './dock-layout'
 
 /**
  * Side-panel width limits (px). Both sides share the range: any panel can be
@@ -16,25 +30,6 @@ export const PANEL_LIMITS = {
   left: { min: 180, max: 560, default: 280 },
   right: { min: 180, max: 560, default: 360 }
 } as const
-
-/** A panel that can be docked on either side of the editor. */
-export type PanelId = 'project' | 'search' | 'chat' | 'notes'
-export type DockSide = 'left' | 'right'
-
-export const ALL_PANELS: readonly PanelId[] = ['project', 'search', 'chat', 'notes']
-
-/** Which panels sit on each side, in tab order, and which one is shown. */
-export interface DockLayout {
-  left: PanelId[]
-  right: PanelId[]
-  active: { left: PanelId | null; right: PanelId | null }
-}
-
-const DEFAULT_DOCK: DockLayout = {
-  left: ['project', 'search'],
-  right: ['chat', 'notes'],
-  active: { left: 'project', right: 'chat' }
-}
 
 /** Window layout (panel widths, collapsing, docking) — stored locally. */
 interface UiState {
@@ -79,8 +74,10 @@ interface UiContextValue extends UiState {
   closePalette: () => void
   /** Show a panel: select its tab and open its side if it is collapsed. */
   activatePanel: (id: PanelId) => void
-  /** Move a panel to a side, at a tab index (the end when omitted), and show it. */
-  movePanel: (id: PanelId, side: DockSide, index?: number) => void
+  /** Move a panel among a group's tabs, or above or below a group, and show it. */
+  movePanel: (id: PanelId, target: DockTarget) => void
+  /** Divide the height of two stacked groups: `share` (0–1) goes to the upper. */
+  resizeStack: (side: DockSide, upperId: string, share: number) => void
   /** The panel tab being dragged (edge drop zones show while it is set). */
   panelDrag: PanelId | null
   setPanelDrag: (id: PanelId | null) => void
@@ -101,36 +98,20 @@ const DEFAULT_STATE: UiState = {
   rightWidth: PANEL_LIMITS.right.default,
   leftCollapsed: false,
   rightCollapsed: false,
-  dock: DEFAULT_DOCK
+  dock: defaultDock()
 }
 
-/** A stored layout, if it places every panel exactly once; else the default. */
+/** The stored layout, or the default one. */
 function loadDock(raw: unknown): DockLayout {
+  const stored = parseDock(raw)
+  if (stored) return stored
   const legacyNotes = localStorage.getItem(LEGACY_RIGHT_TAB_KEY) === 'notes'
-  const fallback: DockLayout = legacyNotes
-    ? { ...DEFAULT_DOCK, active: { ...DEFAULT_DOCK.active, right: 'notes' } }
-    : DEFAULT_DOCK
-  if (!raw || typeof raw !== 'object') return fallback
-  const d = raw as Partial<DockLayout>
-  const side = (v: unknown): PanelId[] | null =>
-    Array.isArray(v) && v.every((id) => ALL_PANELS.includes(id)) ? (v as PanelId[]) : null
-  const left = side(d.left)
-  const right = side(d.right)
-  if (!left || !right) return fallback
-  const all = [...left, ...right]
-  if (all.length !== ALL_PANELS.length || new Set(all).size !== all.length) return fallback
-  const pick = (ids: PanelId[], v: unknown): PanelId | null =>
-    ids.includes(v as PanelId) ? (v as PanelId) : (ids[0] ?? null)
-  return {
-    left,
-    right,
-    active: { left: pick(left, d.active?.left), right: pick(right, d.active?.right) }
-  }
+  return legacyNotes ? activate(defaultDock(), 'notes') : defaultDock()
 }
 
-function sideOf(dock: DockLayout, id: PanelId): DockSide {
-  return dock.left.includes(id) ? 'left' : 'right'
-}
+/** The side a panel is put on, or shown on, is opened if it was collapsed. */
+const opened = (side: DockSide): Partial<UiState> =>
+  side === 'left' ? { leftCollapsed: false } : { rightCollapsed: false }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -217,38 +198,15 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
   const closePalette = useCallback(() => setPalette(null), [])
 
   const activatePanel = useCallback((id: PanelId) => {
-    setState((s) => {
-      const side = sideOf(s.dock, id)
-      return {
-        ...s,
-        ...(side === 'left' ? { leftCollapsed: false } : { rightCollapsed: false }),
-        dock: { ...s.dock, active: { ...s.dock.active, [side]: id } }
-      }
-    })
+    setState((s) => ({ ...s, ...opened(locate(s.dock, id).side), dock: activate(s.dock, id) }))
   }, [])
 
-  const movePanel = useCallback((id: PanelId, side: DockSide, index?: number) => {
-    setState((s) => {
-      const from = sideOf(s.dock, id)
-      const fromList = s.dock[from]
-      const at = fromList.indexOf(id)
-      const lists = { left: [...s.dock.left], right: [...s.dock.right] }
-      lists[from].splice(at, 1)
-      // Moving right within the same strip: the removal shifted the target.
-      let to = index ?? lists[side].length
-      if (from === side && index !== undefined && index > at) to -= 1
-      lists[side].splice(Math.max(0, Math.min(to, lists[side].length)), 0, id)
-      const active = { ...s.dock.active, [side]: id }
-      // The side it left shows its neighbour (or nothing, once empty).
-      if (from !== side && s.dock.active[from] === id) {
-        active[from] = lists[from][Math.min(at, lists[from].length - 1)] ?? null
-      }
-      return {
-        ...s,
-        ...(side === 'left' ? { leftCollapsed: false } : { rightCollapsed: false }),
-        dock: { left: lists.left, right: lists.right, active }
-      }
-    })
+  const movePanel = useCallback((id: PanelId, target: DockTarget) => {
+    setState((s) => ({ ...s, ...opened(target.side), dock: moveInDock(s.dock, id, target) }))
+  }, [])
+
+  const resizeStack = useCallback((side: DockSide, upperId: string, share: number) => {
+    setState((s) => ({ ...s, dock: resizeGroups(s.dock, side, upperId, share) }))
   }, [])
 
   const showSearch = useCallback(() => {
@@ -275,6 +233,7 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       closePalette,
       activatePanel,
       movePanel,
+      resizeStack,
       panelDrag,
       setPanelDrag,
       showSearch,
@@ -299,6 +258,7 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       closePalette,
       activatePanel,
       movePanel,
+      resizeStack,
       panelDrag,
       showSearch,
       searchFocusTick,

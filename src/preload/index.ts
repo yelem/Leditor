@@ -28,6 +28,15 @@ const api: AppApi = {
     save: (projectPath, nodeId, content) =>
       ipcRenderer.invoke(IpcChannels.documentSave, projectPath, nodeId, content)
   },
+  canvas: {
+    load: (projectPath, nodeId) => ipcRenderer.invoke(IpcChannels.canvasLoad, projectPath, nodeId),
+    save: (projectPath, nodeId, items) =>
+      ipcRenderer.invoke(IpcChannels.canvasSave, projectPath, nodeId, items),
+    find: (projectPath, targetId) =>
+      ipcRenderer.invoke(IpcChannels.canvasFind, projectPath, targetId),
+    loadCards: (projectPath) => ipcRenderer.invoke(IpcChannels.cardsLoad, projectPath),
+    saveCards: (projectPath, cards) => ipcRenderer.invoke(IpcChannels.cardsSave, projectPath, cards)
+  },
   tree: {
     create: (projectPath, parentId, type, title, index) =>
       ipcRenderer.invoke(IpcChannels.treeCreate, projectPath, parentId, type, title, index),
@@ -113,6 +122,8 @@ const api: AppApi = {
     abort: (requestId) => ipcRenderer.invoke(IpcChannels.aiAbort, requestId),
     improve: (requestId, text, instruction) =>
       ipcRenderer.invoke(IpcChannels.aiImprove, requestId, text, instruction),
+    complete: (requestId, messages) =>
+      ipcRenderer.invoke(IpcChannels.aiComplete, requestId, messages),
     grammar: (requestId, text) => ipcRenderer.invoke(IpcChannels.aiGrammar, requestId, text),
     onGrammarProgress: (callback) => {
       const listener = (_event: unknown, payload: AiGrammarProgress): void => callback(payload)
@@ -132,9 +143,10 @@ const api: AppApi = {
     }
   },
   workspace: {
-    loadChat: (projectPath) => ipcRenderer.invoke(IpcChannels.chatLoad, projectPath),
-    saveChat: (projectPath, messages) =>
-      ipcRenderer.invoke(IpcChannels.chatSave, projectPath, messages),
+    loadChat: (projectPath, workId) =>
+      ipcRenderer.invoke(IpcChannels.chatLoad, projectPath, workId),
+    saveChat: (projectPath, workId, messages) =>
+      ipcRenderer.invoke(IpcChannels.chatSave, projectPath, workId, messages),
     loadSummaries: (projectPath) => ipcRenderer.invoke(IpcChannels.summariesLoad, projectPath),
     saveSummaries: (projectPath, summaries) =>
       ipcRenderer.invoke(IpcChannels.summariesSave, projectPath, summaries),
@@ -151,6 +163,11 @@ const api: AppApi = {
       const listener = (_e: unknown, kind: 'grammar'): void => callback(kind)
       ipcRenderer.on(IpcChannels.editorAiAction, listener)
       return () => ipcRenderer.removeListener(IpcChannels.editorAiAction, listener)
+    },
+    onCardAction: (callback) => {
+      const listener = (_e: unknown, kind: 'create' | 'show', name: string): void => callback(kind, name)
+      ipcRenderer.on(IpcChannels.editorCardAction, listener)
+      return () => ipcRenderer.removeListener(IpcChannels.editorCardAction, listener)
     },
     listDictionary: () => ipcRenderer.invoke(IpcChannels.spellListWords),
     addToDictionary: (word) => ipcRenderer.invoke(IpcChannels.spellAddWord, word),

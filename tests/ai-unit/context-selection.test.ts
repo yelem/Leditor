@@ -52,12 +52,12 @@ test('picks of trashed nodes are kept but not sent', () => {
 test('stored data is sanitized', () => {
   const out = sanitizeChatContext({
     instructions: 'x'.repeat(MAX_INSTRUCTIONS_CHARS + 5),
-    works: { w: { mode: 'x', nodeIds: ['a', 1, 'a'], instructions: 7 }, '': { mode: 'summary', nodeIds: 'a', instructions: 'i' }, bad: null }
+    works: { w: { mode: 'x', nodeIds: ['a', 1, 'a'], instructions: 7 }, '': { mode: 'summary', nodeIds: 'a', instructions: 'i', cards: true }, bad: null }
   })
   assert.equal(out.instructions.length, MAX_INSTRUCTIONS_CHARS)
   assert.deepEqual(out.works, {
-    w: { mode: 'full', nodeIds: ['a'], instructions: '' },
-    '': { mode: 'summary', nodeIds: [], instructions: 'i' },
+    w: { mode: 'full', nodeIds: ['a'], instructions: '', cards: true },
+    '': { mode: 'summary', nodeIds: [], instructions: 'i', cards: true },
     bad: DEFAULT_WORK_CONTEXT
   })
 })

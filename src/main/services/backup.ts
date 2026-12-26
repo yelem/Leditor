@@ -1,9 +1,10 @@
 /**
  * Backup service.
  *
- * A snapshot is a full copy of project.json + content/ (+ notes/, images/) placed in
- * backups/<id>/, where id is a sortable timestamp. meta.json stores the time
- * and reason. Rotation caps the number of copies. Restoring first takes a
+ * A snapshot is a full copy of project.json + content/ (+ notes/, canvases/,
+ * images/, the story cards and the assistant's instructions) placed in
+ * backups/<id>/, where id is a sortable timestamp. meta.json stores the time and
+ * reason. Rotation caps the number of copies. Restoring first takes a
  * protective snapshot of the current state (pre-restore).
  */
 
@@ -13,6 +14,9 @@ import { createHash } from 'node:crypto'
 import {
   type ProjectManifest,
   BACKUPS_DIRNAME,
+  CANVASES_DIRNAME,
+  CARDS_FILENAME,
+  CHAT_CONTEXT_FILENAME,
   CONTENT_DIRNAME,
   IMAGES_DIRNAME,
   MANIFEST_FILENAME,
@@ -115,6 +119,10 @@ function timestampId(date: Date): string {
   )
 }
 
+/** What the user writes besides the chapters: kept in every snapshot. */
+const WRITTEN_DIRS = [NOTES_DIRNAME, CANVASES_DIRNAME]
+const WRITTEN_FILES = [CARDS_FILENAME, CHAT_CONTEXT_FILENAME]
+
 interface SnapshotMeta {
   createdAt: string
   reason: BackupReason
@@ -149,11 +157,15 @@ export async function createSnapshot(
   if (await pathExists(contentSrc)) {
     await copyTree(contentSrc, join(dir, CONTENT_DIRNAME))
   }
-  const notesSrc = join(projectPath, NOTES_DIRNAME)
-  if (await pathExists(notesSrc)) {
-    await copyTree(notesSrc, join(dir, NOTES_DIRNAME))
+  for (const sub of WRITTEN_DIRS) {
+    const src = join(projectPath, sub)
+    if (await pathExists(src)) await copyTree(src, join(dir, sub))
   }
   await linkPictures(join(projectPath, IMAGES_DIRNAME), join(dir, IMAGES_DIRNAME))
+  for (const name of WRITTEN_FILES) {
+    const src = join(projectPath, name)
+    if (await pathExists(src)) await fs.copyFile(src, join(dir, name))
+  }
 
   const documentCount = collectDocumentIds(manifest.tree).length
   const meta: SnapshotMeta = { createdAt: now.toISOString(), reason, documentCount }
@@ -170,7 +182,7 @@ export async function createSnapshot(
  * than an hour: a fresh one may belong to a write happening right now.
  */
 async function sweepLeftovers(projectPath: string): Promise<void> {
-  for (const sub of [CONTENT_DIRNAME, NOTES_DIRNAME, IMAGES_DIRNAME]) {
+  for (const sub of [CONTENT_DIRNAME, ...WRITTEN_DIRS, IMAGES_DIRNAME]) {
     const dir = join(projectPath, sub)
     const entries = await fs.readdir(dir).catch(() => [])
     for (const name of entries) {
@@ -294,12 +306,15 @@ export async function restoreSnapshot(
     await fs.mkdir(contentDest, { recursive: true })
   }
 
-  // Notes.
-  const notesDest = join(projectPath, NOTES_DIRNAME)
-  const notesSrc = join(src, NOTES_DIRNAME)
-  if (await pathExists(notesSrc)) {
-    await fs.rm(notesDest, { recursive: true, force: true })
-    await fs.cp(notesSrc, notesDest, { recursive: true })
+  // The rest is replaced only when the snapshot has it: one made before there
+  // were notes (or canvases, cards, instructions) says nothing about them.
+  for (const sub of WRITTEN_DIRS) {
+    if (!(await pathExists(join(src, sub)))) continue
+    await fs.rm(join(projectPath, sub), { recursive: true, force: true })
+    await fs.cp(join(src, sub), join(projectPath, sub), { recursive: true })
+  }
+  for (const name of WRITTEN_FILES) {
+    if (await pathExists(join(src, name))) await fs.copyFile(join(src, name), join(projectPath, name))
   }
 
   // Pictures: only added. A picture the restored chapters do not use is

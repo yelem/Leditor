@@ -31,8 +31,15 @@ export interface ChatContext {
   changeWork: (patch: Partial<WorkContext>) => void
 }
 
-/** The assistant's settings of the project and of one work in it, saved as they change. */
-export function useChatContext(projectPath: string | null, workId: string): ChatContext {
+/**
+ * The assistant's settings of the project and of one work in it, saved as they
+ * change. `version` — read them from disk again when it changes.
+ */
+export function useChatContext(
+  projectPath: string | null,
+  workId: string,
+  version: number
+): ChatContext {
   const [data, setData] = useState<Stored | null>(null)
   const dataRef = useRef<Stored | null>(null)
   const pendingRef = useRef<Stored | null>(null)
@@ -69,7 +76,7 @@ export function useChatContext(projectPath: string | null, workId: string): Chat
       cancelled = true
       void flush()
     }
-  }, [projectPath, flush])
+  }, [projectPath, version, flush])
 
   useEffect(() => registerFlusher(flush), [flush])
 

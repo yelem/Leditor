@@ -13,6 +13,8 @@
   --bg-elevated: #ffffff;
   --bg-hover: #ebebeb;
   --bg-selected: #e3e3e3;
+  /* The chosen side of a switch, raised above --bg-hover. */
+  --bg-raised: #ffffff;
   --text: #222222;
   --text-muted: #5c5c5c;
   --select-arrow: url('../assets/chevron-down-light.svg');
@@ -41,6 +43,18 @@
   --success: #1f9d52;
   --success-soft: rgba(46, 158, 68, 0.14);
 
+  /* Colors of things on a canvas (see canvas-types.ts), also used for cards. */
+  --cv-ink: #111111;
+  --cv-gray: #8a8a8a;
+  --cv-red: #d0453c;
+  --cv-orange: #d97a1f;
+  --cv-yellow: #d9a800;
+  --cv-green: #3f9142;
+  --cv-teal: #1d8f8a;
+  --cv-blue: #2f6fd0;
+  --cv-purple: #8250c4;
+  --cv-pink: #cf4a8c;
+
   /* Shared sizes (both themes). */
   /* One radius scale for the whole UI: small details (keys, counters, the
      page), controls (buttons, fields, tabs, rows), surfaces (cards, menus,
@@ -68,6 +82,7 @@
   --bg-elevated: #2b2b2b;
   --bg-hover: #303030;
   --bg-selected: #363636;
+  --bg-raised: #484848;
   --text: #dadada;
   --text-muted: #b3b3b3;
   --select-arrow: url('../assets/chevron-down-dark.svg');
@@ -91,6 +106,17 @@
   --danger-soft: rgba(208, 90, 82, 0.14);
   --success: #2e9e44;
   --success-soft: rgba(46, 158, 68, 0.14);
+
+  --cv-ink: #ffffff;
+  --cv-gray: #969696;
+  --cv-red: #ec6a5f;
+  --cv-orange: #ec9a4b;
+  --cv-yellow: #e8c547;
+  --cv-green: #6cbf6f;
+  --cv-teal: #4fbdb7;
+  --cv-blue: #6ba1f0;
+  --cv-purple: #ae86e8;
+  --cv-pink: #ea7fb3;
 }
 
 * {
@@ -127,6 +153,11 @@ textarea,
 /* While dragging a divider — a single cursor, no text selection. */
 body.is-resizing {
   cursor: col-resize;
+  user-select: none;
+}
+
+body.is-resizing-rows {
+  cursor: row-resize;
   user-select: none;
 }
 
@@ -269,9 +300,17 @@ input.switch:disabled {
 
 /* Selects draw the same thin chevron as the app's number comboboxes, in
    place of the system's heavier arrow. It is a bundled file, not a data: URI:
-   the CSP admits no data: images. */
+   the CSP admits no data: images. "base-select" has their lists drawn by the
+   page too: a system one looks like another program's. */
+select:not([multiple]):not([size]),
+::picker(select) {
+  appearance: base-select;
+}
+
 select:not([multiple]):not([size]) {
-  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
   padding-right: 26px;
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
@@ -281,4 +320,79 @@ select:not([multiple]):not([size]) {
 
 select:not([multiple]):not([size]):disabled {
   opacity: 0.55;
+}
+
+select:focus-visible,
+select:open {
+  border-color: var(--accent);
+  outline: none;
+}
+
+select::picker-icon {
+  display: none;
+}
+
+::picker(select) {
+  box-sizing: border-box;
+  min-width: anchor-size(width);
+  max-width: 340px;
+  max-height: 320px;
+  padding: 4px;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+select option {
+  display: block;
+  min-height: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 18px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+}
+
+select option::checkmark {
+  display: none;
+}
+
+select option:hover:not(:disabled),
+select option:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+select option:checked {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+select option:checked:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+select option:disabled {
+  color: var(--text-faint);
+}
+
+select optgroup {
+  padding: 8px 4px 4px;
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+select optgroup option {
+  margin: 0 -4px;
 }

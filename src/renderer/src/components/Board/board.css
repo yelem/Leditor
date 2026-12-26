@@ -214,7 +214,10 @@
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   outline: none;
-  resize: vertical;
+  /* Grows with the text up to a limit, then scrolls; no drag handle. */
+  resize: none;
+  field-sizing: content;
+  max-height: 220px;
 }
 
 .board__card-foot {

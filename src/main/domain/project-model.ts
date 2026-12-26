@@ -55,11 +55,14 @@ export function findNode(tree: TreeNode[], id: string): TreeNode | null {
 }
 
 /** Collect ids of all document nodes in the tree. */
-export function collectDocumentIds(tree: TreeNode[]): string[] {
+export const collectDocumentIds = (tree: TreeNode[]): string[] => collectNodeIds(tree, 'document')
+
+/** Collect ids of all nodes of a type. */
+export function collectNodeIds(tree: TreeNode[], type: NodeType): string[] {
   const ids: string[] = []
   for (const node of tree) {
-    if (node.type === 'document') ids.push(node.id)
-    if (node.children.length > 0) ids.push(...collectDocumentIds(node.children))
+    if (node.type === type) ids.push(node.id)
+    if (node.children.length > 0) ids.push(...collectNodeIds(node.children, type))
   }
   return ids
 }
@@ -203,15 +206,19 @@ export function moveNode(
 }
 
 /**
- * [originalId, copyId] pairs for document nodes of two structurally identical
+ * [originalId, copyId] pairs for the nodes of a type in two structurally identical
  * trees (the original and the duplicateNode result). Used to copy content
  * files when duplicating.
  */
-export function pairDocumentIds(original: TreeNode, copy: TreeNode): Array<[string, string]> {
+export function pairNodeIds(
+  original: TreeNode,
+  copy: TreeNode,
+  type: NodeType
+): Array<[string, string]> {
   const pairs: Array<[string, string]> = []
-  if (original.type === 'document') pairs.push([original.id, copy.id])
+  if (original.type === type) pairs.push([original.id, copy.id])
   for (let i = 0; i < original.children.length; i++) {
-    pairs.push(...pairDocumentIds(original.children[i], copy.children[i]))
+    pairs.push(...pairNodeIds(original.children[i], copy.children[i], type))
   }
   return pairs
 }

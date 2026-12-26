@@ -80,3 +80,23 @@ export function isDescendant(tree: TreeNode[], ancestorId: string, nodeId: strin
   const ancestor = findNode(tree, ancestorId)
   return ancestor ? findNode(ancestor.children, nodeId) !== null : false
 }
+
+/** The tree with folders and chapters only. */
+export function withoutCanvases(tree: TreeNode[]): TreeNode[] {
+  return tree
+    .filter((n) => n.type !== 'canvas')
+    .map((n) => (n.children.length > 0 ? { ...n, children: withoutCanvases(n.children) } : n))
+}
+
+/** Canvases in tree order with the path of folders above them. */
+export function canvasesWithPath(tree: TreeNode[]): Array<{ id: string; title: string; path: string }> {
+  const out: Array<{ id: string; title: string; path: string }> = []
+  const walk = (nodes: TreeNode[], path: string[]): void => {
+    for (const n of nodes) {
+      if (n.type === 'canvas') out.push({ id: n.id, title: n.title, path: path.join(' / ') })
+      if (n.children.length > 0) walk(n.children, [...path, n.title])
+    }
+  }
+  walk(tree, [])
+  return out
+}

@@ -18,12 +18,18 @@
 }
 
 .chat__context-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .chat__ctx-size {
+  flex: 0 0 auto;
+  margin-left: 10px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);

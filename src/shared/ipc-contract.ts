@@ -13,6 +13,8 @@ import type {
   ProjectManifest,
   ProjectStats
 } from './project-types'
+import type { CanvasItem, CanvasPlace } from './canvas-types'
+import type { ProjectCards } from './card-types'
 import type { ProjectChatContext } from './context-selection'
 import type { GlobalSettings } from './settings-types'
 import type { BackupInfo, BackupReason } from './backup-types'
@@ -59,7 +61,18 @@ export const IpcChannels = {
   /** Save document contents. */
   documentSave: 'document:save',
 
-  /** Create a tree node (folder/document). */
+  /** Load a canvas. */
+  canvasLoad: 'canvas:load',
+  /** Save a canvas. */
+  canvasSave: 'canvas:save',
+  /** Find a card or a chapter on the project's canvases. */
+  canvasFind: 'canvas:find',
+  /** Load the story cards. */
+  cardsLoad: 'cards:load',
+  /** Save the story cards. */
+  cardsSave: 'cards:save',
+
+  /** Create a tree node (folder/document/canvas). */
   treeCreate: 'tree:create',
   /** Rename a node. */
   treeRename: 'tree:rename',
@@ -124,6 +137,8 @@ export const IpcChannels = {
 
   /** AI action on the selection, chosen in the context menu (main → renderer). */
   editorAiAction: 'editor:aiAction',
+  /** Story card for the selected name, from the context menu (main → renderer). */
+  editorCardAction: 'editor:cardAction',
   /** Words of the custom dictionary. */
   spellListWords: 'spell:listWords',
   /** Add a word to the dictionary. */
@@ -153,6 +168,8 @@ export const IpcChannels = {
   aiAbort: 'ai:abort',
   /** Improve text according to an instruction. */
   aiImprove: 'ai:improve',
+  /** One request, one whole reply (nothing streamed). */
+  aiComplete: 'ai:complete',
   /** Check grammar/style (list of edits). */
   aiGrammar: 'ai:grammar',
   /** Chat streaming event channel (main → renderer). */
@@ -168,9 +185,9 @@ export const IpcChannels = {
   /** ChatGPT plan profile: sign out (revoke the session, clear tokens). */
   aiChatgptSignOut: 'ai:chatgptSignOut',
 
-  /** Load the project chat history. */
+  /** Load the conversation of a work. */
   chatLoad: 'workspace:chatLoad',
-  /** Save the project chat history. */
+  /** Save the conversation of a work. */
   chatSave: 'workspace:chatSave',
   /** Load the chapter-summaries cache. */
   summariesLoad: 'workspace:summariesLoad',
@@ -223,6 +240,17 @@ export interface DocumentApi {
   load: (projectPath: string, nodeId: string) => Promise<DocumentContent | null>
   /** Save document contents. */
   save: (projectPath: string, nodeId: string, content: DocumentContent) => Promise<void>
+}
+
+/** Canvases and the story cards shown on them. */
+export interface CanvasApi {
+  /** Items back to front; an empty list when nothing was drawn yet. */
+  load: (projectPath: string, nodeId: string) => Promise<CanvasItem[]>
+  save: (projectPath: string, nodeId: string, items: CanvasItem[]) => Promise<void>
+  /** Canvases a card or a chapter is on (one place on each), as saved on disk. */
+  find: (projectPath: string, targetId: string) => Promise<CanvasPlace[]>
+  loadCards: (projectPath: string) => Promise<ProjectCards>
+  saveCards: (projectPath: string, cards: ProjectCards) => Promise<void>
 }
 
 /** Result of a mutation that creates a new node. */
@@ -306,6 +334,8 @@ export interface AppEventsApi {
 export interface EditorApi {
   /** Subscribe to AI actions from the context menu. Returns an unsubscribe function. */
   onAiAction: (callback: (kind: 'grammar') => void) => () => void
+  /** Subscribe to card actions on a selected name. Returns an unsubscribe function. */
+  onCardAction: (callback: (kind: 'create' | 'show', name: string) => void) => () => void
   /** Words of the custom dictionary. */
   listDictionary: () => Promise<string[]>
   /** Add a word to the dictionary. */
@@ -338,6 +368,8 @@ export interface AiApi {
   abort: (requestId: string) => Promise<void>
   /** Improve text per instruction (returns the new version). Cancellable by requestId. */
   improve: (requestId: string, text: string, instruction: string) => Promise<string>
+  /** Send messages, get the whole reply. Cancellable by requestId. */
+  complete: (requestId: string, messages: AiChatMessage[]) => Promise<string>
   /** Check grammar/style (returns a list of edits). Cancellable by requestId. */
   grammar: (requestId: string, text: string) => Promise<GrammarEdit[]>
   /** Subscribe to grammar-check progress. Returns an unsubscribe function. */
@@ -371,8 +403,9 @@ export interface UpdateApi {
 
 /** Project workspace data API (chat history, summaries cache). */
 export interface WorkspaceApi {
-  loadChat: (projectPath: string) => Promise<AiChatMessage[]>
-  saveChat: (projectPath: string, messages: AiChatMessage[]) => Promise<void>
+  /** workId — the top-level folder, or '' for chapters outside folders. */
+  loadChat: (projectPath: string, workId: string) => Promise<AiChatMessage[]>
+  saveChat: (projectPath: string, workId: string, messages: AiChatMessage[]) => Promise<void>
   loadSummaries: (projectPath: string) => Promise<Record<string, string>>
   saveSummaries: (projectPath: string, summaries: Record<string, string>) => Promise<void>
   loadChatContext: (projectPath: string) => Promise<ProjectChatContext>
@@ -437,6 +470,7 @@ export interface AppApi {
   ping: () => Promise<string>
   project: ProjectApi
   document: DocumentApi
+  canvas: CanvasApi
   tree: TreeApi
   trash: TrashApi
   settings: SettingsApi

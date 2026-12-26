@@ -687,6 +687,64 @@ async function dialogCases(mode) {
     if (!after.inDialog) fails.push('the dialog did not take the focus')
     return { fails }
   })
+
+  // Marker colors: chosen, changed from the caret alone, kept in the file.
+  await runCase(mode, 'marker-colors', async () => {
+    const fails = []
+    const marks = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.ProseMirror mark')].map((m) => [m.textContent, m.dataset.color ?? null])
+      )
+    const expect = async (what, want) => {
+      await wait(150)
+      const got = await marks()
+      if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`${what}: ${JSON.stringify(got)}`)
+    }
+    const pick = async (color) => {
+      await page.locator('.fmt__marker-more').click()
+      const i = [null, 'yellow', 'orange', 'red', 'pink', 'purple', 'blue', 'teal', 'green', 'gray'].indexOf(color)
+      await page.locator('.fmt__marker-colors button').nth(i).click()
+    }
+    await openByTree('E9')
+    await waitTitle('E9')
+    await page.locator('.ProseMirror').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type('One two')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowLeft')
+    await pick('blue')
+    await expect('blue on the selection', [['two', 'blue']])
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowLeft')
+    await pick('green')
+    await expect('green from the caret', [['two', 'green']])
+    await page.keyboard.press('Control+End')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Control+Shift+KeyH')
+    await expect('the shortcut clears its own color', [])
+    await page.keyboard.press('Control+Shift+KeyH')
+    await expect('the shortcut marks with the last color', [['two', 'green']])
+    await wait(1500)
+    await openByTree('Multi')
+    await waitTitle('Multi')
+    await openByTree('E9')
+    await page.waitForFunction(() => document.querySelector('.ProseMirror')?.textContent === 'One two')
+    await expect('after reopening', [['two', 'green']])
+    // Only names from the list get in from a paste.
+    await page.locator('.ProseMirror').click()
+    await page.keyboard.press('Control+End')
+    await page.evaluate(() => {
+      const data = new DataTransfer()
+      data.setData('text/html', '<p><mark data-color="red;background:url(x)" style="background:red">bad</mark></p>')
+      document
+        .querySelector('.ProseMirror')
+        .dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    })
+    await wait(150)
+    if (!(await marks()).some(([text, color]) => text.includes('bad') && color === null))
+      fails.push(`paste: ${JSON.stringify(await marks())}`)
+    await page.evaluate(() => localStorage.removeItem('book-editor.highlightColor'))
+    return { fails }
+  })
 }
 
 // ---------------------------------------------------------------- notes --
@@ -837,6 +895,95 @@ async function chatContextCases(mode) {
     if (!sent.includes('ROOTONLY') || !sent.includes('FORALL') || !sent.includes('SUMMARY1')) fails.push('context of the first work is lost')
     if (sent.includes('BOOKONLY')) fails.push('instructions of another work are sent')
 
+    // Each work has its own conversation, and a reply goes on into its own
+    // while another work, or the notes, are open.
+    const openBook = async () => {
+      await page.locator('.tree__label', { hasText: /^BookChapter$/ }).click()
+      await page.waitForFunction(() => document.querySelector('.chat__context-title')?.textContent.endsWith('Book'))
+    }
+    const chatText = () => page.locator('.chat__messages').innerText()
+    const say = async (text) => {
+      await page.fill('.chat__input', text)
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('.chat__send.is-stop')
+    }
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('ai:chat')
+      globalThis.__open = []
+      ipcMain.handle('ai:chat', (e, requestId, messages) => {
+        globalThis.__history = messages.slice(1).map((m) => m.content)
+        return new Promise((resolve) => {
+          globalThis.__open.push((text) => {
+            e.sender.send('ai:stream', { type: 'delta', requestId, text })
+            e.sender.send('ai:stream', { type: 'done', requestId })
+            resolve('')
+          })
+        })
+      })
+    })
+    await say('TOROOT')
+    await page.fill('.chat__input', 'DRAFT')
+    await openBook()
+    await wait(300)
+    if ((await chatText()).includes('TOROOT')) fails.push('the conversation of another work is shown')
+    if (await page.inputValue('.chat__input')) fails.push('unsent text was carried over to another work')
+    await say('TOBOOK')
+    await page.locator('.panel--right .dock__tab').nth(1).click()
+    await page.waitForFunction(() => !document.querySelector('.chat'))
+    const history = await app.evaluate(() => globalThis.__history)
+    if (history.includes('TOROOT')) fails.push('the history of another work is sent to the model')
+    await app.evaluate(() => {
+      globalThis.__open[0]('REPLYROOT')
+      globalThis.__open[1]('REPLYBOOK')
+    })
+    await wait(500)
+    await page.locator('.panel--right .dock__tab').first().click()
+    await page.waitForSelector('.chat__send:not(.is-stop)')
+    await wait(300)
+    let shown = await chatText()
+    if (!shown.includes('REPLYBOOK') || shown.includes('REPLYROOT')) fails.push('a reply received with the notes open is lost or misplaced')
+    await openByTree('Target')
+    await waitTitle('Target')
+    await wait(300)
+    shown = await chatText()
+    if (!shown.includes('REPLYROOT') || shown.includes('BOOK')) fails.push('a reply received in another work is lost or misplaced')
+    if ((await page.inputValue('.chat__input')) !== 'DRAFT') fails.push('unsent text is lost on return')
+    // Clearing one conversation leaves the other.
+    await page.locator('.chat__icon-btn').first().click()
+    await openBook()
+    await wait(300)
+    if (!(await chatText()).includes('REPLYBOOK')) fails.push('clearing one conversation cleared another')
+    await openByTree('Target')
+    await waitTitle('Target')
+    await wait(300)
+    if ((await chatText()).includes('REPLYROOT')) fails.push('a cleared conversation came back')
+
+    // Restoring a backup brings the instructions back, on screen as well.
+    await typeInstructions(0, 'INBACKUP')
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 700)))
+    await page.keyboard.press('Control+KeyP')
+    await page.fill('.palette__input', 'Backups')
+    await wait(150)
+    await page.keyboard.press('Enter')
+    await page.locator('.backups__snapshot').click()
+    await page.waitForSelector('.backups__item')
+    await page.waitForSelector('.backups__snapshot:not(:disabled)')
+    await page.keyboard.press('Escape')
+    await typeInstructions(0, 'AFTERBACKUP')
+    await page.keyboard.press('Control+KeyP')
+    await page.fill('.palette__input', 'Backups')
+    await wait(150)
+    await page.keyboard.press('Enter')
+    await page.locator('.backups__item').first().locator('.backups__btn').first().click()
+    await page.locator('.modal__btn--primary').click()
+    await page.waitForSelector('.backups__backdrop', { state: 'detached' })
+    await openByTree('Target')
+    await waitTitle('Target')
+    await page.locator('.chat__instr:not(:disabled)').click()
+    const restored = await page.locator('.assist__text').first().inputValue()
+    if (restored !== 'INBACKUP') fails.push(`instructions after restoring a backup: ${JSON.stringify(restored)}`)
+    await page.keyboard.press('Escape')
+
     // Typed and reloaded at once: the last words are saved all the same.
     await typeInstructions(0, 'ROOTONLY LAST')
     await page.locator('.panel--right .dock__tab').nth(1).click()
@@ -855,6 +1002,104 @@ async function chatContextCases(mode) {
   })
 }
 
+// ----------------------------------------------------------------- dock --
+
+/** Side panels: tabs as before, and a panel put below or above another one. */
+async function dockCases(mode) {
+  const layout = () =>
+    page.evaluate(() => {
+      const side = (name) =>
+        [...document.querySelectorAll(`.panel--${name} .dock__group`)]
+          .map((g) => [...g.querySelectorAll('.dock__tab')].map((t) => t.textContent).join('+'))
+          .join(' / ')
+      return `${side('left')} | ${side('right')}`
+    })
+  const drag = async (title, group, at) => {
+    const body = page.locator(`${group} .dock__body`)
+    const box = await body.boundingBox()
+    await page
+      .locator('.dock__tab', { hasText: new RegExp(`^${title}$`) })
+      .dragTo(body, { targetPosition: { x: box.width / 2, y: box.height * at } })
+    await wait(200)
+  }
+  // The project tree stays where it was scrolled to.
+  await runCase(mode, 'tree-scroll', async () => {
+    const fails = []
+    const body = page.locator('.tree__body')
+    // The test project is short: make the list lower than its rows.
+    await page.addStyleTag({ content: '.tree__body { flex: 0 0 60px !important }' })
+    await body.evaluate((el) => (el.scrollTop = 40))
+    await wait(100)
+    const check = async (what) => {
+      await wait(200)
+      const top = await body.evaluate((el) => Math.round(el.scrollTop))
+      if (top !== 40) fails.push(`${what}: ${top}, expected 40`)
+    }
+    const tabs = page.locator('.panel--left .dock__tab')
+    await tabs.nth(1).click()
+    await wait(150)
+    await tabs.first().click()
+    await check('after another tab')
+    const side = page.locator('.toolbar__icon-toggle').first()
+    await side.click()
+    await wait(150)
+    await side.click()
+    await check('after the side was hidden')
+    await page.evaluate(() => [...document.querySelectorAll('style')].at(-1).remove())
+    return { fails }
+  })
+
+  await runCase(mode, 'dock-stack', async () => {
+    const fails = []
+    const expect = async (want, what) => {
+      const got = await layout()
+      if (got !== want) fails.push(`${what}: ${got}, expected ${want}`)
+    }
+    await expect('Project+Search | Assistant+Notes', 'the default')
+    await drag('Assistant', '.panel--left', 0.85)
+    await expect('Project+Search / Assistant | Notes', 'dropped at the bottom')
+    const both = await page.evaluate(() => !!document.querySelector('.panel--left .tree__label') && !!document.querySelector('.panel--left .chat'))
+    if (!both) fails.push('the tree and the assistant are not shown together')
+    // The divider changes the heights, not beyond the least one.
+    const heights = () => page.evaluate(() => [...document.querySelectorAll('.panel--left .dock__group')].map((g) => Math.round(g.getBoundingClientRect().height)))
+    const [h0] = await heights()
+    const grip = await page.locator('.dock__divider').boundingBox()
+    const x = grip.x + grip.width / 2
+    await page.mouse.move(x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(x, grip.y - 100, { steps: 5 })
+    await wait(100)
+    const [h1] = await heights()
+    if (Math.abs(h0 - 100 - h1) > 3) fails.push(`the divider moved by ${h0 - h1}px, the pointer by 100`)
+    await page.mouse.move(x, 5, { steps: 5 })
+    await page.mouse.up()
+    const [h2] = await heights()
+    if (h2 < 118) fails.push(`the upper group was squeezed to ${h2}px`)
+    // Kept after a restart, with the heights.
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await expect('Project+Search / Assistant | Notes', 'after a restart')
+    const [h3] = await heights()
+    if (Math.abs(h3 - h2) > 2) fails.push(`heights after a restart: ${h2} → ${h3}`)
+    // The middle adds a tab; a tab of the same group can be put above it.
+    await drag('Notes', '.panel--left .dock__group:last-child', 0.5)
+    await expect('Project+Search / Assistant+Notes | ', 'dropped in the middle')
+    await drag('Search', '.panel--left .dock__group:first-child', 0.1)
+    await expect('Search / Project / Assistant+Notes | ', 'dropped at the top of its own group')
+    // The groups that stay fill the side, whatever shares the others left.
+    const filled = () => page.evaluate(() => {
+      const last = [...document.querySelectorAll('.panel--left .dock__group')].pop().getBoundingClientRect()
+      return Math.round(document.querySelector('.panel--left').getBoundingClientRect().bottom - last.bottom)
+    })
+    await drag('Search', '.panel--left .dock__group:last-child', 0.5)
+    if ((await filled()) > 1) fails.push(`${await filled()}px of the side are empty below two groups`)
+    await drag('Project', '.panel--left .dock__group:last-child', 0.5)
+    if ((await page.locator('.panel--left .dock__group').count()) !== 1) fails.push('one group is left')
+    if ((await filled()) > 1) fails.push(`${await filled()}px of the side are empty below the only group`)
+    return { fails }
+  })
+}
+
 // --------------------------------------------------------------- run all --
 for (const mode of MODES) {
   await launch(mode)
@@ -865,6 +1110,8 @@ for (const mode of MODES) {
   if (mode.name === 'plain') await dialogCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
   if (mode.name === 'plain') await chatContextCases(mode)
+  // Last: it leaves the panels rearranged.
+  if (mode.name === 'plain') await dockCases(mode)
   await app.close()
 }
 

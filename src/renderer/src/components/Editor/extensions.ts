@@ -2,7 +2,6 @@ import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { TextAlign } from '@tiptap/extension-text-align'
-import { Highlight } from '@tiptap/extension-highlight'
 import { Superscript } from '@tiptap/extension-superscript'
 import { Subscript } from '@tiptap/extension-subscript'
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
@@ -11,6 +10,7 @@ import { tGlobal } from '@renderer/lib/i18n'
 import { TabIndent } from './tab-indent'
 import { EmptySelectAll } from './empty-select-all'
 import { InsertionMark, DeletionMark } from './suggestion-marks'
+import { ColorHighlight } from './highlight'
 import { SearchHighlight } from './search-extension'
 import { SmartTypography } from './typography'
 import { Pagination } from './pagination'
@@ -53,7 +53,7 @@ export const editorExtensions: Extensions = [
   }),
   SceneBreak,
   ImageBlock,
-  Highlight,
+  ColorHighlight,
   Superscript,
   Subscript,
   TaskList,

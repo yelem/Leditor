@@ -83,6 +83,17 @@ export const GRAMMAR_REASONING: Record<AiEffort, ReasoningLevel> = {
   thorough: 'high'
 }
 
+/**
+ * Reasoning for collecting facts from chapters: copying out what is written
+ * needs little of it, a book is dozens of requests, and every quote is checked
+ * by the program anyway. At the depth of the chat one request took minutes.
+ */
+export const READING_REASONING: Record<AiEffort, ReasoningLevel> = {
+  fast: 'low',
+  balanced: 'low',
+  thorough: 'medium'
+}
+
 /** Strip noise around JSON: reasoning-model think blocks and ``` fences. */
 function stripNoise(raw: string): string {
   return raw

@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
+import { HighlightButton } from './HighlightButton'
 import { Icon, type IconName } from './Icons'
 import { alignSelectedPicture, pickPictures, selectedPicture, type PictureAlign } from './image'
+import { useUi } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
 import { Icon as UiIcon } from '@renderer/components/common/Icon'
+import { CenterTabs } from '@renderer/components/Layout/CenterTabs'
 
 const MARKS = ['bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'link', 'superscript', 'subscript']
 const BLOCKS = ['paragraph', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock']
@@ -11,10 +14,13 @@ const ALIGNS = ['left', 'center', 'right', 'justify']
 
 /** Toolbar groups left to right, and the order they give way when space runs out. */
 const FMT_GROUP_ORDER = ['history', 'style', 'blocks', 'marks', 'script', 'align']
-const FMT_HIDE_ORDER = ['align', 'script', 'blocks', 'style', 'history', 'marks']
+const FMT_HIDE_ORDER = ['align', 'script', 'blocks', 'history', 'style', 'marks']
 /** Width reserved for the "⋯" button, and the minimum gap before "View". */
-const FMT_MORE_WIDTH = 36
-const FMT_SPACER_MIN = 12
+const FMT_MORE_WIDTH = 30
+/** Space between neighbours on the bar, and a rule with its margins (CSS). */
+const FMT_GAP = 2
+const FMT_SEP_WIDTH = 13
+const FMT_SPACER_MIN = 6
 
 /** Everything the toolbar shows as active, as one comparable string. */
 function toolbarStateKey(ed: Editor): string {
@@ -85,6 +91,7 @@ export function FormatToolbar({
   appearanceOpen
 }: FormatToolbarProps): JSX.Element {
   const t = useT()
+  const { focusMode } = useUi()
   // Re-render only when the active marks/blocks change, not on every keystroke.
   useToolbarState(editor)
   const disabled = !editor
@@ -112,26 +119,33 @@ export function FormatToolbar({
     const bar = barRef.current
     if (!bar) return
     const fit = (): void => {
-      // Remember the width of every group on screen; hidden ones keep the
-      // width they had when last shown (button sizes do not change).
+      // Remember the width of every group on screen, without its rule: the
+      // first one shown has none. Hidden groups keep the width they had when
+      // last shown (button sizes do not change).
       bar.querySelectorAll<HTMLElement>('.fmt__group').forEach((el) => {
         const key = el.dataset.group
-        if (key) groupWidths.current[key] = el.offsetWidth
+        if (!key) return
+        const rule = el.querySelector('.fmt__sep') ? FMT_SEP_WIDTH : 0
+        groupWidths.current[key] = el.offsetWidth - rule
       })
       const style = getComputedStyle(bar)
       const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-      const fixed = (viewBtnRef.current?.offsetWidth ?? 0) + FMT_SPACER_MIN
-      const all = FMT_GROUP_ORDER.reduce((sum, k) => sum + (groupWidths.current[k] ?? 0), 0)
-      let room = bar.clientWidth - padding - fixed
+      const tabs = bar.querySelector<HTMLElement>('.center-tabs')?.offsetWidth ?? 0
+      const view = viewBtnRef.current?.offsetWidth ?? 0
+      const room = bar.clientWidth - padding
+      // What the bar takes with these groups moved into the menu.
+      const width = (away: string[]): number => {
+        const on = FMT_GROUP_ORDER.filter((k) => !away.includes(k))
+        const parts = [FMT_SPACER_MIN, view, ...on.map((k) => groupWidths.current[k] ?? 0)]
+        if (tabs > 0) parts.push(tabs)
+        if (away.length > 0) parts.push(FMT_MORE_WIDTH)
+        const rules = Math.max(0, on.length - 1) * FMT_SEP_WIDTH
+        return parts.reduce((sum, w) => sum + w, 0) + (parts.length - 1) * FMT_GAP + rules
+      }
       const next: string[] = []
-      let used = all
-      if (used > room) {
-        room -= FMT_MORE_WIDTH
-        for (const key of FMT_HIDE_ORDER) {
-          if (used <= room) break
-          next.push(key)
-          used -= groupWidths.current[key] ?? 0
-        }
+      for (const key of FMT_HIDE_ORDER) {
+        if (width(next) <= room) break
+        next.push(key)
       }
       setHidden((prev) => (prev.join() === next.join() ? prev : next))
     }
@@ -139,7 +153,8 @@ export function FormatToolbar({
     const ro = new ResizeObserver(fit)
     ro.observe(bar)
     return () => ro.disconnect()
-  }, [])
+    // The tabs go away in focus mode; words change their width with the language.
+  }, [t, focusMode])
 
   useEffect(() => {
     if (!moreOpen) return
@@ -300,11 +315,18 @@ export function FormatToolbar({
             ref={toggleRef}
             type="button"
             className={`fmt__btn fmt__btn--wide${styleOpen ? ' is-active' : ''}`}
+            aria-expanded={styleOpen}
             title={t('fmt.paragraphStyle')}
             disabled={disabled}
             onClick={toggleStyleMenu}
           >
-            {styleLabel()}
+            {/* As wide as the longest name: the bar stays still as the caret moves. */}
+            <span className="fmt__style">
+              {[t('fmt.paragraph'), t('fmt.heading1'), t('fmt.heading2'), t('fmt.heading3')].map((name) => (
+                <span key={name} data-name={name} aria-hidden="true" />
+              ))}
+              <span className="is-shown">{styleLabel()}</span>
+            </span>
             <UiIcon name="chevronDown" size={12} className="fmt__caret" />
           </button>
           {styleOpen && editor && (
@@ -356,7 +378,7 @@ export function FormatToolbar({
           {iconBtn('underline', t('fmt.underline'), () => chain()?.toggleUnderline().run(), editor?.isActive('underline'))}
           {iconBtn('strike', t('fmt.strike'), () => chain()?.toggleStrike().run(), editor?.isActive('strike'))}
           {iconBtn('code', t('fmt.code'), () => chain()?.toggleCode().run(), editor?.isActive('code'))}
-          {iconBtn('highlight', t('fmt.highlight'), () => chain()?.toggleHighlight().run(), editor?.isActive('highlight'))}
+          <HighlightButton editor={editor} />
           <button
             ref={linkBtnRef}
             type="button"
@@ -397,6 +419,7 @@ export function FormatToolbar({
 
   return (
     <div className="fmt" ref={barRef}>
+      <CenterTabs />
       {shown.map((g, i) => (
         <div key={g.key} className="fmt__group" data-group={g.key}>
           {i > 0 && <span className="fmt__sep" />}
@@ -412,6 +435,7 @@ export function FormatToolbar({
             ref={moreBtnRef}
             type="button"
             className={`fmt__btn${moreOpen ? ' is-active' : ''}`}
+            aria-expanded={moreOpen}
             title={t('fmt.more')}
             aria-label={t('fmt.more')}
             onMouseDown={(e) => e.preventDefault()}
@@ -434,7 +458,8 @@ export function FormatToolbar({
       <button
         ref={viewBtnRef}
         type="button"
-        className={`fmt__btn fmt__btn--wide${appearanceOpen ? ' is-active' : ''}`}
+        className={`fmt__btn fmt__btn--wide fmt__view${appearanceOpen ? ' is-active' : ''}`}
+        aria-expanded={appearanceOpen}
         title={t('fmt.viewTitle')}
         disabled={disabled}
         onClick={onToggleAppearance}

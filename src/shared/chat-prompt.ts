@@ -72,3 +72,32 @@ export function summariesPart(chapters: Array<ChapterRef & { summary: string | u
   }
   return parts.join('\n\n')
 }
+
+/** The open canvas, in words (see canvasToText). */
+export const canvasPart = (title: string, text: string): string =>
+  `[The open canvas “${title}”: the author's plans and notes, not the text of the book]\n${text || '(it is empty)'}`
+
+/** What is sent of the story cards is kept within this. */
+export const MAX_CARDS_CHARS = 30000
+
+/** Story cards: names and what the author keeps about them. */
+export function cardsPart(
+  cards: Array<{ kind: string; name: string; aliases: string[]; fields: Array<{ label: string; text: string }> }>
+): string {
+  if (cards.length === 0) return ''
+  const lines: string[] = []
+  let size = 0
+  let left = 0
+  for (const c of cards) {
+    const also = c.aliases.length > 0 ? ` (also: ${c.aliases.join(', ')})` : ''
+    const fields = c.fields.map((f) => `  ${f.label}: ${f.text.trim().replace(/\n+/g, ' / ')}`)
+    const block = [`- ${c.name}${also}, ${c.kind}`, ...fields].join('\n')
+    if (size + block.length > MAX_CARDS_CHARS) left += 1
+    else {
+      size += block.length
+      lines.push(block)
+    }
+  }
+  if (left > 0) lines.push(`(${left} more cards did not fit and are not attached.)`)
+  return `[The author's story cards: reference notes about the book, not its text]\n${lines.join('\n')}`
+}

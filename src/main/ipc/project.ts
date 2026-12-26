@@ -33,6 +33,7 @@ import type { ProjectStatsReport } from '@shared/stats-types'
 import { IpcChannels, type CreateNodeResult } from '@shared/ipc-contract'
 import {
   collectDocumentIds,
+  collectNodeIds,
   createNewManifest,
   createNode,
   duplicateNode,
@@ -41,7 +42,7 @@ import {
   insertNode,
   locateNode,
   moveNode,
-  pairDocumentIds,
+  pairNodeIds,
   removeFromTrash,
   removeNode,
   renameNode,
@@ -51,18 +52,40 @@ import {
 } from '../domain/project-model'
 import {
   createProject,
+  deleteCanvas,
+  deleteCardsOf,
+  deleteChat,
   deleteDocument,
   deleteNote,
+  readCanvas,
   readDocument,
   readManifest,
+  writeCanvas,
   writeDocument,
   writeManifest
 } from '../services/storage'
 import { withLock } from '../services/lock'
+import { cardsLock } from './canvas'
 import { saveImage } from '../services/images'
 import type { SavedImage } from '@shared/image-types'
 import { assertProject, rememberProject } from '../services/allowed-paths'
 import { tMain } from '../i18n'
+
+/** Delete the files of everything in the subtrees: they are gone for good. */
+async function eraseSubtrees(projectPath: string, roots: TreeNode[]): Promise<void> {
+  for (const docId of collectDocumentIds(roots)) {
+    await deleteDocument(projectPath, docId)
+    await deleteNote(projectPath, docId)
+  }
+  for (const canvasId of collectNodeIds(roots, 'canvas')) await deleteCanvas(projectPath, canvasId)
+  const folders = collectNodeIds(roots, 'folder')
+  for (const folderId of folders) await deleteChat(projectPath, folderId)
+  if (folders.length > 0) {
+    // Best effort: the tree is saved already, a damaged cards file is not a
+    // reason to fail the deletion.
+    await withLock(cardsLock(projectPath), () => deleteCardsOf(projectPath, folders)).catch(() => undefined)
+  }
+}
 
 /** Ensures the .bookproj extension on the path and derives the project title. */
 function normalizeProjectPath(rawPath: string): { projectPath: string; title: string } {
@@ -262,13 +285,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         const manifest = await readManifest(projectPath)
         const { tree, removed } = removeNode(manifest.tree, nodeId)
         const saved = await writeManifest(projectPath, { ...manifest, tree })
-        if (removed) {
-          // Delete contents and notes of every document in the removed subtree.
-          for (const docId of collectDocumentIds([removed])) {
-            await deleteDocument(projectPath, docId)
-            await deleteNote(projectPath, docId)
-          }
-        }
+        if (removed) await eraseSubtrees(projectPath, [removed])
         return saved
       })
   )
@@ -305,23 +322,18 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         const saved = await writeManifest(projectPath, { ...manifest, tree })
 
         // Copy each document's contents from the original to the duplicate.
-        for (const [fromId, toId] of pairDocumentIds(original, copy)) {
+        for (const [fromId, toId] of pairNodeIds(original, copy, 'document')) {
           const content = (await readDocument(projectPath, fromId)) ?? createEmptyDocument()
           await writeDocument(projectPath, toId, content)
+        }
+        for (const [fromId, toId] of pairNodeIds(original, copy, 'canvas')) {
+          await writeCanvas(projectPath, toId, await readCanvas(projectPath, fromId))
         }
         return { manifest: saved, nodeId: copy.id }
       })
   )
 
   // --- Trash ---
-
-  // Delete content and note files of all documents in the subtrees.
-  const eraseSubtrees = async (projectPath: string, roots: TreeNode[]): Promise<void> => {
-    for (const docId of collectDocumentIds(roots)) {
-      await deleteDocument(projectPath, docId)
-      await deleteNote(projectPath, docId)
-    }
-  }
 
   ipcMain.handle(
     IpcChannels.trashMove,

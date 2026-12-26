@@ -113,7 +113,7 @@ function dataUrlBlob(src: string): Blob {
 const needsAdoption = (src: unknown): src is string => typeof src === 'string' && !IMAGE_SRC_PATTERN.test(src)
 
 /** Decode a picture and bring it to PNG or JPEG, at most MAX_SIDE wide or tall. */
-async function preparePicture(blob: Blob): Promise<Uint8Array> {
+export async function preparePicture(blob: Blob): Promise<Uint8Array> {
   if (blob.size > MAX_IMAGE_BYTES) throw new Error(tGlobal('main.errImageTooBig'))
   const url = URL.createObjectURL(blob)
   try {

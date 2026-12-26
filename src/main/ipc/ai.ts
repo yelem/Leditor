@@ -18,6 +18,7 @@ import {
 } from '@shared/ai-types'
 import { getSettings, withSettingsLock } from '../services/settings'
 import { createProvider, type AiProvider } from '../services/ai-provider'
+import { EmptyReplyError, READING_REASONING } from '../services/ai-base'
 import {
   deleteKey,
   getKey,
@@ -106,6 +107,9 @@ async function draftProvider(draft: AiProfileDraft): Promise<AiProvider> {
 // in a processing state forever. The margin is generous — local models
 // generate slowly; the user can always cancel earlier by hand.
 const REQUEST_TIMEOUT_MS = 600_000
+
+/** Reply budget of one whole-reply request (lists of facts with quotes). */
+const COMPLETE_MAX_TOKENS = 16384
 
 export function registerAiIpc(): void {
   // Active requests (for user-initiated cancellation).
@@ -217,6 +221,32 @@ export function registerAiIpc(): void {
     async (_e, requestId: string, text: string, instruction: string): Promise<string> => {
       const provider = await activeProvider()
       return withAbort(requestId, (signal) => provider.improveText(text, instruction, { signal }))
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.aiComplete,
+    async (event, requestId: string, messages: AiChatMessage[]): Promise<string> => {
+      const provider = await activeProvider()
+      const { ai } = await getSettings()
+      const reasoning = READING_REASONING[ai.effort]
+      // Signs of life, as the first of each kind: a long silence looks like a hang.
+      let last = ''
+      const sign = (type: 'thinking' | 'delta'): void => {
+        if (type === last || event.sender.isDestroyed()) return
+        last = type
+        event.sender.send(IpcChannels.aiStream, { type, requestId, text: '' })
+      }
+      const signs = { onThinking: () => sign('thinking'), onDelta: () => sign('delta') }
+      return withAbort(requestId, async (signal) => {
+        try {
+          return await provider.chat(messages, { signal, reasoning, maxTokens: COMPLETE_MAX_TOKENS, ...signs })
+        } catch (error) {
+          // The reasoning ate the whole budget: once more with twice as much.
+          if (!(error instanceof EmptyReplyError)) throw error
+          return provider.chat(messages, { signal, reasoning, maxTokens: COMPLETE_MAX_TOKENS * 2, ...signs })
+        }
+      })
     }
   )
 

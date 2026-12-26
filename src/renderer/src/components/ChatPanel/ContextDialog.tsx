@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect } from 'react'
 import type { TreeNode } from '@shared/project-types'
 import {
   type ContextMode,
   type WorkContext,
-  MAX_INSTRUCTIONS_CHARS,
-  pickState,
-  setPicked
+  MAX_INSTRUCTIONS_CHARS
 } from '@shared/context-selection'
 import type { TranslationKey } from '@shared/i18n'
 import { useT } from '@renderer/lib/i18n'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 import { Icon } from '@renderer/components/common/Icon'
+import { ChapterTree } from './ChapterTree'
 // The same dialog shell, cards and radio rows as the export dialog, and the
 // close and small buttons of the settings.
 import '@renderer/components/Export/export.css'
@@ -21,20 +20,6 @@ const MODES: Array<{ value: ContextMode; labelKey: TranslationKey; hintKey: Tran
   { value: 'full', labelKey: 'ctx.full', hintKey: 'ctx.fullHint' },
   { value: 'summary', labelKey: 'ctx.summary', hintKey: 'ctx.summaryHint' }
 ]
-
-/** Folders to show expanded at first: those with only some chapters picked. */
-function partlyPicked(tree: TreeNode[], ids: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>()
-  const walk = (nodes: TreeNode[]): void => {
-    for (const n of nodes) {
-      if (pickState(n, ids, false) !== 'partial') continue
-      out.add(n.id)
-      walk(n.children)
-    }
-  }
-  walk(tree)
-  return out
-}
 
 interface ContextDialogProps {
   tree: TreeNode[]
@@ -66,8 +51,6 @@ export function ContextDialog(props: ContextDialogProps): JSX.Element {
   const { tree, activeDocId, workName, value, onChange, chapters, summaries, progress, onClose } = props
   const t = useT()
   useFrameDim(true)
-  const ids = useMemo(() => new Set(value.nodeIds), [value.nodeIds])
-  const [expanded, setExpanded] = useState(() => partlyPicked(tree, ids))
   const missing = chapters.filter((c) => !(c.id in summaries)).length
 
   useEffect(() => {
@@ -77,54 +60,6 @@ export function ContextDialog(props: ContextDialogProps): JSX.Element {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-
-  const toggleFolder = (id: string): void =>
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-
-  const renderNodes = (nodes: TreeNode[], depth: number, inherited: boolean): JSX.Element[] =>
-    nodes.flatMap((node) => {
-      const state = pickState(node, ids, inherited)
-      const isFolder = node.type === 'folder'
-      const isOpen = expanded.has(node.id)
-      const row = (
-        <div key={node.id} className={`assist__row${isFolder ? ' assist__row--folder' : ''}`} style={{ paddingLeft: depth * 16 }}>
-          {isFolder && node.children.length > 0 ? (
-            <button
-              type="button"
-              className="assist__toggle"
-              aria-expanded={isOpen}
-              aria-label={t(isOpen ? 'ctx.collapse' : 'ctx.expand')}
-              onClick={() => toggleFolder(node.id)}
-            >
-              <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
-            </button>
-          ) : (
-            <span className="assist__spacer" />
-          )}
-          <label className="assist__label" title={node.title}>
-            <input
-              type="checkbox"
-              checked={state === 'on'}
-              ref={(el) => {
-                if (el) el.indeterminate = state === 'partial'
-              }}
-              onChange={() =>
-                onChange({ nodeIds: setPicked(tree, value.nodeIds, node.id, state !== 'on') })
-              }
-            />
-            {isFolder && <Icon name="folder" size={14} />}
-            <span className="assist__name">{node.title}</span>
-            {node.id === activeDocId && <span className="assist__open">{t('ctx.open')}</span>}
-          </label>
-        </div>
-      )
-      if (!isFolder || !isOpen) return [row]
-      return [row, ...renderNodes(node.children, depth + 1, inherited || ids.has(node.id))]
-    })
 
   return (
     <div className="export__backdrop" onMouseDown={onClose}>
@@ -154,7 +89,12 @@ export function ContextDialog(props: ContextDialogProps): JSX.Element {
               )}
             </div>
             <div className="export__card assist__tree">
-              <div>{renderNodes(tree, 0, false)}</div>
+              <ChapterTree
+                tree={tree}
+                activeDocId={activeDocId}
+                nodeIds={value.nodeIds}
+                onChange={(nodeIds) => onChange({ nodeIds })}
+              />
             </div>
             <p className="export__caption">{t('ctx.chaptersHint')}</p>
           </div>

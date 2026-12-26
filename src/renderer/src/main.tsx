@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { ProjectProvider, SettingsProvider, UiProvider } from '@renderer/store'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { installFocusTrap } from '@renderer/lib/focus-trap'
+import { installSelectEscape } from '@renderer/lib/select-escape'
 import App from './App'
 import './styles/index.css'
 
@@ -14,6 +15,7 @@ window.api.app.onWillClose(() => {
   })
 })
 
+installSelectEscape()
 installFocusTrap()
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

@@ -83,6 +83,24 @@
   white-space: nowrap;
 }
 
+.fmt__style {
+  display: grid;
+  text-align: left;
+}
+
+.fmt__style > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.fmt__style > [data-name]::before {
+  content: attr(data-name);
+}
+
+.fmt__style > .is-shown {
+  visibility: visible;
+}
+
 .fmt__caret {
   opacity: 0.6;
 }
@@ -105,7 +123,7 @@
 }
 
 .fmt__spacer {
-  flex: 1 0 12px;
+  flex: 1 0 6px;
 }
 
 /* Paragraph style dropdown. */
@@ -143,6 +161,45 @@
 
 .fmt__menu-item.is-active {
   color: var(--accent);
+}
+
+/* The marker: its color under the icon, the other colors behind the arrow. */
+.fmt__marker {
+  display: flex;
+}
+
+.fmt__marker > .fmt__btn:first-child {
+  position: relative;
+}
+
+.fmt__marker-color {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  left: 6px;
+  height: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.fmt__marker > .fmt__marker-more {
+  min-width: 14px;
+  padding: 0;
+}
+
+.fmt__marker-menu .fmt__menu-item:disabled {
+  color: var(--text-faint);
+  background: none;
+}
+
+.fmt__marker-menu {
+  min-width: 0;
+}
+
+.fmt__marker-colors {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 6px;
+  padding: 6px;
 }
 
 /* Link popover. */
@@ -406,9 +463,46 @@
 }
 
 .editor__prose mark {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: inherit;
+  background: color-mix(in srgb, var(--marker, var(--accent)) 35%, transparent);
   border-radius: 2px;
   padding: 0 1px;
+}
+
+.editor__prose mark[data-color='yellow'] {
+  --marker: var(--cv-yellow);
+}
+
+.editor__prose mark[data-color='orange'] {
+  --marker: var(--cv-orange);
+}
+
+.editor__prose mark[data-color='red'] {
+  --marker: var(--cv-red);
+}
+
+.editor__prose mark[data-color='pink'] {
+  --marker: var(--cv-pink);
+}
+
+.editor__prose mark[data-color='purple'] {
+  --marker: var(--cv-purple);
+}
+
+.editor__prose mark[data-color='blue'] {
+  --marker: var(--cv-blue);
+}
+
+.editor__prose mark[data-color='teal'] {
+  --marker: var(--cv-teal);
+}
+
+.editor__prose mark[data-color='green'] {
+  --marker: var(--cv-green);
+}
+
+.editor__prose mark[data-color='gray'] {
+  --marker: var(--cv-gray);
 }
 
 .editor__prose code {
@@ -740,6 +834,39 @@
 }
 
 /* AI action error row. */
+/* The way back to the canvas a chapter was opened from. */
+.editor__return {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.editor__return-btn,
+.editor__return-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.editor__return-btn:hover,
+.editor__return-close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
 .editor__ai-error {
   display: flex;
   align-items: center;

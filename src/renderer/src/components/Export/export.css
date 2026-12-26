@@ -59,6 +59,8 @@
 
 .export__col--side {
   flex: 0 0 300px;
+  /* Its width is its own, however long the words in it are. */
+  min-width: 0;
   gap: 20px;
 }
 
@@ -394,6 +396,11 @@
   border: none;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.export__footer .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .export__run:disabled {

@@ -7,13 +7,17 @@ import type { TranslationKey } from '@shared/i18n'
 import {
   CHAT_ROLE,
   MAX_CHAPTER_CHARS,
+  canvasPart,
+  cardsPart,
   currentChapterPart,
   fullChaptersPart,
   instructionsPart,
   summariesPart
 } from '@shared/chat-prompt'
 import { documentToText } from '@shared/document-text'
-import { exportWorkId } from '@shared/export-work'
+import { canvasToText } from '@shared/canvas-text'
+import { CARD_KINDS } from '@shared/card-types'
+import { useFieldNames, useWork } from '@renderer/components/Cards/use-work'
 import { useDocVersion, useProject, useSettings, useUi } from '@renderer/store'
 import { documentsWithPath, findNodeTitle } from '@renderer/lib/tree'
 import { useT } from '@renderer/lib/i18n'
@@ -22,6 +26,7 @@ import { ipcErrorText } from '@renderer/lib/ipc-error'
 import './chat-panel.css'
 import { Icon } from '@renderer/components/common/Icon'
 import { ContextDialog } from './ContextDialog'
+import { clearChat, sendMessage, setDraft, stopReply, useChat } from './chat-store'
 import { useChatContext } from './use-chat-context'
 
 // Cap on the history that is sent: a long chat must not hit the model's
@@ -89,32 +94,26 @@ const MessageBubble = memo(function MessageBubble({
   )
 })
 
-function setLastAssistant(messages: AiChatMessage[], updater: (prev: string) => string): AiChatMessage[] {
-  if (messages.length === 0) return messages
-  const last = messages[messages.length - 1]
-  if (last.role !== 'assistant') return messages
-  return [...messages.slice(0, -1), { ...last, content: updater(last.content) }]
-}
-
 export function ChatPanel(): JSX.Element {
   const t = useT()
-  const { projectPath, manifest, activeDocId } = useProject()
+  const { projectPath, manifest, activeDocId: lastDocId, canvasId, restoreCount } = useProject()
+  // An open canvas takes the chapter's place.
+  const activeDocId = canvasId ? null : lastDocId
   const docVersion = useDocVersion()
   const { settings } = useSettings()
 
-  const [messages, setMessages] = useState<AiChatMessage[]>([])
-  const [input, setInput] = useState('')
-  const [streaming, setStreaming] = useState(false)
   const [includeDoc, setIncludeDoc] = useState(true)
-  // Other chapters and instructions belong to the work the open chapter is in
-  // (its top-level folder): a project may hold several books.
-  const workId = useMemo(
-    () => (manifest ? (exportWorkId(manifest.tree, 'current', activeDocId) ?? '') : ''),
-    [manifest, activeDocId]
-  )
-  const workName = manifest && workId ? findNodeTitle(manifest.tree, workId) : null
-  const chatContext = useChatContext(projectPath, workId)
+  // The conversation, other chapters and instructions belong to the work the
+  // open chapter is in (its top-level folder): a project may hold several books.
+  const { id: workId, name: workName, cards, all: allCards } = useWork()
+  const fieldNames = useFieldNames()
+  const chatContext = useChatContext(projectPath, workId, restoreCount)
   const picked = chatContext.work
+  const chat = useChat(projectPath, workId)
+  const { messages, ready: chatReady, streaming, thinkingSince, draft: input } = chat
+  const setInput = (text: string): void => {
+    if (projectPath) setDraft(projectPath, workId, text)
+  }
   // The dialog with both, and where it starts.
   const [dialog, setDialog] = useState<'chapters' | 'instructions' | null>(null)
   const closeDialog = useCallback(() => setDialog(null), [])
@@ -124,25 +123,10 @@ export function ChatPanel(): JSX.Element {
   const [genError, setGenError] = useState<string | null>(null)
   const [chapterChars, setChapterChars] = useState(0)
   const [othersChars, setOthersChars] = useState(0)
-  // When a reasoning model started deliberating (null — it is not, or the
-  // answer has already begun). Only a sign of life: the reasoning text itself
-  // is never streamed or stored.
-  const [thinkingSince, setThinkingSince] = useState<number | null>(null)
   const [thinkingSec, setThinkingSec] = useState(0)
 
-  const reqRef = useRef<string | null>(null)
-  const messagesRef = useRef(messages)
-  messagesRef.current = messages
-  const pathRef = useRef(projectPath)
-  pathRef.current = projectPath
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  // Streaming buffer: accumulated deltas are applied to state once per frame
-  // (requestAnimationFrame), not per token — with a fast stream this keeps
-  // re-rendering of the growing reply within the frame budget.
-  const bufferRef = useRef('')
-  const rafRef = useRef<number | null>(null)
-
   const activeProfile = settings.ai.profiles.find((p) => p.id === settings.ai.activeProfileId)
 
   const docTitle = useMemo(
@@ -157,29 +141,15 @@ export function ChatPanel(): JSX.Element {
     return documentsWithPath(manifest.tree).filter((d) => ids.has(d.id) && d.id !== activeDocId)
   }, [manifest, picked.nodeIds, activeDocId])
 
-  // Load history and the summaries cache when a project opens.
+  // Load the summaries cache when a project opens.
   useEffect(() => {
-    // A reply still streaming belongs to the previous project: drop it, or it
-    // would be appended to — and saved into — the new project's chat.
-    const pending = reqRef.current
-    if (pending) {
-      reqRef.current = null
-      bufferRef.current = ''
-      setStreaming(false)
-      setThinkingSince(null)
-      void window.api.ai.abort(pending)
-    }
     setDialog(null)
     setGenError(null)
     if (!projectPath) {
-      setMessages([])
       setSummaries({})
       return
     }
     let cancelled = false
-    window.api.workspace.loadChat(projectPath).then((m) => {
-      if (!cancelled) setMessages(m)
-    })
     window.api.workspace.loadSummaries(projectPath).then((s) => {
       if (!cancelled) setSummaries(s)
     })
@@ -188,48 +158,18 @@ export function ChatPanel(): JSX.Element {
     }
   }, [projectPath])
 
-  const saveChat = useCallback((msgs: AiChatMessage[]) => {
-    if (pathRef.current) void window.api.workspace.saveChat(pathRef.current, msgs).catch(() => undefined)
-  }, [])
-
-  // Merge accumulated deltas into state (called from rAF).
-  const flushBuffer = useCallback(() => {
-    rafRef.current = null
-    const chunk = bufferRef.current
-    if (!chunk) return
-    bufferRef.current = ''
-    setMessages((m) => setLastAssistant(m, (prev) => prev + chunk))
-  }, [])
-
-  // End the current request: flush (or discard) the stream buffer, release the
-  // UI and save the history. `errorText` replaces the reply when the request
-  // failed. Every exit path goes through here — a request that ends without it
-  // would leave the panel stuck in the streaming state.
-  const finishRequest = useCallback(
-    (errorText: string | null) => {
-      if (rafRef.current != null) {
-        cancelAnimationFrame(rafRef.current)
-        rafRef.current = null
-      }
-      const chunk = bufferRef.current
-      bufferRef.current = ''
-      if (errorText != null) setMessages((m) => setLastAssistant(m, () => errorText))
-      else if (chunk) setMessages((m) => setLastAssistant(m, (prev) => prev + chunk))
-      setStreaming(false)
-      setThinkingSince(null)
-      reqRef.current = null
-      // messagesRef updates by the next tick — save then.
-      setTimeout(() => saveChat(messagesRef.current), 0)
-    },
-    [saveChat]
-  )
-
   // The open chapter's part of the context.
   const buildChapterPart = useCallback(async (): Promise<string> => {
+    if (projectPath && includeDoc && canvasId && manifest) {
+      const names = new Map(allCards.cards.map((c) => [c.id, c.name]))
+      const items = await window.api.canvas.load(projectPath, canvasId)
+      const text = canvasToText(items, (id) => names.get(id) ?? findNodeTitle(manifest.tree, id))
+      return canvasPart(findNodeTitle(manifest.tree, canvasId) ?? 'untitled', text)
+    }
     if (!projectPath || !includeDoc || !activeDocId) return ''
     const text = await loadChapterText(projectPath, activeDocId)
     return currentChapterPart(docTitle ?? 'untitled', text)
-  }, [projectPath, activeDocId, docTitle, includeDoc])
+  }, [projectPath, activeDocId, canvasId, manifest, allCards.cards, docTitle, includeDoc])
 
   // The picked chapters' part, in tree order, with the folders they are in.
   const buildOthersPart = useCallback(async (): Promise<string> => {
@@ -246,8 +186,21 @@ export function ChatPanel(): JSX.Element {
   const rolePart = [CHAT_ROLE, instructionsPart(chatContext.instructions, picked.instructions, workName)]
     .filter(Boolean)
     .join('\n\n')
+  const cardsText = useMemo(() => {
+    if (!picked.cards) return ''
+    return cardsPart(
+      [...cards]
+        .sort((a, b) => CARD_KINDS.indexOf(a.kind) - CARD_KINDS.indexOf(b.kind))
+        .map((c) => ({
+          kind: c.kind,
+          name: c.name,
+          aliases: c.aliases,
+          fields: fieldNames[c.kind].map((f) => ({ label: f.label, text: c.fields[f.id] ?? '' })).filter((f) => f.text.trim())
+        }))
+    )
+  }, [picked.cards, cards, fieldNames])
   const buildContext = async (): Promise<string> =>
-    [rolePart, await buildOthersPart(), await buildChapterPart()].filter(Boolean).join('\n\n')
+    [rolePart, cardsText, await buildOthersPart(), await buildChapterPart()].filter(Boolean).join('\n\n')
 
   // Estimate the context size (for the what-the-model-sees indicator). Counted
   // in two parts, so an autosave does not re-read every picked chapter.
@@ -270,29 +223,7 @@ export function ChatPanel(): JSX.Element {
       cancelled = true
     }
   }, [buildOthersPart])
-  const ctxChars = projectPath ? rolePart.length + chapterChars + othersChars : 0
-
-  // Subscribe to reply streaming.
-  useEffect(() => {
-    return window.api.ai.onStream((e) => {
-      if (e.requestId !== reqRef.current) return
-      if (e.type === 'delta') {
-        // Accumulate deltas; refresh the screen once per frame.
-        bufferRef.current += e.text
-        if (rafRef.current == null) rafRef.current = requestAnimationFrame(flushBuffer)
-        // The answer has started — the deliberation is over.
-        setThinkingSince((since) => (since == null ? since : null))
-      } else if (e.type === 'thinking') {
-        // Arrives per reasoning token; the timestamp is set once, so the
-        // counter measures the whole deliberation and state is not churned.
-        setThinkingSince((since) => since ?? Date.now())
-      } else if (e.type === 'done') {
-        finishRequest(null)
-      } else if (e.type === 'error') {
-        finishRequest(t('chat.error', { msg: e.error }))
-      }
-    })
-  }, [finishRequest, flushBuffer, t])
+  const ctxChars = projectPath ? rolePart.length + cardsText.length + chapterChars + othersChars : 0
 
   // Tick the deliberation counter once a second while it runs.
   useEffect(() => {
@@ -306,65 +237,27 @@ export function ChatPanel(): JSX.Element {
     return () => window.clearInterval(timer)
   }, [thinkingSince])
 
-  // Cancel a pending frame on unmount.
-  useEffect(
-    () => () => {
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
-    },
-    []
-  )
-
   // Auto-scroll to the bottom on new messages.
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages])
 
-  const send = async (): Promise<void> => {
+  const send = (): void => {
     const text = input.trim()
-    if (!text || streaming || !projectPath) return
-    const userMsg: AiChatMessage = { role: 'user', content: text }
-    const history = [...messages, userMsg]
-    setMessages([...history, { role: 'assistant', content: '' }])
+    if (!text || streaming || !chatReady || !projectPath) return
     setInput('')
-    saveChat(history)
-
-    const requestId = crypto.randomUUID()
-    reqRef.current = requestId
-    setStreaming(true)
-    try {
-      // The chapter is read from disk: let the latest edits reach it first.
-      await flushAll()
-      const context = await buildContext()
-      const recent = trimHistory(history)
-      const toSend: AiChatMessage[] = [{ role: 'system', content: context }, ...recent]
-      await window.api.ai.chat(requestId, toSend)
-    } catch (err) {
-      // Normally the failure already arrived as an 'error' event, which cleared
-      // reqRef. If it did not (the request never reached the model — no profile,
-      // no key, a failure while building the context), finish the request here:
-      // otherwise the panel would stay in the streaming state and silently
-      // swallow every further send.
-      if (reqRef.current === requestId) {
-        finishRequest(t('chat.error', { msg: ipcErrorText(err) }))
-      }
-    }
-  }
-
-  const stop = (): void => {
-    const id = reqRef.current
-    if (!id) return
-    void window.api.ai.abort(id)
-    // The abort is answered by a 'done' event; if the request is already gone in
-    // main (nothing to abort), release the UI here so the panel stays usable.
-    window.setTimeout(() => {
-      if (reqRef.current === id) finishRequest(null)
-    }, 1000)
-  }
-
-  const clearChat = (): void => {
-    setMessages([])
-    saveChat([])
+    void sendMessage(
+      projectPath,
+      workId,
+      text,
+      async (history) => {
+        // The chapter is read from disk: let the latest edits reach it first.
+        await flushAll()
+        return [{ role: 'system', content: await buildContext() }, ...trimHistory(history)]
+      },
+      (err) => t('chat.error', { msg: typeof err === 'string' ? err : ipcErrorText(err) })
+    )
   }
 
   // Summary generation in progress: its current request, and whether to stop.
@@ -437,7 +330,9 @@ export function ChatPanel(): JSX.Element {
       {/* Context controls: what the model sees. */}
       <div className="chat__context">
         <div className="chat__context-head">
-          <span className="chat__context-title">{t('chat.contextTitle')}</span>
+          <span className="chat__context-title" title={workName ? t('chat.workTitle') : undefined}>
+            {workName ? t('chat.work', { name: workName }) : t('chat.contextTitle')}
+          </span>
           <span className="chat__ctx-size" title={t('chat.ctxSizeTitle')}>
             {t('chat.ctxChars', { n: ctxChars.toLocaleString() })}
           </span>
@@ -450,8 +345,21 @@ export function ChatPanel(): JSX.Element {
               onChange={(e) => setIncludeDoc(e.target.checked)}
             />
             {includeDoc && <Icon name="check" size={12} />}
-            <span>{t('chat.currentChapter')}</span>
+            <span>{t(canvasId ? 'chat.currentCanvas' : 'chat.currentChapter')}</span>
           </label>
+          {cards.length > 0 && (
+            <label className={`chat__chip${picked.cards ? ' is-on' : ''}`} title={t('chat.cardsTitle')}>
+              <input
+                type="checkbox"
+                checked={picked.cards}
+                disabled={!chatContext.ready}
+                onChange={(e) => chatContext.changeWork({ cards: e.target.checked })}
+              />
+              {picked.cards && <Icon name="check" size={12} />}
+              <span>{t('chat.cards')}</span>
+              <span className="chat__chip-count">{cards.length}</span>
+            </label>
+          )}
           <button
             type="button"
             className={`chat__chip${others.length > 0 ? ' is-on' : ''}`}
@@ -490,9 +398,9 @@ export function ChatPanel(): JSX.Element {
           <div className="chat__empty">
             {t('chat.noProfile')}
           </div>
-        ) : messages.length === 0 ? (
+        ) : !chatReady && messages.length === 0 ? null : messages.length === 0 ? (
           <div className="chat__empty">
-            {t('chat.emptyHint')}
+            {t(canvasId ? 'chat.emptyHintCanvas' : 'chat.emptyHint')}
           </div>
         ) : (
           messages.map((m, i) => (
@@ -529,7 +437,7 @@ export function ChatPanel(): JSX.Element {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
-                void send()
+                send()
               }
             }}
             placeholder={activeProfile ? t('chat.inputPlaceholder') : t('chat.configureFirst')}
@@ -539,7 +447,7 @@ export function ChatPanel(): JSX.Element {
             <button
               type="button"
               className="chat__icon-btn"
-              onClick={clearChat}
+              onClick={() => projectPath && clearChat(projectPath, workId)}
               disabled={messages.length === 0}
               title={t('chat.clear')}
               aria-label={t('chat.clear')}
@@ -553,7 +461,7 @@ export function ChatPanel(): JSX.Element {
               <button
                 type="button"
                 className="chat__send is-stop"
-                onClick={stop}
+                onClick={() => projectPath && stopReply(projectPath, workId)}
                 title={t('chat.stop')}
                 aria-label={t('chat.stop')}
               >
@@ -563,7 +471,7 @@ export function ChatPanel(): JSX.Element {
               <button
                 type="button"
                 className="chat__send"
-                onClick={() => void send()}
+                onClick={() => send()}
                 disabled={!input.trim() || !projectPath || !activeProfile}
                 title={t('chat.send')}
                 aria-label={t('chat.send')}

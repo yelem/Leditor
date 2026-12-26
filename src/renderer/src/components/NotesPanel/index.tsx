@@ -160,6 +160,8 @@ export function NotesPanel(): JSX.Element {
   useEffect(() => {
     if (!fontSizeOpen && !selFontSizeOpen) return
     const onDown = (e: MouseEvent): void => {
+      // The button of the open one closes it itself.
+      if ((e.target as Element).closest('.notes__fontsize-btn[aria-expanded=true]')) return
       if (fontSizeRef.current && !fontSizeRef.current.contains(e.target as Node)) {
         setFontSizeOpen(false)
       }
@@ -230,6 +232,7 @@ export function NotesPanel(): JSX.Element {
         <button
           type="button"
           className={`notes__fontsize-btn${fontSizeOpen ? ' is-active' : ''}`}
+          aria-expanded={fontSizeOpen}
           title={t('notes.fontSizeAllTooltip')}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setFontSizeOpen((v) => !v)}
@@ -253,6 +256,7 @@ export function NotesPanel(): JSX.Element {
         <button
           type="button"
           className={`notes__fontsize-btn${selFontSizeOpen ? ' is-active' : ''}`}
+          aria-expanded={selFontSizeOpen}
           title={t('notes.selectionFontSizeTooltip')}
           disabled={!hasSelection}
           onMouseDown={(e) => e.preventDefault()}

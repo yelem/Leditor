@@ -53,7 +53,16 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 export function Editor(): JSX.Element {
   const t = useT()
-  const { projectPath, manifest, activeDocId, updateSettings, bumpDocVersion } = useProject()
+  const {
+    projectPath,
+    manifest,
+    activeDocId,
+    updateSettings,
+    bumpDocVersion,
+    returnCanvasId,
+    openCanvas,
+    forgetReturnCanvas
+  } = useProject()
   const { focusMode, toggleFocus, pendingFind, setPendingFind } = useUi()
   const { settings: globalSettings } = useSettings()
   const autosaveDelay = globalSettings.autosaveDelayMs
@@ -627,6 +636,18 @@ export function Editor(): JSX.Element {
         )}
       </div>
 
+      {returnCanvasId && (
+        <div className="editor__return">
+          <button type="button" className="editor__return-btn" onClick={() => openCanvas(returnCanvasId)}>
+            <UiIcon name="arrowLeft" size={14} />
+            {t('canvas.back', { name: findNodeTitle(manifest?.tree ?? [], returnCanvasId) ?? '' })}
+          </button>
+          <button type="button" className="editor__return-close" onClick={forgetReturnCanvas} aria-label={t('common.close')}>
+            <UiIcon name="x" size={13} />
+          </button>
+        </div>
+      )}
+
       {findOpen && (
         <FindBar
           key={findSeq}
@@ -669,6 +690,7 @@ export function Editor(): JSX.Element {
       <div
         className={`editor__scroll${settings.typewriterMode ? ' is-typewriter' : ''}`}
         ref={scrollRef}
+        data-ready={!activeDocId || loadedDocId === activeDocId || undefined}
       >
         {activeDocId ? (
           <div className="editor__page" style={pageStyle}>

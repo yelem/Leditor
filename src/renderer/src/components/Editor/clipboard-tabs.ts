@@ -20,6 +20,8 @@
  * "empty" paragraphs (a lone non-breaking space) become empty ones.
  */
 
+import { type HighlightColor, highlightColor } from './highlight'
+
 const INDENT_CM_PER_TAB = 1.25
 
 /**
@@ -97,6 +99,19 @@ export function wordSafeTabHtml(html: string): string {
   })
 }
 
+/** Marker colors on a white page, for programs that do not know their names. */
+const MARKER_ON_PAPER: Record<HighlightColor, string> = {
+  yellow: '#f2e1a6',
+  orange: '#f2d0b1',
+  red: '#efbeba',
+  pink: '#eec0d7',
+  purple: '#d3c2ea',
+  blue: '#b6cdef',
+  teal: '#b0d8d6',
+  green: '#bcd9bd',
+  gray: '#d6d6d6'
+}
+
 /** The editor's text look, carried into copied html. */
 export interface CopyLook {
   fontFamily: string
@@ -123,6 +138,10 @@ function inlineLook(root: Element, look: CopyLook): void {
     // Headings keep their own size; everything else takes the editor's.
     if (!/^H[1-3]$/.test(el.tagName)) el.style.fontSize = pt
     el.style.fontFamily = look.fontFamily
+  }
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('mark[data-color]'))) {
+    const color = highlightColor(el.dataset.color)
+    if (color) el.style.backgroundColor = MARKER_ON_PAPER[color]
   }
 }
 

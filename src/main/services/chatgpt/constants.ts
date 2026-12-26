@@ -16,9 +16,6 @@ export const RESOURCE = 'https://api.openai.com/v1'
 export const RESPONSES_URL = 'https://api.openai.com/v1/responses'
 export const MODELS_URL = 'https://api.openai.com/v1/models'
 
-/** Where the user reviews this app's usage and limits. */
-export const USAGE_URL = 'https://chatgpt.com/settings/usage'
-
 /** First-time registration entry point — never saved, never used to exchange a code. */
 export const DYNAMIC_CLIENT_ID = 'dynamic_agent_client'
 

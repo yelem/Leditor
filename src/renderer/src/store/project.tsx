@@ -10,7 +10,9 @@ import {
 } from 'react'
 import type { NodeType, ProjectManifest, ProjectSettings } from '@shared/project-types'
 import { findNode } from '@renderer/lib/tree'
+import { turnTo } from '@renderer/lib/center-transition'
 import { flushAll } from '@renderer/lib/flush-registry'
+import { reloadCards } from './cards'
 import { tGlobal } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 
@@ -27,6 +29,14 @@ interface ProjectState {
   combinedScope: CombinedScope | null
   /** Active card board (or null). Same scopes as the combined view. */
   boardScope: CombinedScope | null
+  /** Open canvas (or null). */
+  canvasId: string | null
+  /** What to show on the open canvas: an item id, once per `seq`. */
+  canvasFocus: { itemId: string; seq: number } | null
+  /** The canvas the open chapter was entered from: offered to go back to. */
+  returnCanvasId: string | null
+  /** Grows with every restored backup: what was read from disk is outdated. */
+  restoreCount: number
 }
 
 interface ProjectContextValue extends ProjectState {
@@ -36,6 +46,14 @@ interface ProjectContextValue extends ProjectState {
   openProjectByPath: (path: string) => Promise<void>
   closeProject: () => void
   selectDocument: (nodeId: string) => void
+  /** Open a canvas; `itemId` — brought to the middle and selected. */
+  openCanvas: (nodeId: string, itemId?: string) => void
+  /** Leave the canvas for the chapter that was open. */
+  closeCanvas: () => void
+  /** Open a chapter from the open canvas, with a way back to it. */
+  openFromCanvas: (docId: string) => void
+  /** Drop the way back to the canvas. */
+  forgetReturnCanvas: () => void
   /** Save the manifest to disk and update the state. */
   saveManifest: (manifest: ProjectManifest) => Promise<void>
   /** Change the project's writing-area settings (saved to project.json). */
@@ -77,7 +95,14 @@ interface ProjectContextValue extends ProjectState {
   setSynopsis: (nodeId: string, synopsis: string) => Promise<void>
 }
 
+export const NEW_NODE_TITLE = {
+  folder: 'tree.newFolder',
+  document: 'tree.newDocument',
+  canvas: 'tree.newCanvas'
+} as const satisfies Record<NodeType, string>
+
 const LAST_PROJECT_KEY = 'book-editor.lastProjectPath'
+const lastCanvasKey = (projectPath: string): string => `book-editor.lastCanvas:${projectPath}`
 const lastDocKey = (projectPath: string): string => `book-editor.lastDoc:${projectPath}`
 
 const INITIAL_STATE: ProjectState = {
@@ -87,8 +112,15 @@ const INITIAL_STATE: ProjectState = {
   busy: false,
   error: null,
   combinedScope: null,
-  boardScope: null
+  boardScope: null,
+  canvasId: null,
+  canvasFocus: null,
+  returnCanvasId: null,
+  restoreCount: 0
 }
+
+/** The center shows one thing: every other view gives way. */
+const CENTER_CLEAR = { combinedScope: null, boardScope: null, canvasId: null } as const
 
 const ProjectContext = createContext<ProjectContextValue | null>(null)
 const DocVersionContext = createContext(0)
@@ -116,6 +148,9 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       // Restore the last open chapter if it still exists.
       const lastDoc = localStorage.getItem(lastDocKey(result.projectPath))
       const activeDocId = lastDoc && findNode(result.manifest.tree, lastDoc) ? lastDoc : null
+      const lastCanvas = localStorage.getItem(lastCanvasKey(result.projectPath))
+      const canvasId =
+        lastCanvas && findNode(result.manifest.tree, lastCanvas)?.type === 'canvas' ? lastCanvas : null
       setState({
         projectPath: result.projectPath,
         manifest: result.manifest,
@@ -123,7 +158,11 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         busy: false,
         error: null,
         combinedScope: null,
-        boardScope: null
+        boardScope: null,
+        canvasId,
+        canvasFocus: null,
+        returnCanvasId: null,
+        restoreCount: 0
       })
       setDocVersion((v) => v + 1)
       // Snapshot on open (main decides based on settings).
@@ -216,28 +255,71 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       // Reset the active document and flush pending autosaves BEFORE the
       // restore — otherwise the editor's debounce timer could fire after the
       // files are replaced and overwrite the restored state with old content.
-      setState((s) => ({ ...s, activeDocId: null }))
+      setState((s) => ({ ...s, activeDocId: null, canvasId: null }))
       await flushAll()
       const manifest = await window.api.backup.restore(path, id)
-      setState((s) => ({ ...s, manifest, activeDocId: null }))
+      setState((s) => ({
+        ...s,
+        manifest,
+        activeDocId: null,
+        canvasId: null,
+        returnCanvasId: null,
+        restoreCount: s.restoreCount + 1
+      }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
   }, [])
 
-  const selectDocument = useCallback((nodeId: string) => {
+  const selectDocument = useCallback((nodeId: string, returnTo?: string) => {
     const path = stateRef.current.projectPath
-    if (path) localStorage.setItem(lastDocKey(path), nodeId)
-    // Selecting a document exits the combined view and the board.
-    setState((s) => ({ ...s, activeDocId: nodeId, combinedScope: null, boardScope: null }))
+    if (path) {
+      localStorage.setItem(lastDocKey(path), nodeId)
+      localStorage.removeItem(lastCanvasKey(path))
+    }
+    // Selecting a document exits the combined view, the board and the canvas.
+    const apply = (): void =>
+      setState((s) => ({ ...s, ...CENTER_CLEAR, activeDocId: nodeId, returnCanvasId: returnTo ?? null }))
+    if (stateRef.current.canvasId) turnTo('text', apply)
+    else apply()
   }, [])
 
+  const openCanvas = useCallback((nodeId: string, itemId?: string) => {
+    const path = stateRef.current.projectPath
+    if (path) localStorage.setItem(lastCanvasKey(path), nodeId)
+    const apply = (): void =>
+      setState((s) => ({
+        ...s,
+        ...CENTER_CLEAR,
+        canvasId: nodeId,
+        canvasFocus: itemId ? { itemId, seq: (s.canvasFocus?.seq ?? 0) + 1 } : null,
+        returnCanvasId: null
+      }))
+    if (stateRef.current.canvasId) apply()
+    else turnTo('canvas', apply)
+  }, [])
+
+  const closeCanvas = useCallback(() => {
+    const path = stateRef.current.projectPath
+    if (path) localStorage.removeItem(lastCanvasKey(path))
+    turnTo('text', () => setState((s) => ({ ...s, canvasId: null, returnCanvasId: null })))
+  }, [])
+
+  const openFromCanvas = useCallback(
+    (docId: string) => {
+      selectDocument(docId, stateRef.current.canvasId ?? undefined)
+    },
+    [selectDocument]
+  )
+
+  const forgetReturnCanvas = useCallback(() => setState((s) => ({ ...s, returnCanvasId: null })), [])
+
   const showCombined = useCallback((scope: CombinedScope) => {
-    setState((s) => ({ ...s, combinedScope: scope, boardScope: null }))
+    setState((s) => ({ ...s, ...CENTER_CLEAR, combinedScope: scope }))
   }, [])
 
   const showBoard = useCallback((scope: CombinedScope) => {
-    setState((s) => ({ ...s, boardScope: scope, combinedScope: null }))
+    setState((s) => ({ ...s, ...CENTER_CLEAR, boardScope: scope }))
   }, [])
 
   const closeBoard = useCallback(() => {
@@ -293,7 +375,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       const path = stateRef.current.projectPath
       if (!path) return null
       try {
-        const title = type === 'folder' ? tGlobal('tree.newFolder') : tGlobal('tree.newDocument')
+        const title = tGlobal(NEW_NODE_TITLE[type])
         const { manifest, nodeId } = await window.api.tree.create(
           path,
           parentId,
@@ -304,15 +386,17 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         setState((s) => ({
           ...s,
           manifest,
-          activeDocId: type === 'document' ? nodeId : s.activeDocId
+          // A new chapter takes the place of an open canvas.
+          ...(type === 'document' ? { activeDocId: nodeId, canvasId: null, returnCanvasId: null } : {})
         }))
+        if (type === 'canvas') openCanvas(nodeId)
         return nodeId
       } catch (err) {
         setState((s) => ({ ...s, error: errorMessage(err) }))
         return null
       }
     },
-    []
+    [openCanvas]
   )
 
   const renameTreeNode = useCallback(async (nodeId: string, title: string): Promise<void> => {
@@ -332,7 +416,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       const activeStillExists = s.activeDocId
         ? findNode(manifest.tree, s.activeDocId) !== null
         : false
-      return { ...s, manifest, activeDocId: activeStillExists ? s.activeDocId : null }
+      const canvas = (id: string | null): string | null =>
+        id && findNode(manifest.tree, id) ? id : null
+      return {
+        ...s,
+        manifest,
+        activeDocId: activeStillExists ? s.activeDocId : null,
+        canvasId: canvas(s.canvasId),
+        returnCanvasId: canvas(s.returnCanvasId)
+      }
     })
   }, [])
 
@@ -364,7 +456,11 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     const path = stateRef.current.projectPath
     if (!path) return
     try {
+      // Cards of a folder go with it: the last edits must be in the file
+      // before, and what is left of them is read again after.
+      await flushAll()
       const manifest = await window.api.trash.delete(path, nodeId)
+      reloadCards(path)
       setState((s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
@@ -375,7 +471,9 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     const path = stateRef.current.projectPath
     if (!path) return
     try {
+      await flushAll()
       const manifest = await window.api.trash.empty(path)
+      reloadCards(path)
       setState((s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
@@ -419,6 +517,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       openProjectByPath,
       closeProject,
       selectDocument,
+      openCanvas,
+      closeCanvas,
+      openFromCanvas,
+      forgetReturnCanvas,
       saveManifest,
       updateSettings,
       clearError,
@@ -446,6 +548,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       openProjectByPath,
       closeProject,
       selectDocument,
+      openCanvas,
+      closeCanvas,
+      openFromCanvas,
+      forgetReturnCanvas,
       saveManifest,
       updateSettings,
       clearError,

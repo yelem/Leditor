@@ -17,6 +17,8 @@ export interface WorkContext {
   nodeIds: string[]
   /** The user's standing instructions for this work. */
   instructions: string
+  /** Send the story cards of this work. */
+  cards: boolean
 }
 
 /**
@@ -34,7 +36,12 @@ export interface ProjectChatContext {
 /** Instructions go with every message: they are kept short. */
 export const MAX_INSTRUCTIONS_CHARS = 4000
 
-export const DEFAULT_WORK_CONTEXT: WorkContext = { mode: 'full', nodeIds: [], instructions: '' }
+export const DEFAULT_WORK_CONTEXT: WorkContext = {
+  mode: 'full',
+  nodeIds: [],
+  instructions: '',
+  cards: true
+}
 
 export type PickState = 'on' | 'off' | 'partial'
 
@@ -56,7 +63,9 @@ export function sanitizeChatContext(data: unknown): ProjectChatContext {
         nodeIds: Array.isArray(work.nodeIds)
           ? [...new Set(work.nodeIds.filter((n): n is string => typeof n === 'string'))]
           : [],
-        instructions: instructionsText(work.instructions)
+        instructions: instructionsText(work.instructions),
+        // Absent in files written before there were cards.
+        cards: work.cards !== false
       }
     ]
   })

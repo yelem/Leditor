@@ -12,6 +12,7 @@ import { registerBackupIpc, snapshotOnQuitIfNeeded } from './ipc/backup'
 import { registerDialogIpc } from './ipc/dialog'
 import { registerAiIpc } from './ipc/ai'
 import { chatGptSessions, initChatGpt } from './services/chatgpt/instance'
+import { registerCanvasIpc } from './ipc/canvas'
 import { registerWorkspaceIpc } from './ipc/workspace'
 import { registerExportIpc } from './ipc/export'
 import { registerUpdateIpc } from './ipc/updater'
@@ -251,6 +252,18 @@ function createWindow(): void {
           click: () => win.webContents.send(IpcChannels.editorAiAction, 'grammar')
         })
       )
+      // A short selection may be a name: its story card.
+      const name = params.selectionText.replace(/\s+/g, ' ').trim()
+      if (name.length <= 80) {
+        for (const kind of ['create', 'show'] as const) {
+          menu.append(
+            new MenuItem({
+              label: tMain(kind === 'create' ? 'main.menuCreateCard' : 'main.menuShowCard'),
+              click: () => win.webContents.send(IpcChannels.editorCardAction, kind, name)
+            })
+          )
+        }
+      }
     }
     menu.popup()
   })
@@ -387,6 +400,9 @@ function registerIpcHandlers(): void {
     )
     .catch(() => undefined)
   registerAiIpc()
+
+  // Canvases and story cards.
+  registerCanvasIpc()
 
   // Workspace data: chat, chapter summaries.
   registerWorkspaceIpc()

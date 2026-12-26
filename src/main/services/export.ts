@@ -166,7 +166,7 @@ export async function exportProject(
     }
   } else if (options.granularity === 'selection') {
     for (const node of topLevelSelection(manifest.tree, new Set(options.nodeIds ?? []))) {
-      const docs = node.type === 'folder' ? collectDocs(node.children) : [{ id: node.id, title: node.title }]
+      const docs = collectDocs([node])
       if (docs.length === 0) continue
       const sections = await Promise.all(docs.map((d) => loadSection(d.id, d.title)))
       units.push({ title: node.title, sections })
@@ -178,7 +178,7 @@ export async function exportProject(
   } else {
     // perFolder: each top-level node becomes a separate file.
     for (const node of manifest.tree) {
-      const docs = node.type === 'folder' ? collectDocs(node.children) : [{ id: node.id, title: node.title }]
+      const docs = collectDocs([node])
       if (docs.length === 0) continue
       const sections = await Promise.all(docs.map((d) => loadSection(d.id, d.title)))
       units.push({ title: node.title, sections })

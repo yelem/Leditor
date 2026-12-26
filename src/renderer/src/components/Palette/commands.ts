@@ -4,6 +4,9 @@ import { useProject, useSettings, useUi } from '@renderer/store'
 import { collectDocuments, indexTree } from '@renderer/lib/tree'
 import { useT, type TranslationKey } from '@renderer/lib/i18n'
 import { pickPicturesForChapter } from '@renderer/components/Editor/image'
+import { useBookCanvas } from '@renderer/components/Canvas/book-canvas'
+import { openCardsDialog } from '@renderer/components/Cards/cards-ui'
+import { workOf } from '@shared/card-types'
 
 /** A keyboard shortcut: always with Ctrl (⌘ on macOS), matched by physical key. */
 export interface Shortcut {
@@ -68,7 +71,10 @@ export function useCommands(): Command[] {
   const ui = useUi()
   const project = useProject()
   const { toggleTheme } = useSettings()
-  const { manifest, activeDocId, combinedScope, boardScope } = project
+  const bookCanvas = useBookCanvas()
+  const { manifest, activeDocId, combinedScope, boardScope, canvasId } = project
+  // The center shows a chapter in the editor, not one of the other views.
+  const inEditor = activeDocId !== null && !combinedScope && !boardScope && !canvasId
   const hasProject = manifest !== null
 
   return useMemo(() => {
@@ -85,11 +91,12 @@ export function useCommands(): Command[] {
     // New node next to the open chapter (or at the end of the project).
     const createNear = (type: NodeType): void => {
       const idx = indexTree(tree)
-      if (activeDocId && idx.nodeOf.has(activeDocId)) {
+      const open = canvasId ?? activeDocId
+      if (open && idx.nodeOf.has(open)) {
         void project.createTreeNode(
-          idx.parentOf.get(activeDocId) ?? null,
+          idx.parentOf.get(open) ?? null,
           type,
-          (idx.indexOf.get(activeDocId) ?? 0) + 1
+          (idx.indexOf.get(open) ?? 0) + 1
         )
       } else {
         void project.createTreeNode(null, type)
@@ -131,7 +138,7 @@ export function useCommands(): Command[] {
         () => {
           if (activeDocId) ui.setPendingFind({ docId: activeDocId, query: '', caseSensitive: false, index: 0 })
         },
-        { keys: { code: 'KeyF' }, elsewhere: true, enabled: activeDocId !== null && !combinedScope && !boardScope }
+        { keys: { code: 'KeyF' }, elsewhere: true, enabled: inEditor }
       ),
       cmd('chapter.next', 'cmd.nextChapter', 'navigate', () => goRelative(1), {
         keys: { code: 'PageDown' },
@@ -150,8 +157,27 @@ export function useCommands(): Command[] {
         keys: { code: 'KeyN', shift: true },
         enabled: hasProject
       }),
+      cmd('node.newCanvas', 'cmd.newCanvas', 'chapter', () => void bookCanvas.add(), { enabled: hasProject }),
+      cmd(
+        'card.new',
+        'cmd.newCard',
+        'chapter',
+        () => openCardsDialog({ type: 'new', kind: 'character', workId: workOf(tree, canvasId ?? activeDocId) }),
+        { enabled: hasProject }
+      ),
+      cmd('card.collect', 'cmd.collectCards', 'chapter', () => openCardsDialog({ type: 'collect', task: 'cards', canvasId }), {
+        enabled: hasProject
+      }),
+      cmd(
+        'card.contradictions',
+        'cmd.contradictions',
+        'chapter',
+        () => openCardsDialog({ type: 'collect', task: 'contradictions', canvasId }),
+        { enabled: hasProject }
+      ),
+      cmd('card.kinds', 'cmd.cardKinds', 'chapter', () => openCardsDialog({ type: 'kinds' }), { enabled: hasProject }),
       cmd('chapter.insertImage', 'cmd.insertImage', 'chapter', () => void pickPicturesForChapter(), {
-        enabled: activeDocId !== null && !combinedScope && !boardScope
+        enabled: inEditor
       }),
 
       cmd('view.left', 'cmd.toggleLeft', 'view', ui.toggleLeft, { keys: { code: 'Digit1', shift: true } }),
@@ -178,6 +204,10 @@ export function useCommands(): Command[] {
         },
         { enabled: hasProject }
       ),
+      cmd('view.canvas', 'cmd.canvas', 'view', canvasId ? bookCanvas.hide : bookCanvas.show, {
+        keys: { code: 'KeyM', shift: true },
+        enabled: hasProject
+      }),
       cmd('view.theme', 'cmd.toggleTheme', 'view', toggleTheme),
       cmd('view.board', 'cmd.board', 'view', () => project.showBoard({ type: 'all' }), {
         keys: { code: 'KeyK', shift: true },
@@ -206,5 +236,5 @@ export function useCommands(): Command[] {
         keys: { code: 'Slash' }
       })
     ]
-  }, [t, ui, project, toggleTheme, manifest, activeDocId, combinedScope, boardScope, hasProject])
+  }, [t, ui, project, toggleTheme, manifest, activeDocId, canvasId, bookCanvas, inEditor, hasProject])
 }

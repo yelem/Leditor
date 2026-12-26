@@ -56,6 +56,58 @@
   border-left: 1px solid var(--border);
 }
 
+/* --- Text / Canvas, at the head of the middle column --- */
+.center-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+/* A rule between the tabs and the tools of the one chosen. */
+.center-tabs::after {
+  width: 1px;
+  height: 18px;
+  margin: 0 5px 0 6px;
+  content: '';
+  background: var(--border);
+}
+
+/* Every tool went into the menu: nothing to part from the tabs. The rule
+   keeps its room, so the count of what fits stays the same. */
+.center-tabs:has(+ .fmt__spacer)::after {
+  visibility: hidden;
+}
+
+/* The words start where those of the side tabs do: 14px from the column. */
+.fmt > .center-tabs {
+  margin-left: -4px;
+}
+
+.canvas__bar > .center-tabs {
+  margin-left: -8px;
+}
+
+.center-tabs__tab {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.center-tabs__tab:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.center-tabs__tab.is-active {
+  color: var(--text);
+}
+
 /* Side-panel header (shared by the tree and the chat). */
 .panel__header {
   display: flex;
@@ -136,4 +188,67 @@ body.is-resizing .resizer-grip::after {
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
   -webkit-app-region: drag;
+}
+
+/* --- From the text to the canvas and back (see center-transition.ts) --- */
+html[data-turn] .panel--center {
+  view-transition-name: center;
+}
+
+/* The tabs stay where they are while the view under them changes. */
+html[data-turn] .center-tabs {
+  view-transition-name: center-tabs;
+}
+
+::view-transition-old(center-tabs) {
+  display: none;
+}
+
+::view-transition-new(center-tabs) {
+  animation: none;
+}
+
+/* Around the middle everything changes at once. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(center) {
+  overflow: hidden;
+  background: var(--bg);
+}
+
+::view-transition-old(center) {
+  animation: turn-out 0.12s ease-in both;
+}
+
+::view-transition-new(center) {
+  animation: turn-in 0.24s 0.06s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* The canvas is on the right of the switch, and comes from there. */
+html[data-turn='canvas'] {
+  --turn: 18px;
+}
+
+html[data-turn='text'] {
+  --turn: -18px;
+}
+
+@keyframes turn-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--turn) * -0.5));
+  }
+}
+
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--turn));
+  }
 }

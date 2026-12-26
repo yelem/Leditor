@@ -21,7 +21,9 @@ export function AppearancePopover({
 
   useEffect(() => {
     const onDown = (e: MouseEvent): void => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+      const target = e.target as Element
+      // The button it was opened with closes it itself.
+      if (ref.current && !ref.current.contains(target) && !target.closest('.fmt__view')) onClose()
     }
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()

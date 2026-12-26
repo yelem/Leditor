@@ -38,6 +38,36 @@ buildProject(PROJECT)
   manifest.tree.splice(manifest.tree.findIndex((n) => n.title === 'FindDoc') + 1, 0, part)
   fs.writeFileSync(file, JSON.stringify(manifest))
 }
+// A canvas and story cards.
+{
+  const file = path.join(PROJECT, 'project.json')
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+  manifest.tree.push({ id: 'cnv', type: 'canvas', title: 'Герои и сюжет', children: [] })
+  fs.writeFileSync(file, JSON.stringify(manifest))
+  const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  const look = { fontFamily: '', fontSize: 16, color: 'ink', align: 'left' }
+  const items = [
+    { id: 'f1', type: 'frame', x: -40, y: -60, w: 620, h: 420, title: 'Семья', color: 'blue' },
+    { id: 'c1', type: 'card', cardId: 'k1', x: 0, y: 0, w: 240, h: 170 },
+    { id: 'c2', type: 'card', cardId: 'k2', x: 320, y: 140, w: 240, h: 140 },
+    { id: 'n1', type: 'note', ...look, fill: 'yellow', x: 660, y: 180, w: 200, h: 160, doc: doc('Почему она вернулась?') },
+    { id: 's1', type: 'shape', shape: 'ellipse', ...look, stroke: 'purple', fill: 'purple', size: 2, dash: false, opacity: 1, x: 660, y: 0, w: 180, h: 110, doc: doc('Развязка') },
+    { id: 'l1', type: 'link', x: 0, y: 0, w: 0, h: 0, from: { item: 'c1' }, to: { item: 'c2' }, label: 'сестра', color: 'gray', size: 2, dash: false, arrows: 'end', curve: 'curve' }
+  ]
+  fs.mkdirSync(path.join(PROJECT, 'canvases'), { recursive: true })
+  fs.writeFileSync(path.join(PROJECT, 'canvases', 'cnv.json'), JSON.stringify({ version: 1, items }))
+  const card = (id, kind, name, fields) => ({ id, kind, name, aliases: [], workId: null, image: null, fields, sources: [] })
+  const cards = [
+    card('k1', 'character', 'Анна Грей', { role: 'Хозяйка дома у моря', appearance: 'Зелёные глаза, рыжие волосы' }),
+    // As long as a model writes them: a list must not grow with its text.
+    card('k2', 'character', 'Борис', {
+      role: 'Брат Анны, владелец и бессменный смотритель самого посещаемого маяка на всём северном берегу, единственный источник новостей о том, что происходит за проливом.'
+    }),
+    card('k3', 'place', 'Дом у моря', { description: 'Старый, скрипит при ветре' })
+  ]
+  cards[0].sources = [{ field: 'role', docId: 'cnv', quote: 'Дом у моря достался ей от бабки.' }]
+  fs.writeFileSync(path.join(PROJECT, 'cards.json'), JSON.stringify({ version: 1, cards }))
+}
 // A writing history (deterministic): the year map, week and month cards and
 // the "Today" / "Edited" columns of the chapter list have something to show.
 {
@@ -93,13 +123,20 @@ const ALLOW = [
   // The editor's own text (user content, not UI).
   ['*', '.ProseMirror *'],
   ['*', '.combined__page *'],
+  ['*', '.canvas__stage *'],
+  // The font of a text on the canvas: cut with an ellipsis in a small window.
+  ['select-cut', '.cv-select--font'],
   ['*', '.chat__bubble *'],
   // The send button is a filled accent circle with its own glyph, not one of
   // the row's plain icon buttons.
   ['row-icons', '.chat__field-row svg'],
+  // The marker and the small arrow to its colors are one split button.
+  ['row-icons', '.fmt__marker svg'],
   // Effort levels: a name with a one-line explanation under it, by design.
   // Each line is still checked for clipping.
-  ['wrapped', '.chat__model-item--rich']
+  ['wrapped', '.chat__model-item--rich'],
+  // A card in the list: its name, and who it is under it.
+  ['wrapped', '.cast__row']
 ]
 
 // ------------------------------------------------------------------ checks --
@@ -262,12 +299,10 @@ async function runChecks({ rootSel, allow }) {
   for (const el of els) {
     const cs = getComputedStyle(el)
     if (el.tagName === 'SELECT') {
-      if (cs.appearance !== 'none') report('native-select', el, 'system arrow, not the app chevron')
+      if (cs.appearance !== 'base-select') report('native-select', el, 'its list is drawn by the system, not by the app')
       const text = el.selectedOptions[0]?.textContent ?? ''
       canvas.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      // A system arrow sits beside the padding; ours is drawn inside it.
-      const arrow = cs.appearance === 'none' ? 0 : 18
-      const need = canvas.measureText(text).width + px(cs.paddingLeft) + px(cs.paddingRight) + arrow
+      const need = canvas.measureText(text).width + px(cs.paddingLeft) + px(cs.paddingRight)
       if (need > el.clientWidth + 1) {
         report('select-cut', el, `"${text}" needs ${Math.round(need)}px, has ${el.clientWidth}px`)
       }
@@ -632,8 +667,17 @@ async function closeAll() {
 
 async function openChapterPicker() {
   await page.locator('.panel--right .dock__tab').first().click()
-  await page.locator('button.chat__chip').click()
+  await page.locator('button.chat__chip').last().click()
   await page.waitForSelector('.assist__tree')
+  await wait(200)
+}
+
+async function openCanvas() {
+  await page.locator('.center-tabs__tab').last().click()
+  await page.waitForSelector('.canvas__stage')
+  await wait(300)
+  await page.locator('.canvas__fit').click()
+  await page.waitForSelector('[data-item=s1]')
   await wait(200)
 }
 
@@ -651,6 +695,16 @@ const STATES = [
       await page.locator('.fmt__btn--wide').last().click()
       await wait(200)
       return '.appearance'
+    }
+  ],
+  [
+    'marker-colors',
+    async () => {
+      // In a narrow window the marker is in the "⋯" menu.
+      if (!(await page.locator('.fmt__marker-more').count())) await page.locator('.fmt > .fmt__dropdown > .fmt__btn').last().click()
+      await page.locator('.fmt__marker-more').click()
+      await wait(200)
+      return '.fmt__marker-menu'
     }
   ],
   [
@@ -857,7 +911,110 @@ const STATES = [
     }
   ],
   ['board', async () => (await command(LABELS.board), null)],
-  ['combined', async () => (await command(LABELS.combined), null)]
+  [
+    'board-synopsis-edit',
+    async () => {
+      await command(LABELS.board)
+      await page.locator('.board__synopsis').first().click()
+      await page.locator('.board__synopsis-input').fill('Герой уходит из дома.\nВстреча на дороге.')
+      await wait(150)
+      return null
+    }
+  ],
+  [
+    'chat-of-a-work',
+    // A chapter inside a folder: the strip above the chat names the work.
+    async () => {
+      await page.locator('.panel--right .dock__tab').first().click()
+      await page.locator('.tree__label', { hasText: /^Target$/ }).click()
+      await wait(400)
+      return '.panel--right'
+    }
+  ],
+  [
+    'canvas',
+    async () => (await openCanvas(), null),
+    async (audit) => {
+      await audit('canvas', null)
+      const states = [
+        ['shape', () => page.locator('[data-item=s1]').click({ force: true })],
+        ['shape-line', () => page.locator('.canvas__options .cv-btn--drop').nth(1).click()],
+        ['color', () => page.locator('.canvas__options .cv-swatch').first().click()],
+        ['color-own', async () => {
+          await page.locator('.canvas__options .cv-swatch').first().click()
+          await page.locator('.cv-colors__row').last().click()
+        }],
+        ['note', () => page.locator('[data-item=n1]').click({ force: true })],
+        ['arrange', async () => {
+          await page.evaluate(() => document.querySelector('.canvas__stage').focus())
+          await page.keyboard.press('Control+KeyA')
+          await page.locator('.canvas__options .cv-btn--drop').last().click()
+        }],
+        ['settings', () => page.locator('.canvas__bar .cv-opt .cv-btn').last().click()],
+        ['names', () => page.locator('.canvas__name-btn').click()],
+        ['arrow', async () => {
+          await page.evaluate(() => document.querySelector('.canvas__stage').focus())
+          await page.keyboard.press('Escape')
+          await page.keyboard.press('KeyL')
+        }],
+        ...[2, 5, 6, 8, 9].map((i) => [`tool-${i}`, () => page.locator('.cv-tool').nth(i).click()]),
+        ['picker', () => page.locator('.cv-tool').nth(11).click()]
+      ]
+      for (const [name, enter] of states) {
+        await enter()
+        await wait(200)
+        await audit(`canvas-${name}`, null)
+        if (name === 'shape-line' || name.startsWith('color') || name === 'arrange' || name === 'settings' || name === 'names' || name === 'picker') await page.keyboard.press('Escape')
+      }
+      await page.locator('.cv-tool').first().click()
+    }
+  ],
+  [
+    'cards-window',
+    async () => {
+      await openCanvas()
+      await page.locator('.canvas__bar > .cv-btn--text').last().click()
+      await wait(400)
+      return topModal()
+    },
+    async (audit) => {
+      await audit('cards-window', await topModal())
+      await page.locator('.quotes__toggle').first().click()
+      await wait(100)
+      await audit('cards-window-quotes', await topModal())
+      await page.locator('.cards-win__acts .btn').first().click()
+      await wait(250)
+      await audit('cards-window-new', await topModal())
+      await closeAll()
+      await page.locator('.center-tabs__tab').first().click()
+      await wait(500)
+    }
+  ],
+  ['card-kinds', async () => (await command('Типы карточек'), topModal())],
+  ['cards-collect', async () => (await command('Собрать карточки'), topModal())],
+  ['combined', async () => (await command(LABELS.combined), null)],
+  [
+    'dock-stacked',
+    // The assistant put below the project tree, then back among the tabs.
+    async () => {
+      const box = await page.locator('.panel--left .dock__body').boundingBox()
+      await page.locator('.panel--right .dock__tab').first().click()
+      await page
+        .locator('.panel--right .dock__tab')
+        .first()
+        .dragTo(page.locator('.panel--left .dock__body'), { targetPosition: { x: 100, y: box.height * 0.85 } })
+      await page.waitForSelector('.panel--left .chat')
+      await wait(200)
+      return null
+    },
+    async (audit) => {
+      await audit('dock-stacked', null)
+      await page
+        .locator('.panel--left .dock__group:last-child .dock__tab')
+        .dragTo(page.locator('.panel--right .dock__tab').first(), { targetPosition: { x: 3, y: 10 } })
+      await page.waitForSelector('.panel--right .chat')
+    }
+  ]
 ]
 
 const findings = []
@@ -893,6 +1050,76 @@ for (const { theme, size, tag } of RUNS) {
   // AUDIT_INJECT_CSS: extra CSS, to check that the checks catch a known slip.
   if (process.env.AUDIT_INJECT_CSS) await page.addStyleTag({ content: process.env.AUDIT_INJECT_CSS })
 
+  /** Lists opened already: the same one is on several screens. */
+  const opened = new Set()
+  /** Open every list on the screen: drawn by the app, in the window, closed by Escape alone. */
+  const listChecks = async (name) => {
+    const issues = []
+    for (const el of await page.locator('select:visible:enabled').elementHandles()) {
+      const about = await el.evaluate((s) => ({ key: `${s.className} ${[...s.options].slice(0, 4).map((o) => o.text).join('|')}`, at: `select.${s.className || s.parentElement.className}` }))
+      if (opened.has(about.key)) continue
+      const say = (detail) => issues.push({ check: 'list', at: about.at, detail, level: 'error' })
+      try {
+        await el.click({ timeout: 1500 })
+      } catch {
+        // Something is over it in this state: another one shows it.
+        continue
+      }
+      opened.add(about.key)
+      await wait(120)
+      const bad = await el.evaluate((s) => {
+        if (!s.matches(':open')) return 'does not open in the page'
+        const first = s.options[0].getBoundingClientRect()
+        if (first.width === 0) return 'its options are not drawn in the page'
+        if (first.left < 0 || first.right > innerWidth) return `out of the window: ${Math.round(first.left)}..${Math.round(first.right)}`
+        const cs = getComputedStyle(s, '::picker(select)')
+        const body = getComputedStyle(document.documentElement).getPropertyValue('--border-strong')
+        return cs.borderRadius === '0px' || !body ? 'without the look of the menus' : null
+      })
+      if (bad) say(bad)
+      await page.screenshot({ path: path.join(WORK, `${tag}-list-${opened.size}-${name.replace(/[^\p{L}\p{N}-]+/gu, '_')}.png`) })
+      await page.keyboard.press('Escape')
+      await wait(60)
+      if (!(await el.evaluate((s) => s.isConnected))) {
+        say('Escape closed more than the list')
+        break
+      }
+      if (await el.evaluate((s) => s.matches(':open'))) say('Escape does not close it')
+    }
+    return issues
+  }
+
+  /** Press every button that opens something twice: open, and closed again. */
+  const pressed = new Set()
+  const toggleChecks = async (name) => {
+    const issues = []
+    // Something is open already: the next steps may count on it.
+    if (await page.locator('button[aria-expanded=true]:visible:not(.quotes__toggle)').count()) return issues
+    for (const el of await page.locator('button[aria-expanded=false]:visible:enabled').elementHandles()) {
+      const at = await el.evaluate((b) => `button.${b.className} "${b.title || b.getAttribute('aria-label') || b.textContent}"`)
+      if (pressed.has(at)) continue
+      const state = () => el.evaluate((b) => (b.isConnected ? b.getAttribute('aria-expanded') : 'gone'))
+      const seen = []
+      try {
+        for (let i = 0; i < 2; i++) {
+          await el.click({ timeout: 1000 })
+          await wait(80)
+          seen.push(await state())
+        }
+      } catch {
+        // Covered in this state, or covered by what it opened.
+        if (seen.length === 0) continue
+        seen.push('covered')
+      }
+      pressed.add(at)
+      if (seen.join() !== 'true,false') {
+        issues.push({ check: 'toggle', at, detail: `pressed twice: ${seen.join(', then ')}; expected true, then false`, level: 'error' })
+        await page.keyboard.press('Escape')
+      }
+    }
+    return issues
+  }
+
   const audit = async (name, rootSel) => {
     const out = await page.evaluate(runChecks, { rootSel, allow: ALLOW })
     const issues = out.issues
@@ -901,6 +1128,7 @@ for (const { theme, size, tag } of RUNS) {
     await page.screenshot({ path: shot })
     // Focus marks do not depend on the window size: checked in the themes.
     if (tag !== 'narrow' && rootSel?.startsWith('[data-audit-root]')) issues.push(...(await focusChecks(rootSel)))
+    issues.push(...(await listChecks(name)), ...(await toggleChecks(name)))
     for (const e of consoleErrors) issues.push({ check: 'console-error', at: 'console', detail: e, level: 'error' })
     consoleErrors = []
     for (const i of issues) findings.push({ theme: tag, state: name, ...i })
@@ -916,6 +1144,8 @@ for (const { theme, size, tag } of RUNS) {
     else await audit(name, rootSel)
     await closeAll()
   }
+  console.log(`     ${tag}: ${opened.size} lists opened, ${pressed.size} buttons pressed twice`)
+  if (process.env.UI_VERBOSE) for (const b of pressed) console.log(`       ${b}`)
 }
 await app.close()
 

@@ -28,6 +28,7 @@ const Z_LAYERS = {
 }
 
 const RULES = {
+  'system-control': 'a control drawn by the system instead of the app',
   'color-literal': 'a color literal outside a variable: use a theme variable (var(--…))',
   'font-size': `font size off the scale (${FONT_SCALE.join('/')} px)`,
   'z-index': `z-index off the layers (${Object.keys(Z_LAYERS).join('/')}, or ≤ 10 inside a component)`,
@@ -42,7 +43,33 @@ function* cssFiles(dir) {
   }
 }
 
+/**
+ * Controls whose windows and lists are drawn by the system. They look like
+ * another program's, and no screenshot of the page shows them.
+ */
+const SYSTEM_CONTROLS = [
+  [/<datalist\b/, 'a list of the system: use SuggestInput'],
+  [/type=["'{]+(color|date|time|month|week|datetime-local)\b/, 'a picker of the system: use one of the app (ColorPicker for colors)'],
+  [/(?<![\w.])(?:window\.)?(alert|prompt|confirm)\(['"`t]/, 'a dialog of the system: use ConfirmDialog']
+]
+
+function* sourceFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name)
+    if (entry.isDirectory()) yield* sourceFiles(p)
+    else if (/\.tsx?$/.test(entry.name)) yield p
+  }
+}
+
 const findings = []
+for (const file of sourceFiles(SRC)) {
+  fs.readFileSync(file, 'utf8').split(/\r\n|\r|\n/).forEach((line, i) => {
+    if (/^\s*(\/\/|\*|\/\*)/.test(line) || line.includes('lint-allow: system-control')) return
+    for (const [re, detail] of SYSTEM_CONTROLS) {
+      if (re.test(line)) findings.push({ rule: 'system-control', at: `${path.relative(REPO, file).replaceAll('\\', '/')}:${i + 1}`, detail })
+    }
+  })
+}
 for (const file of cssFiles(SRC)) {
   const rel = path.relative(REPO, file).replaceAll('\\', '/')
   const lines = fs.readFileSync(file, 'utf8').split(/\r\n|\r|\n/)

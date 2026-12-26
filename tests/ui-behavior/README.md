@@ -24,3 +24,9 @@ Results and screenshots of the "coming back" states go to
 
 The test window takes real focus: don't click into it while it runs (cases
 check where the keyboard focus is).
+
+# Canvas checks
+
+`npm run test:canvas` (`canvas.mjs`) drives the canvas and the story cards of the
+built app: drawing, erasing, undo, text, arrows, copying, going to a chapter and
+back, cards, and collecting them with a fake model server on localhost.

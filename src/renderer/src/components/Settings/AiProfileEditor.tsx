@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AiProfile, AiProviderKind, AiTestResult, ChatGptStatus } from '@shared/ai-types'
 import { AI_PRESETS, presetLabel } from '@renderer/lib/ai-presets'
+import { SuggestInput } from '@renderer/components/common/SuggestInput'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { Icon } from '@renderer/components/common/Icon'
@@ -310,19 +311,13 @@ export function AiProfileEditor({ profile, isNew = false, onSave, onCancel }: Ai
                 ))}
               </select>
             ) : (
-              <>
-                <input
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  list="ai-models"
-                  placeholder={kind === 'anthropic' ? 'claude-opus-5-5' : t('ai.modelPlaceholder')}
-                />
-                <datalist id="ai-models">
-                  {models.map((m) => (
-                    <option key={m.id} value={m.id} />
-                  ))}
-                </datalist>
-              </>
+              <SuggestInput
+                value={model}
+                onChange={setModel}
+                options={models.map((m) => m.id)}
+                placeholder={kind === 'anthropic' ? 'claude-opus-5-5' : t('ai.modelPlaceholder')}
+                label={t('ai.model')}
+              />
             )}
           </label>
 

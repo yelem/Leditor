@@ -9,6 +9,8 @@ rendered for slips that are easy to miss by eye:
 | `row-heights`, `row-font-sizes` | Buttons, selects, inputs and steppers side by side in one row that differ in height or text size (e.g. "Close" and "Export" in a footer). |
 | `stray-separator` | A list's row separator (a neutral top/bottom border) leaking onto the parts of a single row. |
 | `overlap` | Text, controls and icons on the same layer running into each other (menus and popovers float on purpose and are skipped). |
+| `list` | Every select is opened: its list is drawn by the page, inside the window, in the look of the menus, and Escape closes it alone. |
+| `toggle` | Every button with `aria-expanded` is pressed twice: it opens, then closes. A menu that closes on any press outside, its own button included, opens again. |
 | `text-cut`, `select-cut` | Text clipped without an ellipsis; a select too narrow for its value. |
 | `wrapped` | Button or tab labels breaking onto a second line. |
 | `radius` | Corner radii off the scale (4/6/8/12 px, or fully round). |

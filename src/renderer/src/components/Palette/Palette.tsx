@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useProject, useUi, type PaletteMode } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
-import { documentsWithPath } from '@renderer/lib/tree'
+import { canvasesWithPath, documentsWithPath } from '@renderer/lib/tree'
 import { formatShortcut, useCommands } from './commands'
 import './palette.css'
-import { Icon } from '@renderer/components/common/Icon'
+import { Icon } from '@renderer/components/common/Icon'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 
 interface Item {
@@ -45,7 +45,7 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
   useFrameDim(true, 0.32)
   const t = useT()
   const { closePalette } = useUi()
-  const { manifest, activeDocId, selectDocument } = useProject()
+  const { manifest, activeDocId, canvasId, selectDocument, openCanvas } = useProject()
   const commands = useCommands()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
@@ -63,13 +63,24 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
   const items = useMemo<Item[]>(() => {
     let all: Item[]
     if (mode === 'files') {
-      all = documentsWithPath(manifest?.tree ?? []).map((d) => ({
-        id: d.id,
-        title: d.title,
-        detail: d.path,
-        active: d.id === activeDocId,
-        run: () => selectDocument(d.id)
-      }))
+      const tree = manifest?.tree ?? []
+      const canvas = t('canvas.word')
+      all = [
+        ...documentsWithPath(tree).map((d) => ({
+          id: d.id,
+          title: d.title,
+          detail: d.path,
+          active: !canvasId && d.id === activeDocId,
+          run: () => selectDocument(d.id)
+        })),
+        ...canvasesWithPath(tree).map((c) => ({
+          id: c.id,
+          title: c.title,
+          detail: c.path ? `${canvas}, ${c.path}` : canvas,
+          active: c.id === canvasId,
+          run: () => openCanvas(c.id)
+        }))
+      ]
     } else {
       all = commands
         .filter((c) => c.enabled && c.id !== 'palette.commands')
@@ -86,7 +97,7 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
       .filter((x): x is { item: Item; s: number } => x.s !== null)
       .sort((a, b) => a.s - b.s)
       .map((x) => x.item)
-  }, [mode, q, manifest, activeDocId, selectDocument, commands])
+  }, [mode, q, manifest, activeDocId, canvasId, selectDocument, openCanvas, commands, t])
 
   useEffect(() => setSelected(0), [q, mode])
 
