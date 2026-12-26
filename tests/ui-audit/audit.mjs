@@ -630,6 +630,13 @@ async function closeAll() {
   )
 }
 
+async function openChapterPicker() {
+  await page.locator('.panel--right .dock__tab').first().click()
+  await page.locator('button.chat__chip').click()
+  await page.waitForSelector('.assist__tree')
+  await wait(200)
+}
+
 async function openChapter() {
   await page.locator('.tree__label').nth(1).click()
   await wait(400)
@@ -744,6 +751,41 @@ const STATES = [
         const name = (await page.locator('.settings__nav-item').nth(i).textContent()).trim()
         await audit(`settings/${name}`, '[data-audit-root]')
       }
+    }
+  ],
+  ['chat-chapters-none', async () => (await openChapterPicker(), topModal())],
+  [
+    'chat-chapters-picked',
+    // A folder with one chapter left out (a partial checkbox): sent whole, then
+    // as retellings.
+    async () => {
+      await openChapterPicker()
+      const row = (title) => page.locator('.assist__row', { has: page.getByText(title, { exact: true }) })
+      await row('Часть первая').locator('input').check()
+      await row('Часть первая').locator('.assist__toggle').click()
+      await row('AiDoc').locator('input').uncheck()
+      await wait(200)
+      return topModal()
+    },
+    async (audit) => {
+      await audit('chat-chapters-picked', '[data-audit-root]')
+      await page.locator('.assist__mode').nth(1).click()
+      await wait(200)
+      await audit('chat-chapters-retellings', '[data-audit-root]')
+      await page.locator('.assist__mode').first().click()
+      const text = page.locator('.assist__text').first()
+      const before = (await text.boundingBox()).height
+      await text.fill(Array.from({ length: 6 }, (_, i) => `Указание ${i + 1}.`).join('\n'))
+      const after = (await text.boundingBox()).height
+      if (after <= before) throw new Error(`the instructions field did not grow: ${before} → ${after}`)
+      await audit('chat-instructions-long', '[data-audit-root]')
+      await text.fill('')
+      await page.keyboard.press('Escape')
+      await wait(200)
+      // The strip above the chat with chapters attached.
+      await audit('chat-chapters-attached', '.panel--right')
+      await openChapterPicker()
+      await page.locator('.assist__side .settings__minor-btn').click()
     }
   ],
   [

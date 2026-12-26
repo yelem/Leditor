@@ -6,6 +6,7 @@
  * cannot corrupt the existing file.
  */
 
+import { type ProjectChatContext, sanitizeChatContext } from '@shared/context-selection'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -189,6 +190,7 @@ export async function deleteNote(projectPath: string, nodeId: string): Promise<v
 
 const chatPath = (projectPath: string): string => join(projectPath, 'chat.json')
 const summariesPath = (projectPath: string): string => join(projectPath, 'summaries.json')
+const chatContextPath = (projectPath: string): string => join(projectPath, 'chat-context.json')
 
 /** Read the project chat history (or an empty one). */
 export async function readChat(projectPath: string): Promise<unknown[]> {
@@ -225,4 +227,23 @@ export async function writeSummaries(
   summaries: Record<string, string>
 ): Promise<void> {
   await atomicWriteJson(summariesPath(projectPath), summaries)
+}
+
+/** Read the assistant's settings: attached chapters and instructions. */
+export async function readChatContext(projectPath: string): Promise<ProjectChatContext> {
+  const file = chatContextPath(projectPath)
+  if (!(await pathExists(file))) return sanitizeChatContext(null)
+  try {
+    return sanitizeChatContext(await readJson<unknown>(file))
+  } catch {
+    return sanitizeChatContext(null)
+  }
+}
+
+/** Write the assistant's settings. */
+export async function writeChatContext(
+  projectPath: string,
+  context: ProjectChatContext
+): Promise<void> {
+  await atomicWriteJson(chatContextPath(projectPath), sanitizeChatContext(context))
 }

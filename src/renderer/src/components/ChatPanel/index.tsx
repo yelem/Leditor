@@ -1,22 +1,39 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
 import { type AiChatMessage, type AiEffort, AI_EFFORTS } from '@shared/ai-types'
+import { pickedDocumentIds } from '@shared/context-selection'
 import type { TranslationKey } from '@shared/i18n'
+import {
+  CHAT_ROLE,
+  MAX_CHAPTER_CHARS,
+  currentChapterPart,
+  fullChaptersPart,
+  instructionsPart,
+  summariesPart
+} from '@shared/chat-prompt'
 import { documentToText } from '@shared/document-text'
+import { exportWorkId } from '@shared/export-work'
 import { useDocVersion, useProject, useSettings, useUi } from '@renderer/store'
-import { collectDocuments, findNodeTitle } from '@renderer/lib/tree'
+import { documentsWithPath, findNodeTitle } from '@renderer/lib/tree'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import './chat-panel.css'
 import { Icon } from '@renderer/components/common/Icon'
+import { ContextDialog } from './ContextDialog'
+import { useChatContext } from './use-chat-context'
 
-// Guard against oversized sends (a typical chapter fits entirely).
-const MAX_DOC_CONTEXT = 200000
 // Cap on the history that is sent: a long chat must not hit the model's
 // context limit. Everything is stored; the model gets the tail within budget.
 const MAX_HISTORY_MESSAGES = 30
 const MAX_HISTORY_CHARS = 120000
+
+/** Plain text of a chapter as it is on disk. */
+async function loadChapterText(projectPath: string, id: string): Promise<string> {
+  const doc = await window.api.document.load(projectPath, id)
+  return doc ? documentToText(doc) : ''
+}
 
 /** History tail within the message and character budgets. */
 function trimHistory(history: AiChatMessage[]): AiChatMessage[] {
@@ -32,10 +49,6 @@ function trimHistory(history: AiChatMessage[]): AiChatMessage[] {
   }
   return tail
 }
-// Base assistant role. Generic on purpose: the concrete task is set by the
-// user's message; the model answers to the point, in the user's language.
-const SYSTEM_PREFIX =
-  'You are a writer’s assistant built into a book editor. You help with everything related to the text: plot, characters, world, style, wording, facts, ideas, edits and translations — the specific task is set by the user in their message. Answer to the point and without fluff: only useful content, no needless introductions, repetition or self-description. Reply in the language the user addresses you in. If book context is attached below, rely on it.'
 
 /**
  * One message bubble. Memoized: while a new reply is streaming, completed
@@ -93,10 +106,24 @@ export function ChatPanel(): JSX.Element {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [includeDoc, setIncludeDoc] = useState(true)
-  const [includeSummaries, setIncludeSummaries] = useState(false)
+  // Other chapters and instructions belong to the work the open chapter is in
+  // (its top-level folder): a project may hold several books.
+  const workId = useMemo(
+    () => (manifest ? (exportWorkId(manifest.tree, 'current', activeDocId) ?? '') : ''),
+    [manifest, activeDocId]
+  )
+  const workName = manifest && workId ? findNodeTitle(manifest.tree, workId) : null
+  const chatContext = useChatContext(projectPath, workId)
+  const picked = chatContext.work
+  // The dialog with both, and where it starts.
+  const [dialog, setDialog] = useState<'chapters' | 'instructions' | null>(null)
+  const closeDialog = useCallback(() => setDialog(null), [])
   const [summaries, setSummaries] = useState<Record<string, string>>({})
-  const [genBusy, setGenBusy] = useState(false)
-  const [ctxChars, setCtxChars] = useState(0)
+  // Summary generation: chapters done and in all (null — not running).
+  const [genProgress, setGenProgress] = useState<{ done: number; total: number } | null>(null)
+  const [genError, setGenError] = useState<string | null>(null)
+  const [chapterChars, setChapterChars] = useState(0)
+  const [othersChars, setOthersChars] = useState(0)
   // When a reasoning model started deliberating (null — it is not, or the
   // answer has already begun). Only a sign of life: the reasoning text itself
   // is never streamed or stored.
@@ -123,6 +150,13 @@ export function ChatPanel(): JSX.Element {
     [manifest, activeDocId]
   )
 
+  // The picked chapters. The open one is not among them: it has its own toggle.
+  const others = useMemo(() => {
+    if (!manifest) return []
+    const ids = new Set(pickedDocumentIds(manifest.tree, new Set(picked.nodeIds)))
+    return documentsWithPath(manifest.tree).filter((d) => ids.has(d.id) && d.id !== activeDocId)
+  }, [manifest, picked.nodeIds, activeDocId])
+
   // Load history and the summaries cache when a project opens.
   useEffect(() => {
     // A reply still streaming belongs to the previous project: drop it, or it
@@ -135,6 +169,8 @@ export function ChatPanel(): JSX.Element {
       setThinkingSince(null)
       void window.api.ai.abort(pending)
     }
+    setDialog(null)
+    setGenError(null)
     if (!projectPath) {
       setMessages([])
       setSummaries({})
@@ -188,43 +224,53 @@ export function ChatPanel(): JSX.Element {
     [saveChat]
   )
 
-  // Build the context for the model.
-  const buildContext = useCallback(async (): Promise<string> => {
-    if (!projectPath || !manifest) return ''
-    const parts: string[] = []
+  // The open chapter's part of the context.
+  const buildChapterPart = useCallback(async (): Promise<string> => {
+    if (!projectPath || !includeDoc || !activeDocId) return ''
+    const text = await loadChapterText(projectPath, activeDocId)
+    return currentChapterPart(docTitle ?? 'untitled', text)
+  }, [projectPath, activeDocId, docTitle, includeDoc])
 
-    if (includeDoc && activeDocId) {
-      const doc = await window.api.document.load(projectPath, activeDocId)
-      if (doc) {
-        let text = documentToText(doc)
-        if (text.length > MAX_DOC_CONTEXT) text = text.slice(0, MAX_DOC_CONTEXT) + '…'
-        if (text) parts.push(`[Current chapter: ${docTitle ?? 'untitled'}]\n${text}`)
-      }
+  // The picked chapters' part, in tree order, with the folders they are in.
+  const buildOthersPart = useCallback(async (): Promise<string> => {
+    if (!projectPath || others.length === 0) return ''
+    if (picked.mode === 'summary') {
+      return summariesPart(others.map((d) => ({ ...d, summary: summaries[d.id] })))
     }
+    const texts = await Promise.all(others.map((d) => loadChapterText(projectPath, d.id)))
+    return fullChaptersPart(others.map((d, i) => ({ ...d, text: texts[i] })))
+  }, [projectPath, others, picked.mode, summaries])
 
-    if (includeSummaries) {
-      const others = collectDocuments(manifest.tree)
-        .filter((d) => d.id !== activeDocId && summaries[d.id])
-        .map((d) => `- ${d.title}: ${summaries[d.id]}`)
-      if (others.length > 0) parts.push(`[Short summaries of other chapters]\n${others.join('\n')}`)
-    }
+  // The base role is always sent, with the user's own instructions; book context
+  // only when selected. The open chapter goes last, next to the conversation.
+  const rolePart = [CHAT_ROLE, instructionsPart(chatContext.instructions, picked.instructions, workName)]
+    .filter(Boolean)
+    .join('\n\n')
+  const buildContext = async (): Promise<string> =>
+    [rolePart, await buildOthersPart(), await buildChapterPart()].filter(Boolean).join('\n\n')
 
-    // The base role is always sent; book context only when selected.
-    const context = parts.length > 0 ? `\n\n${parts.join('\n\n')}` : ''
-    return `${SYSTEM_PREFIX}${context}`
-    // docVersion — recompute after a chapter autosave.
-  }, [projectPath, manifest, activeDocId, docTitle, includeDoc, includeSummaries, summaries, docVersion])
-
-  // Estimate the context size (for the what-the-model-sees indicator).
+  // Estimate the context size (for the what-the-model-sees indicator). Counted
+  // in two parts, so an autosave does not re-read every picked chapter.
   useEffect(() => {
     let cancelled = false
-    buildContext().then((s) => {
-      if (!cancelled) setCtxChars(s.length)
-    })
+    buildChapterPart()
+      .then((s) => !cancelled && setChapterChars(s.length))
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [buildContext])
+    // docVersion — recompute after a chapter autosave.
+  }, [buildChapterPart, docVersion])
+  useEffect(() => {
+    let cancelled = false
+    buildOthersPart()
+      .then((s) => !cancelled && setOthersChars(s.length))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [buildOthersPart])
+  const ctxChars = projectPath ? rolePart.length + chapterChars + othersChars : 0
 
   // Subscribe to reply streaming.
   useEffect(() => {
@@ -291,9 +337,7 @@ export function ChatPanel(): JSX.Element {
       await flushAll()
       const context = await buildContext()
       const recent = trimHistory(history)
-      const toSend: AiChatMessage[] = context
-        ? [{ role: 'system', content: context }, ...recent]
-        : recent
+      const toSend: AiChatMessage[] = [{ role: 'system', content: context }, ...recent]
       await window.api.ai.chat(requestId, toSend)
     } catch (err) {
       // Normally the failure already arrived as an 'error' event, which cleared
@@ -323,41 +367,58 @@ export function ChatPanel(): JSX.Element {
     saveChat([])
   }
 
-  // Active summary-generation request (for stopping).
-  const genReqRef = useRef<string | null>(null)
+  // Summary generation in progress: its current request, and whether to stop.
+  const genRef = useRef<{ requestId: string | null; stopped: boolean } | null>(null)
 
+  const stopSummaries = useCallback((): void => {
+    const run = genRef.current
+    if (!run) return
+    run.stopped = true
+    if (run.requestId) void window.api.ai.abort(run.requestId)
+  }, [])
+
+  // The run belongs to the project it was started in.
+  useEffect(() => stopSummaries, [projectPath, stopSummaries])
+
+  /** Summarize the picked chapters: the missing ones, or all again if none is. */
   const generateSummaries = async (): Promise<void> => {
-    if (!projectPath || !manifest || genBusy) return
-    setGenBusy(true)
+    if (!projectPath || genRef.current) return
+    const missing = others.filter((d) => !(d.id in summaries))
+    const queue = missing.length > 0 ? missing : others
+    const run: { requestId: string | null; stopped: boolean } = { requestId: null, stopped: false }
+    genRef.current = run
+    setGenError(null)
+    setGenProgress({ done: 0, total: queue.length })
     const next = { ...summaries }
     try {
-      for (const d of collectDocuments(manifest.tree)) {
-        // The user pressed Stop — stop iterating chapters.
-        if (genReqRef.current === 'stopped') break
-        const doc = await window.api.document.load(projectPath, d.id)
-        if (!doc) continue
-        let text = documentToText(doc)
-        if (text.trim().length < 20) continue
-        if (text.length > MAX_DOC_CONTEXT) text = text.slice(0, MAX_DOC_CONTEXT) + '…'
-        const requestId = crypto.randomUUID()
-        genReqRef.current = requestId
-        try {
+      await flushAll()
+      for (const [i, d] of queue.entries()) {
+        const text = (await loadChapterText(projectPath, d.id)).slice(0, MAX_CHAPTER_CHARS)
+        if (run.stopped) break
+        if (text.trim().length < 20) {
+          // Nothing to summarize: the text itself, possibly empty, will do.
+          next[d.id] = text.trim()
+        } else {
+          run.requestId = crypto.randomUUID()
           next[d.id] = (
             await window.api.ai.improve(
-              requestId,
+              run.requestId,
               text,
               'Write a very short summary of this fragment in 1–2 sentences, in the language of the fragment.'
             )
           ).trim()
-          setSummaries({ ...next })
-          await window.api.workspace.saveSummaries(projectPath, next)
-        } catch {
-          /* skip the chapter on error; on stop the loop breaks above */
+          if (run.stopped) break
         }
+        setSummaries({ ...next })
+        await window.api.workspace.saveSummaries(projectPath, next)
+        setGenProgress({ done: i + 1, total: queue.length })
       }
+    } catch (err) {
+      // An aborted request rejects as well: that is not an error.
+      if (!run.stopped) setGenError(ipcErrorText(err))
     } finally {
-      genReqRef.current = null
-      setGenBusy(false)
+      genRef.current = null
+      setGenProgress(null)
     }
   }
 
@@ -369,11 +430,7 @@ export function ChatPanel(): JSX.Element {
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`
   }, [input])
 
-  const stopSummaries = (): void => {
-    const id = genReqRef.current
-    genReqRef.current = 'stopped'
-    if (id && id !== 'stopped') void window.api.ai.abort(id)
-  }
+  const hasInstructions = !!(chatContext.instructions.trim() || picked.instructions.trim())
 
   return (
     <div className="chat">
@@ -395,24 +452,33 @@ export function ChatPanel(): JSX.Element {
             {includeDoc && <Icon name="check" size={12} />}
             <span>{t('chat.currentChapter')}</span>
           </label>
-          <label className={`chat__chip${includeSummaries ? ' is-on' : ''}`}>
-            <input
-              type="checkbox"
-              checked={includeSummaries}
-              onChange={(e) => setIncludeSummaries(e.target.checked)}
-            />
-            {includeSummaries && <Icon name="check" size={12} />}
-            <span>{t('chat.otherChapters')}</span>
-          </label>
           <button
             type="button"
-            className="chat__gen"
-            onClick={() => (genBusy ? stopSummaries() : void generateSummaries())}
-            disabled={!projectPath}
-            title={t('chat.genTitle')}
+            className={`chat__chip${others.length > 0 ? ' is-on' : ''}`}
+            onClick={() => setDialog('chapters')}
+            disabled={!chatContext.ready}
+            title={t('ctx.openTitle')}
+            aria-haspopup="dialog"
           >
-            {!genBusy && <Icon name="refresh" size={12} />}
-            {genBusy ? t('chat.stopGen') : t('chat.generate')}
+            {others.length > 0 && <Icon name="check" size={12} />}
+            <span>{t('chat.otherChapters')}</span>
+            {others.length > 0 && <span className="chat__chip-count">{others.length}</span>}
+          </button>
+          {genProgress && (
+            <button type="button" className="chat__gen" onClick={stopSummaries}>
+              {t('chat.stopGen', genProgress)}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`chat__instr${hasInstructions ? ' is-on' : ''}`}
+            onClick={() => setDialog('instructions')}
+            disabled={!chatContext.ready}
+            title={t('ctx.instructions')}
+            aria-label={t('ctx.instructions')}
+            aria-haspopup="dialog"
+          >
+            <Icon name="pencil" size={14} />
           </button>
         </div>
       </div>
@@ -518,6 +584,31 @@ export function ChatPanel(): JSX.Element {
           </div>
         )}
       </div>
+
+      {dialog &&
+        manifest &&
+        createPortal(
+          <ContextDialog
+            tree={manifest.tree}
+            activeDocId={activeDocId}
+            workName={workName}
+            value={picked}
+            onChange={chatContext.changeWork}
+            allInstructions={chatContext.instructions}
+            onChangeAll={chatContext.changeInstructions}
+            startInInstructions={dialog === 'instructions'}
+            chapters={others}
+            chars={othersChars}
+            summaries={summaries}
+            progress={genProgress}
+            canGenerate={!!activeProfile}
+            error={genError}
+            onGenerate={() => void generateSummaries()}
+            onStop={stopSummaries}
+            onClose={closeDialog}
+          />,
+          document.body
+        )}
     </div>
   )
 }

@@ -64,8 +64,9 @@ with any AI provider you choose, including fully local ones.
 - **Effort: Fast / Balanced / Thorough**, picked next to the model in the chat
   box. It applies to chat, rewriting and proofreading. *Thorough* proofreads in
   smaller pieces and has the model double-check every edit before it is shown.
-- **Chat about your book**: attach the current chapter and short summaries of the
-  other chapters to the model context. A live indicator shows the context size.
+- **Chat about your book**: attach the current chapter and any other chapters or
+  folders you pick (full text or short summaries) to the model context, and give the
+  assistant standing instructions. Each work in a project keeps its own. A live indicator shows the context size.
 - **Check for errors**: select text, then right-click → *Check for errors*. The
   model returns a list of concrete edits, which appear as tracked suggestions in
   the text. Accept or reject them one by one or all at once. Nothing is applied

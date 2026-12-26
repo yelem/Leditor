@@ -13,6 +13,7 @@ import type {
   ProjectManifest,
   ProjectStats
 } from './project-types'
+import type { ProjectChatContext } from './context-selection'
 import type { GlobalSettings } from './settings-types'
 import type { BackupInfo, BackupReason } from './backup-types'
 import type {
@@ -175,6 +176,10 @@ export const IpcChannels = {
   summariesLoad: 'workspace:summariesLoad',
   /** Save the chapter-summaries cache. */
   summariesSave: 'workspace:summariesSave',
+  /** Load the assistant's settings: attached chapters, instructions. */
+  chatContextLoad: 'workspace:chatContextLoad',
+  /** Save the assistant's settings: attached chapters, instructions. */
+  chatContextSave: 'workspace:chatContextSave',
   /** Load a chapter note. */
   noteLoad: 'workspace:noteLoad',
   /** Save a chapter note. */
@@ -370,6 +375,8 @@ export interface WorkspaceApi {
   saveChat: (projectPath: string, messages: AiChatMessage[]) => Promise<void>
   loadSummaries: (projectPath: string) => Promise<Record<string, string>>
   saveSummaries: (projectPath: string, summaries: Record<string, string>) => Promise<void>
+  loadChatContext: (projectPath: string) => Promise<ProjectChatContext>
+  saveChatContext: (projectPath: string, context: ProjectChatContext) => Promise<void>
   loadNote: (projectPath: string, nodeId: string) => Promise<string>
   saveNote: (projectPath: string, nodeId: string, text: string) => Promise<void>
 }

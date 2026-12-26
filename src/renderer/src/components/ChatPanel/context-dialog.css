@@ -1,0 +1,230 @@
+/* "What the assistant knows": chapters on the left, their form and the user's
+   instructions on the right. The shell and the cards come from export.css. */
+/* Only the tree scrolls here, not the column: it would cut off the button. */
+.export__col.assist__side {
+  gap: 0;
+  overflow: visible;
+}
+
+.assist__main {
+  gap: 22px;
+}
+
+.assist__head {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--control-h);
+  /* The heading's line stays level with a heading that has no action. */
+  margin: -6px 0 6px;
+}
+
+.assist__head .export__heading {
+  margin: 0;
+}
+
+/* --- Chapters --- */
+.assist__tree {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.assist__row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border-radius: var(--radius);
+}
+
+.assist__row:hover {
+  background: var(--bg-hover);
+}
+
+.assist__toggle {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.assist__toggle:hover {
+  color: var(--text);
+}
+
+.assist__spacer {
+  flex: 0 0 20px;
+}
+
+.assist__label {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding-right: 8px;
+  font-size: 13px;
+}
+
+.assist__label input {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.assist__label .icon {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.assist__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Folders as in the project tree. */
+.assist__row--folder .assist__name {
+  font-weight: 600;
+}
+
+.assist__row--folder .assist__label .icon {
+  color: var(--text-muted);
+}
+
+.assist__open {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* --- Form --- */
+.assist__mode {
+  align-items: flex-start;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.assist__mode input {
+  margin-top: 1px;
+}
+
+.assist__mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.assist__mode-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+/* --- Summaries: what the model gets instead of each chapter --- */
+.assist__summaries {
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.assist__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+}
+
+.assist__summary-title {
+  font-size: 13px;
+}
+
+.assist__summary-text {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.assist__summary-text.is-missing {
+  font-style: italic;
+}
+
+.assist__error {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.assist__summaries:focus-visible,
+.assist__tree:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: -2px;
+}
+
+/* --- Instructions --- */
+.assist__intro {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+.assist__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.assist__field + .assist__field {
+  margin-top: 12px;
+}
+
+.assist__text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  /* Grows with the text up to a limit, then scrolls; no drag handle. */
+  resize: none;
+  field-sizing: content;
+  min-height: 54px;
+  max-height: 180px;
+}
+
+.assist__text:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.assist__text::placeholder {
+  color: var(--text-faint);
+}
+
+.assist__total {
+  font-size: 12px;
+  color: var(--text-muted);
+}

@@ -5,11 +5,14 @@
 import { ipcMain } from 'electron'
 import { IpcChannels } from '@shared/ipc-contract'
 import type { AiChatMessage } from '@shared/ai-types'
+import type { ProjectChatContext } from '@shared/context-selection'
 import {
   readChat,
+  readChatContext,
   readNote,
   readSummaries,
   writeChat,
+  writeChatContext,
   writeNote,
   writeSummaries
 } from '../services/storage'
@@ -29,6 +32,14 @@ export function registerWorkspaceIpc(): void {
     IpcChannels.summariesSave,
     (_e, projectPath: string, summaries: Record<string, string>) =>
       writeSummaries(assertProject(projectPath), summaries)
+  )
+  ipcMain.handle(IpcChannels.chatContextLoad, (_e, projectPath: string) =>
+    readChatContext(assertProject(projectPath))
+  )
+  ipcMain.handle(
+    IpcChannels.chatContextSave,
+    (_e, projectPath: string, context: ProjectChatContext) =>
+      writeChatContext(assertProject(projectPath), context)
   )
   ipcMain.handle(IpcChannels.noteLoad, (_e, projectPath: string, nodeId: string) =>
     readNote(assertProject(projectPath), nodeId)

@@ -36,6 +36,17 @@ async function launch(mode) {
   const manifestPath = path.join(project, 'project.json')
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   Object.assign(manifest.settings, mode.settings)
+  // A second work: a top-level folder with a chapter (after the others).
+  manifest.tree.push({
+    id: 't-book',
+    type: 'folder',
+    title: 'Book',
+    children: [{ id: 't-bookch', type: 'document', title: 'BookChapter', children: [] }]
+  })
+  fs.writeFileSync(
+    path.join(project, 'content', 't-bookch.json'),
+    JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Глава книги.' }] }] })
+  )
   fs.writeFileSync(manifestPath, JSON.stringify(manifest))
   const launcher = path.join(WORK, 'launcher.js')
   fs.writeFileSync(
@@ -721,6 +732,129 @@ async function notesCases(mode) {
   })
 }
 
+// ----------------------------------------------------------------- chat --
+
+/** Only the chapters picked by hand reach the model, and the pick is stored. */
+async function chatContextCases(mode) {
+  const row = (title) => page.locator('.assist__row', { has: page.getByText(title, { exact: true }) })
+  const openPicker = async () => {
+    await page.locator('.panel--right .dock__tab').first().click()
+    await page.locator('button.chat__chip').click()
+    await page.waitForSelector('.assist__tree')
+  }
+  /** Send a message; the system prompt the model would have received. */
+  const ask = async () => {
+    await app.evaluate(() => (globalThis.__asked = null))
+    await page.fill('.chat__input', 'q')
+    await page.keyboard.press('Enter')
+    for (let i = 0; i < 50; i++) {
+      const got = await app.evaluate(() => globalThis.__asked)
+      if (got) {
+        await page.waitForSelector('.chat__send:not(.is-stop)')
+        return got
+      }
+      await wait(100)
+    }
+    throw new Error('no request reached the model')
+  }
+
+  await runCase(mode, 'chat-context', async () => {
+    const fails = []
+    // The model is faked in the main process: no network.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('ai:chat')
+      ipcMain.handle('ai:chat', (e, requestId, messages) => {
+        globalThis.__asked = messages[0].content
+        e.sender.send('ai:stream', { type: 'done', requestId })
+        return ''
+      })
+      globalThis.__summarized = []
+      ipcMain.removeHandler('ai:improve')
+      ipcMain.handle('ai:improve', (_e, _id, text) => {
+        globalThis.__summarized.push(text)
+        return `SUMMARY${globalThis.__summarized.length}`
+      })
+    })
+    await page.evaluate(async () => {
+      const s = await window.api.settings.get()
+      const profile = { id: 'a', name: 'Fake', kind: 'openai', baseUrl: 'http://localhost:1/v1', model: 'm' }
+      await window.api.settings.set({ ...s, ai: { ...s.ai, activeProfileId: 'a', profiles: [profile] } })
+    })
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await openByTree('Target')
+    await waitTitle('Target')
+
+    await page.locator('.panel--right .dock__tab').first().click()
+    let sent = await ask()
+    if (!sent.includes('Начало середина')) fails.push('the open chapter is not sent')
+    if (sent.includes('Other chapter')) fails.push('other chapters are sent with nothing picked')
+
+    await openPicker()
+    await row('AiDoc').locator('input').check()
+    await row('Multi').locator('input').check()
+    await page.keyboard.press('Escape')
+    if (await page.locator('.assist__tree').count()) fails.push('Escape did not close the dialog')
+    sent = await ask()
+    if (!sent.includes('Мама мыла раму') || !sent.includes('Второй абзац')) fails.push('a picked chapter is not sent in full')
+    if (sent.includes('булок') || sent.includes('кот и Кот')) fails.push('a chapter that is not picked is sent')
+
+    // Summaries: made for the picked chapters only.
+    await openPicker()
+    await page.locator('.assist__mode').nth(1).click()
+    await page.keyboard.press('Escape')
+    sent = await ask()
+    if (!/only their titles[^\n]*\n- Multi\n- AiDoc/.test(sent)) fails.push('chapters without a summary are not named as unseen')
+    await openPicker()
+    await page.locator('.assist__main .settings__minor-btn').click()
+    await page.waitForFunction(() => [...document.querySelectorAll('.assist__summary-text')].filter((e) => e.textContent.startsWith('SUMMARY')).length === 2)
+    const summarized = await app.evaluate(() => globalThis.__summarized.length)
+    if (summarized !== 2) fails.push(`${summarized} chapters summarized, 2 picked`)
+    await page.keyboard.press('Escape')
+    sent = await ask()
+    if (!sent.includes('SUMMARY1') || !sent.includes('SUMMARY2')) fails.push('summaries are not sent')
+    if (sent.includes('Мама мыла раму')) fails.push('the full text is sent in summaries mode')
+
+    // Another work of the project: its own chapters and instructions, and the
+    // general instructions in both.
+    const typeInstructions = async (n, text) => {
+      await page.locator('.chat__instr').click()
+      await page.locator('.assist__text').nth(n).fill(text)
+      await page.keyboard.press('Escape')
+    }
+    await typeInstructions(0, 'ROOTONLY')
+    await typeInstructions(1, 'FORALL')
+    await page.locator('.tree__label', { hasText: /^BookChapter$/ }).click()
+    await page.waitForFunction(() => document.querySelector('.editor__doc-title')?.textContent === 'BookChapter')
+    if (await page.locator('.chat__chip-count').count()) fails.push('chapters picked for one work show in another')
+    await typeInstructions(0, 'BOOKONLY')
+    sent = await ask()
+    if (!sent.includes('BOOKONLY') || !sent.includes('FORALL')) fails.push('instructions are not sent')
+    if (sent.includes('ROOTONLY') || sent.includes('SUMMARY')) fails.push('context of another work is sent')
+    await openByTree('Target')
+    await waitTitle('Target')
+    sent = await ask()
+    if (!sent.includes('ROOTONLY') || !sent.includes('FORALL') || !sent.includes('SUMMARY1')) fails.push('context of the first work is lost')
+    if (sent.includes('BOOKONLY')) fails.push('instructions of another work are sent')
+
+    // Typed and reloaded at once: the last words are saved all the same.
+    await typeInstructions(0, 'ROOTONLY LAST')
+    await page.locator('.panel--right .dock__tab').nth(1).click()
+    await page.locator('.panel--right .dock__tab').first().click()
+    await page.locator('.chat__instr:not(:disabled)').click()
+    const kept = await page.locator('.assist__text').first().inputValue()
+    if (kept !== 'ROOTONLY LAST') fails.push(`instructions after reopening the panel: ${JSON.stringify(kept)}`)
+    await page.keyboard.press('Escape')
+
+    // The pick is still there after a restart of the window.
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await page.locator('.panel--right .dock__tab').first().click()
+    await page.waitForFunction(() => document.querySelector('.chat__chip-count')?.textContent === '2', null, { timeout: 5000 })
+    return { fails }
+  })
+}
+
 // --------------------------------------------------------------- run all --
 for (const mode of MODES) {
   await launch(mode)
@@ -730,6 +864,7 @@ for (const mode of MODES) {
   await emptyChapterCases(mode)
   if (mode.name === 'plain') await dialogCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
+  if (mode.name === 'plain') await chatContextCases(mode)
   await app.close()
 }
 

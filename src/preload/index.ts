@@ -138,6 +138,10 @@ const api: AppApi = {
     loadSummaries: (projectPath) => ipcRenderer.invoke(IpcChannels.summariesLoad, projectPath),
     saveSummaries: (projectPath, summaries) =>
       ipcRenderer.invoke(IpcChannels.summariesSave, projectPath, summaries),
+    loadChatContext: (projectPath) =>
+      ipcRenderer.invoke(IpcChannels.chatContextLoad, projectPath),
+    saveChatContext: (projectPath, context) =>
+      ipcRenderer.invoke(IpcChannels.chatContextSave, projectPath, context),
     loadNote: (projectPath, nodeId) => ipcRenderer.invoke(IpcChannels.noteLoad, projectPath, nodeId),
     saveNote: (projectPath, nodeId, text) =>
       ipcRenderer.invoke(IpcChannels.noteSave, projectPath, nodeId, text)

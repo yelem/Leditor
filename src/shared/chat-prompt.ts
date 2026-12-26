@@ -1,0 +1,74 @@
+/**
+ * The system prompt of the assistant chat: its role, how to treat facts of the
+ * book, and the attached chapters. The model is told what it does not see (cut
+ * text, summaries instead of chapters), so that it says so and does not invent.
+ */
+
+/** Guard against oversized sends (a typical chapter fits entirely). */
+export const MAX_CHAPTER_CHARS = 200000
+
+// Generic on purpose: the concrete task is set by the user's message; the
+// model answers to the point, in the user's language.
+export const CHAT_ROLE =
+  'You are a writer’s assistant built into a book editor. You help with everything related to the text: plot, characters, world, style, wording, facts, ideas, edits and translations — the specific task is set by the user in their message. Answer to the point and without fluff: only useful content, no needless introductions, repetition or self-description. Reply in the language the user addresses you in.\n\nFacts about the book: state what is written in the book only from the text attached below and from what the user tells you. If the answer is not there, say plainly that it is not in the attached material and do not guess. When asked for ideas or new text, invent freely, but never present an invention as something already written in the book.'
+
+/**
+ * The user's standing instructions: for all works, then for the open one. They
+ * add to the role above and do not replace it.
+ */
+export function instructionsPart(all: string, work: string, workName: string | null): string {
+  const parts: string[] = []
+  if (all.trim()) parts.push(`[The user’s standing instructions]\n${all.trim()}`)
+  if (work.trim()) {
+    parts.push(
+      `[The user’s standing instructions for ${workName ? `the work “${workName}”` : 'this work'}; they take precedence over the general ones]\n${work.trim()}`
+    )
+  }
+  return parts.join('\n\n')
+}
+
+export interface ChapterRef {
+  title: string
+  /** Folders above the chapter ("Part 1 / Act 2"), or an empty string. */
+  path: string
+}
+
+const chapterName = (c: ChapterRef): string => (c.path ? `${c.path} / ${c.title}` : c.title)
+
+/** Chapter text within the limit; a cut is stated, not hidden. */
+function chapterBody(text: string): string {
+  if (!text) return '(this chapter is empty)'
+  if (text.length <= MAX_CHAPTER_CHARS) return text
+  return `${text.slice(0, MAX_CHAPTER_CHARS)}…\n(The chapter is cut here: the rest of it is not attached.)`
+}
+
+/** The open chapter. */
+export function currentChapterPart(title: string, text: string): string {
+  return `[Current chapter: ${title}]\n${chapterBody(text)}`
+}
+
+/** Other chapters in full. */
+export function fullChaptersPart(chapters: Array<ChapterRef & { text: string }>): string {
+  return chapters.map((c) => `[Other chapter: ${chapterName(c)}]\n${chapterBody(c.text)}`).join('\n\n')
+}
+
+/** Other chapters as summaries; those without one are listed as unseen. */
+export function summariesPart(chapters: Array<ChapterRef & { summary: string | undefined }>): string {
+  const parts: string[] = []
+  const known = chapters.filter((c) => c.summary)
+  const unknown = chapters.filter((c) => !c.summary)
+  if (known.length > 0) {
+    parts.push(
+      '[Short summaries of other chapters]\n' +
+        'These are brief retellings, not the text: details are left out. If a question needs a detail that is not here, say so and name the chapter whose full text is worth attaching.\n' +
+        known.map((c) => `- ${chapterName(c)}: ${c.summary}`).join('\n')
+    )
+  }
+  if (unknown.length > 0) {
+    parts.push(
+      '[Chapters without a summary: you know only their titles, not their content]\n' +
+        unknown.map((c) => `- ${chapterName(c)}`).join('\n')
+    )
+  }
+  return parts.join('\n\n')
+}

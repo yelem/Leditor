@@ -86,13 +86,43 @@
   color: var(--accent);
 }
 
-/* "Summaries": a plain text action at the end of the row. */
+/* "Other chapters": a pill that opens the dialog, with the number picked. */
+button.chat__chip {
+  font-family: inherit;
+  box-shadow: none;
+}
+
+.chat__chip-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The user's instructions: at the end of the row, in the accent if there are any. */
+.chat__instr {
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.chat__instr:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.chat__instr.is-on {
+  color: var(--accent);
+}
+
+/* Stop writing summaries: a plain text action in the same row. */
 .chat__gen {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 26px;
-  margin-left: auto;
   padding: 0 8px;
   font-size: 12px;
   color: var(--text-muted);
