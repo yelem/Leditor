@@ -11,7 +11,7 @@ else works without AI at all.
 
 ![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-preview.webp)
 
-**[Download Leditor for Windows](../../releases/latest)**, or watch the full video with sound (75 seconds):
+**[Download Leditor for Windows or macOS](../../releases/latest)**, or watch the full video with sound (75 seconds):
 
 https://github.com/user-attachments/assets/789eba1a-a863-4470-95dd-3e656ce9af47
 
@@ -191,8 +191,9 @@ Good to know:
 - No telemetry and no analytics. Your text never leaves the machine, except in the
   AI requests you trigger yourself.
 - The only other network traffic is the update check against GitHub Releases on
-  startup. Updates download and install automatically, and Leditor shows a summary
-  of what is new in each. Turn this off in
+  startup. Updates download and install automatically (on macOS you drag the new
+  version to Applications yourself), and Leditor shows a summary of what is new in
+  each. Turn this off in
   **Settings → Updates**, and the app makes no requests of its own at all.
 
 ### Import, export & interface
@@ -227,7 +228,20 @@ Autosave and automatic backups (on open/close, on an interval, and manually):
 
 ## Installation
 
-Grab the installer from [Releases](../../releases), or build from source (below).
+Grab the installer from [Releases](../../releases): `setup.exe` for Windows, `.dmg`
+for macOS (Intel and Apple Silicon). Or build from source (below).
+
+**First launch on macOS.** Leditor is not signed with an Apple Developer ID, so macOS
+stops it once. Open *System Settings → Privacy & Security*, scroll down to the message
+about Leditor and choose **Open Anyway** (on macOS 14 and older, right-click the app
+and choose **Open**).
+
+**After an update on macOS** the system treats the new version as a new app and may ask
+again, once per version:
+
+- for the password to the keychain, when you use the assistant: an API key or a ChatGPT
+  sign-in saved by Leditor is encrypted with it. Choose **Always Allow**;
+- for access to the folder or network drive your book is in.
 
 > **Note (Windows):** a Leditor project is a *folder* ending in `.bookproj`, so you
 > cannot open it by double-clicking in Explorer. Open projects from inside the app,
@@ -267,12 +281,6 @@ npm run dist:mac   # → dist/leditor-<version>.dmg (universal: Intel + Apple Si
 
 Without a Mac: the *macOS build* workflow on GitHub Actions makes the same file
 and tests the update with it.
-
-The app is not signed with an Apple Developer ID, so macOS stops the first
-launch. Open *System Settings → Privacy & Security*, scroll down to the message
-about Leditor and choose **Open Anyway** (on macOS 14 and older, right-click the
-app and choose **Open**). Later versions are found and downloaded by the app
-itself; you drag the new one to Applications.
 
 ### Icons
 

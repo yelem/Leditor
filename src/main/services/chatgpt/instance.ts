@@ -7,6 +7,7 @@ import { app, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
 import type { JWTVerifyGetKey } from 'jose'
 import { tMain } from '../../i18n'
+import { getSettings } from '../settings'
 import { AUTHORIZE_URL } from './constants'
 import { type Discovery, fetchDiscovery, remoteKeySet } from './oauth'
 import { ChatGptSessions } from './session'
@@ -26,6 +27,8 @@ export function initChatGpt(): void {
   const sessions = new ChatGptSessions({
     store,
     fetch: fetchFn,
+    knownProfiles: async () =>
+      new Set((await getSettings()).ai.profiles.filter((p) => p.kind === 'chatgpt-plan').map((p) => p.id)),
     // Only the official authorization page is ever opened from here.
     openBrowser: async (url) => {
       if (!url.startsWith(`${AUTHORIZE_URL}?`)) throw new Error('unexpected sign-in URL')

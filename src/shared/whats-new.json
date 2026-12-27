@@ -1,5 +1,129 @@
 [
   {
+    "version": "1.0.45",
+    "en": {
+      "added": [
+        "macOS: Leditor now finds new versions and downloads them itself. You only drag the new one to Applications."
+      ],
+      "changed": [
+        "macOS: the system may ask for the keychain password only when you use the assistant, not every time a new version starts."
+      ],
+      "fixed": [
+        "The “Configure AI” button opens the assistant’s settings right away."
+      ]
+    },
+    "de": {
+      "added": [
+        "macOS: Leditor findet neue Versionen jetzt selbst und lädt sie herunter. Sie ziehen die neue nur noch in den Ordner „Programme“."
+      ],
+      "changed": [
+        "macOS: Nach dem Schlüsselbund-Passwort fragt das System höchstens dann, wenn Sie den Assistenten benutzen, und nicht mehr schon beim Start einer neuen Version."
+      ],
+      "fixed": [
+        "Die Schaltfläche „KI einrichten“ öffnet jetzt direkt die Einstellungen des Assistenten."
+      ]
+    },
+    "es": {
+      "added": [
+        "macOS: Leditor ahora encuentra y descarga las nuevas versiones por sí mismo. Solo tienes que arrastrar la nueva a Aplicaciones."
+      ],
+      "changed": [
+        "macOS: el sistema puede pedir la contraseña del llavero solo cuando usas el asistente, y ya no al abrir una versión nueva."
+      ],
+      "fixed": [
+        "El botón «Configurar la IA» abre directamente los ajustes del asistente."
+      ]
+    },
+    "fr": {
+      "added": [
+        "macOS : Leditor trouve et télécharge désormais lui-même les nouvelles versions. Il ne vous reste qu’à faire glisser la nouvelle vers Applications."
+      ],
+      "changed": [
+        "macOS : le système ne peut demander le mot de passe du trousseau que lorsque vous utilisez l’assistant, et non plus dès l’ouverture d’une nouvelle version."
+      ],
+      "fixed": [
+        "Le bouton « Configurer l’IA » ouvre directement les réglages de l’assistant."
+      ]
+    },
+    "it": {
+      "added": [
+        "macOS: ora Leditor trova e scarica da solo le nuove versioni. Basta trascinare quella nuova in Applicazioni."
+      ],
+      "changed": [
+        "macOS: il sistema può chiedere la password del portachiavi solo quando usi l’assistente, non più all’avvio di una nuova versione."
+      ],
+      "fixed": [
+        "Il pulsante «Configura l’IA» apre subito le impostazioni dell’assistente."
+      ]
+    },
+    "ja": {
+      "added": [
+        "macOS：新しいバージョンをLeditorが自動で見つけてダウンロードするようになりました。あとは「アプリケーション」にドラッグするだけです。"
+      ],
+      "changed": [
+        "macOS：キーチェーンのパスワードを求められるのは、アシスタントを使うときだけになりました。新しいバージョンの起動時には表示されません。"
+      ],
+      "fixed": [
+        "「AIを設定」ボタンを押すと、アシスタントの設定が直接開くようになりました。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "macOS: Leditor sam znajduje i pobiera nowe wersje. Wystarczy przeciągnąć nową do folderu Aplikacje."
+      ],
+      "changed": [
+        "macOS: system może zapytać o hasło pęku kluczy dopiero wtedy, gdy korzystasz z asystenta, a nie już przy uruchomieniu nowej wersji."
+      ],
+      "fixed": [
+        "Przycisk „Skonfiguruj AI” od razu otwiera ustawienia asystenta."
+      ]
+    },
+    "pt": {
+      "added": [
+        "macOS: agora o Leditor encontra e baixa as novas versões sozinho. Basta arrastar a nova para Aplicativos."
+      ],
+      "changed": [
+        "macOS: o sistema só pode pedir a senha das chaves quando você usa o assistente, e não mais ao abrir uma nova versão."
+      ],
+      "fixed": [
+        "O botão “Configurar a IA” abre direto as configurações do assistente."
+      ]
+    },
+    "ru": {
+      "added": [
+        "macOS: Leditor сам находит и скачивает новые версии. Остаётся перетащить новую в «Программы»."
+      ],
+      "changed": [
+        "macOS: система может спросить пароль от связки ключей, только когда вы пользуетесь ассистентом, а не при запуске новой версии."
+      ],
+      "fixed": [
+        "Кнопка «Настроить ИИ» сразу открывает настройки ассистента."
+      ]
+    },
+    "uk": {
+      "added": [
+        "macOS: Leditor сам знаходить і завантажує нові версії. Залишається перетягнути нову до «Програм»."
+      ],
+      "changed": [
+        "macOS: система може запитати пароль від в’язки ключів, лише коли ви користуєтеся асистентом, а не під час запуску нової версії."
+      ],
+      "fixed": [
+        "Кнопка «Налаштувати ШІ» одразу відкриває налаштування асистента."
+      ]
+    },
+    "zh": {
+      "added": [
+        "macOS：Leditor 现在会自动发现并下载新版本，您只需将新版本拖到“应用程序”。"
+      ],
+      "changed": [
+        "macOS：只有在使用助手时，系统才可能要求输入钥匙串密码，启动新版本时不再询问。"
+      ],
+      "fixed": [
+        "“设置 AI”按钮现在直接打开助手的设置。"
+      ]
+    }
+  },
+  {
     "version": "1.0.44",
     "en": {
       "fixed": [

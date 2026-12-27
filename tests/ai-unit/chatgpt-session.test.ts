@@ -132,11 +132,12 @@ async function fakeBrowser(urlText: string): Promise<void> {
   setTimeout(() => void fetch(redirect).catch(() => undefined), 5)
 }
 
-function makeSessions(preferredPort = 0): ChatGptSessions {
+function makeSessions(preferredPort = 0, knownProfiles?: () => Promise<Set<string>>): ChatGptSessions {
   return new ChatGptSessions({
     store,
     fetch: fakeFetch,
     openBrowser: fakeBrowser,
+    knownProfiles,
     discovery: async () => ({ jwksUri: JWKS_URL, revocationEndpoint: REVOKE_URL }),
     keySet: () => createLocalJWKSet({ keys: [jwk] }),
     pages: {
@@ -274,6 +275,33 @@ test('a restart reads the same session back', async () => {
   const s2 = makeSessions()
   assert.equal((await s2.status(PROFILE)).signedIn, true)
   assert.equal(await s2.accessToken(PROFILE), 'acc-1')
+})
+
+test('the saved file is read at the first use, and only then unsaved profiles are dropped', async () => {
+  const ORPHAN = '99999999-2222-3333-4444-555555555555'
+  await sessions.signIn(PROFILE)
+  await sessions.signIn(ORPHAN)
+
+  let decrypted = 0
+  store = new CredentialStore(path.join(tmp, 'auth.bin'), {
+    available: () => (decrypted++, true),
+    encrypt: (s) => Buffer.from('ENC:' + Buffer.from(s).toString('base64')),
+    decrypt: (b) => (decrypted++, Buffer.from(b.toString().slice(4), 'base64').toString())
+  })
+  const s2 = makeSessions(undefined, async () => new Set([PROFILE]))
+  await new Promise((r) => setTimeout(r, 50))
+  assert.equal(decrypted, 0, 'starting the app must not touch the system keychain')
+
+  assert.equal((await s2.status(PROFILE)).signedIn, true)
+  for (let i = 0; i < 100 && (await store.get(ORPHAN)); i++) await new Promise((r) => setTimeout(r, 10))
+  assert.equal(await store.get(ORPHAN), undefined)
+  assert.equal(await s2.accessToken(PROFILE), 'acc-1')
+
+  // A sign-in made in an editor that is still open is not in the settings yet.
+  const FRESH = '88888888-2222-3333-4444-555555555555'
+  await s2.signIn(FRESH)
+  await new Promise((r) => setTimeout(r, 50))
+  assert.equal((await s2.status(FRESH)).signedIn, true)
 })
 
 test('consent without the plan scope keeps the sign-in but plan usage is off', async () => {
@@ -437,6 +465,5 @@ test('with no sign-in saved the system keychain is not touched', async () => {
     encrypt: touched,
     decrypt: touched
   })
-  assert.deepEqual(await empty.profileIds(), [])
   assert.equal(await empty.get('11111111-1111-4111-8111-111111111111'), undefined)
 })

@@ -60,6 +60,8 @@ export function isSafeProfileId(id: unknown): id is string {
 
 export class CredentialStore {
   private cache: StoreData | null = null
+  /** Told once, when the saved file has been read: whose sign-ins were in it. */
+  onRead?: (profileIds: string[]) => void
   /** Writes run one at a time, in order (refreshes and sign-outs overlap). */
   private queue: Promise<unknown> = Promise.resolve()
 
@@ -96,8 +98,12 @@ export class CredentialStore {
         /* unreadable — start empty */
       }
     }
-    this.cache = data
-    return data
+    // Two callers may get here at once: the first one tells.
+    const first = !this.cache
+    this.cache ??= data
+    const ids = Object.keys(this.cache.profiles)
+    if (first && ids.length > 0) this.onRead?.(ids)
+    return this.cache
   }
 
   private async persist(data: StoreData): Promise<void> {
@@ -141,10 +147,5 @@ export class CredentialStore {
       if (!d.hostId) d.hostId = `urn:uuid:${randomUUID()}`
       return d.hostId
     })
-  }
-
-  async profileIds(): Promise<string[]> {
-    await this.queue
-    return Object.keys((await this.load()).profiles)
   }
 }

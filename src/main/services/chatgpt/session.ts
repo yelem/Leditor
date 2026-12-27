@@ -40,6 +40,8 @@ export interface SessionDeps {
   discovery: () => Promise<Discovery>
   keySet: (jwksUri: string) => JWTVerifyGetKey
   pages: { success: CallbackPage; failure: CallbackPage; notFound: CallbackPage }
+  /** Ids of the ChatGPT profiles in the settings. */
+  knownProfiles?: () => Promise<Set<string>>
   now?: () => number
   preferredPort?: number
   timeoutMs?: number
@@ -56,7 +58,13 @@ export class ChatGptSessions {
   private aborters = new Map<string, AbortController>()
   private pending: { profileId: string; loopback: Loopback<CallbackResult> } | null = null
 
-  constructor(private readonly deps: SessionDeps) {}
+  constructor(private readonly deps: SessionDeps) {
+    // Sign-ins left behind by a profile that was never saved (editor cancelled,
+    // app closed) are dropped when the file is first read. Not at the start of
+    // the app: reading it takes the system keychain, and macOS may ask for a
+    // password then, which makes sense only once the assistant is in use.
+    deps.store.onRead = (ids) => void this.forgetUnknown(ids).catch(() => undefined)
+  }
 
   private now(): number {
     return this.deps.now?.() ?? Date.now()
@@ -301,9 +309,11 @@ export class ChatGptSessions {
   }
 
   /** Drop records of profiles that no longer exist (or are no longer ChatGPT). */
-  async forgetExcept(keep: Set<string>): Promise<void> {
-    for (const id of await this.deps.store.profileIds()) {
-      if (!keep.has(id)) await this.signOut(id, true).catch(() => undefined)
+  private async forgetUnknown(ids: string[]): Promise<void> {
+    const known = await this.deps.knownProfiles?.()
+    if (!known) return
+    for (const id of ids) {
+      if (!known.has(id)) await this.signOut(id, true).catch(() => undefined)
     }
   }
 }
