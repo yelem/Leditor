@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { Editor } from '@tiptap/react'
 import type { CanvasItem, LinkItem, RichDoc, ShapeItem } from '@shared/canvas-types'
 import { type LinkShape, type Point, arrowHead, shortLabel } from '@shared/canvas-geometry'
@@ -7,7 +7,7 @@ import { imageUrl } from '@shared/image-types'
 import { useT } from '@renderer/lib/i18n'
 import { Icon } from '@renderer/components/common/Icon'
 import { KIND_ICONS, fieldLabel } from '@renderer/components/Cards/card-labels'
-import { inkColor, strokePath, tint } from './ink'
+import { fillColor, inkColor, strokePath, tint } from './ink'
 import { RichBox } from './RichText'
 
 export interface ItemEvents {
@@ -85,8 +85,20 @@ function LinkLabel({ item, at }: { item: LinkItem; at: Point }): JSX.Element {
   )
 }
 
-/** One item of the canvas. Clicks are the stage's business (see Canvas). */
-export const ItemView = memo(function ItemView(props: ItemViewProps): JSX.Element | null {
+/**
+ * One item of the canvas. Clicks are the stage's business (see Canvas).
+ * `ink`: what the color "ink" is here, when the item is on a white frame.
+ */
+export const ItemView = memo(function ItemView({ ink, ...props }: ItemViewProps & { ink?: string }): JSX.Element {
+  if (!ink) return <ItemBody {...props} />
+  return (
+    <div style={{ display: 'contents', '--cv-ink': ink } as CSSProperties}>
+      <ItemBody {...props} />
+    </div>
+  )
+})
+
+function ItemBody(props: ItemViewProps): JSX.Element | null {
   const { item, projectPath, link, card, kind, chapter, editing, events } = props
   const t = useT()
   const place = { left: item.x, top: item.y, width: item.w, height: item.h }
@@ -124,7 +136,7 @@ export const ItemView = memo(function ItemView(props: ItemViewProps): JSX.Elemen
           <svg className="cv-svg" aria-hidden="true">
             <path
               d={shapePath(item)}
-              fill={item.fill ? tint(item.fill) : 'none'}
+              fill={item.fill ? fillColor(item.fill) : 'none'}
               stroke={item.size > 0 ? inkColor(item.stroke) : 'none'}
               strokeWidth={item.size}
               strokeDasharray={dashOf(item)}
@@ -143,7 +155,7 @@ export const ItemView = memo(function ItemView(props: ItemViewProps): JSX.Elemen
       )
     case 'note':
       return (
-        <div className="cv-item cv-note" style={{ ...place, background: tint(item.fill, 34) }} data-item={item.id}>
+        <div className="cv-item cv-note" style={{ ...place, background: fillColor(item.fill, 34) }} data-item={item.id}>
           {rich(item)}
         </div>
       )
@@ -162,7 +174,7 @@ export const ItemView = memo(function ItemView(props: ItemViewProps): JSX.Elemen
       return (
         <div
           className="cv-item cv-frame"
-          style={{ ...place, borderColor: inkColor(item.color), background: tint(item.color, 6) }}
+          style={{ ...place, borderColor: inkColor(item.color), background: fillColor(item.color, 6) }}
           data-item={item.id}
         >
           {!editing && (
@@ -219,4 +231,4 @@ export const ItemView = memo(function ItemView(props: ItemViewProps): JSX.Elemen
       )
     }
   }
-})
+}

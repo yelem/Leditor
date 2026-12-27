@@ -243,21 +243,24 @@
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
   color: var(--text);
+  background: var(--btn-bg);
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
+}
+
+.fmt__link-remove:hover {
+  background: var(--btn-bg-hover);
 }
 
 .fmt__link-apply {
   color: var(--accent-contrast);
   background: var(--accent);
-  border-color: var(--accent);
 }
 
-.fmt__link-remove:hover {
-  border-color: var(--danger);
-  color: var(--danger);
+.fmt__link-apply:hover {
+  background: var(--accent-hover);
 }
 
 /* --- Writing-area settings popover --- */
@@ -649,14 +652,14 @@
 /* --- Suggested edits (review mode) --- */
 .editor__prose ins.sg-ins {
   text-decoration: none;
-  color: var(--success);
+  color: color-mix(in srgb, var(--success) 70%, var(--text));
   background: var(--success-soft);
   border-radius: 2px;
 }
 
 .editor__prose del.sg-del {
   text-decoration: line-through;
-  color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 70%, var(--text));
   background: var(--danger-soft);
   border-radius: 2px;
 }
@@ -918,23 +921,27 @@
 }
 
 .sg-review__bulk button {
-  height: 26px;
-  padding: 0 10px;
+  height: var(--control-h);
+  padding: 0 12px;
   font-size: 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
   color: var(--text);
+  background: var(--btn-bg);
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: var(--btn-shadow);
 }
 
-.sg-review__accept-all {
-  border-color: var(--success) !important;
-  color: var(--success) !important;
+.sg-review__bulk button:hover {
+  background: var(--btn-bg-hover);
 }
 
-.sg-review__reject-all {
-  border-color: var(--danger) !important;
-  color: var(--danger) !important;
+.sg-review__bulk .sg-review__accept-all {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.sg-review__bulk .sg-review__accept-all:hover {
+  background: var(--accent-hover);
 }
 
 .sg-review__list {
@@ -967,7 +974,7 @@
 }
 
 .sg-review__old {
-  color: var(--danger);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -976,12 +983,11 @@
 }
 
 .sg-review__new {
-  color: var(--success);
+  color: var(--text);
 }
 
 .sg-review__reason {
   color: var(--text-faint);
-  font-style: italic;
 }
 
 .sg-review__buttons {
@@ -991,20 +997,25 @@
 }
 
 .sg-review__buttons button {
-  width: 26px;
-  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  font-size: 12px;
 }
 
-.sg-review__accept {
+.sg-review__buttons .sg-review__accept:hover {
   color: var(--success);
+  background: var(--success-soft);
 }
 
-.sg-review__reject {
+.sg-review__buttons .sg-review__reject:hover {
   color: var(--danger);
+  background: var(--danger-soft);
 }
 
 /* Pictures: a centred block, sized as a share of the text column. */

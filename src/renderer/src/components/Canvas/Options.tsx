@@ -261,7 +261,15 @@ const LINE_ICON = (
 )
 
 /** A button of the bar with more properties under it. */
-function Popover({ title, icon, children }: { title: string; icon: JSX.Element; children: React.ReactNode }): JSX.Element {
+function Popover({
+  title,
+  icon,
+  children
+}: {
+  title: string
+  icon: JSX.Element
+  children: React.ReactNode | ((close: () => void) => React.ReactNode)
+}): JSX.Element {
   const [open, setOpen] = useState(false)
   const ref = useDismiss(open, () => setOpen(false))
   return (
@@ -279,7 +287,7 @@ function Popover({ title, icon, children }: { title: string; icon: JSX.Element; 
       </button>
       {open && (
         <div className="cv-pop" role="group" aria-label={title}>
-          {children}
+          {typeof children === 'function' ? children(() => setOpen(false)) : children}
         </div>
       )}
     </div>
@@ -287,7 +295,15 @@ function Popover({ title, icon, children }: { title: string; icon: JSX.Element; 
 }
 
 /** Rendered only while it is open: what can be done is found out here. */
-function ArrangeMenu({ run, can }: { run: (as: ArrangeAs) => void; can: (as: ArrangeAs) => boolean }): JSX.Element {
+function ArrangeMenu({
+  run,
+  can,
+  onFindRelations
+}: {
+  run: (as: ArrangeAs) => void
+  can: (as: ArrangeAs) => boolean
+  onFindRelations: (() => void) | null
+}): JSX.Element {
   const t = useT()
   const item = ([as, icon, title]: [ArrangeAs, IconName, TranslationKey], named: boolean): JSX.Element => {
     const possible = can(as)
@@ -308,7 +324,16 @@ function ArrangeMenu({ run, can }: { run: (as: ArrangeAs) => void; can: (as: Arr
   }
   return (
     <div className="cv-arrange">
-      {LAYOUTS.map((l) => item(l, true))}
+      {onFindRelations && (
+        <button type="button" className="cv-arrange__way cv-arrange__way--find" title={t('collect.relationsAbout')} onClick={onFindRelations}>
+          <Icon name="layLinks" size={15} />
+          <span>
+            {t('canvas.layLinks')}
+            <small>{t('canvas.noRelations')}</small>
+          </span>
+        </button>
+      )}
+      {LAYOUTS.filter(([as]) => !(onFindRelations && as === 'links')).map((l) => item(l, true))}
       <div className="cv-arrange__title">{t('canvas.alignTitle')}</div>
       <div className="cv-arrange__icons">{ALIGNMENTS.map((a) => item(a, false))}</div>
     </div>
@@ -450,6 +475,8 @@ interface OptionsProps {
   onArrange: (as: ArrangeAs) => void
   /** False for what would leave everything where it is. */
   canArrange: (as: ArrangeAs) => boolean
+  /** Set when the selected cards have no relations to be arranged by. */
+  onFindRelations: (() => void) | null
   onOpen: () => void
   /** Open the menu of the selection, or close it when it is open. */
   onMenu: (at: { x: number; y: number }, opener: Element) => void
@@ -744,7 +771,19 @@ export function Options(props: OptionsProps): JSX.Element | null {
               </>
             }
           >
-            <ArrangeMenu run={props.onArrange} can={props.canArrange} />
+            {(close) => (
+              <ArrangeMenu
+                run={props.onArrange}
+                can={props.canArrange}
+                onFindRelations={
+                  props.onFindRelations &&
+                  (() => {
+                    close()
+                    props.onFindRelations?.()
+                  })
+                }
+              />
+            )}
           </Popover>
         </>
       )}

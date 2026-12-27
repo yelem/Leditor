@@ -53,6 +53,7 @@ export function SuggestionsReview({
                 type="button"
                 className="sg-review__accept"
                 title={t('sg.accept')}
+                aria-label={t('sg.accept')}
                 onClick={() => onAccept(it.sid)}
               >
                 <Icon name="check" />
@@ -61,6 +62,7 @@ export function SuggestionsReview({
                 type="button"
                 className="sg-review__reject"
                 title={t('sg.reject')}
+                aria-label={t('sg.reject')}
                 onClick={() => onReject(it.sid)}
               >
                 <Icon name="x" />

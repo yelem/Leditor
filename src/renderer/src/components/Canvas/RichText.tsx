@@ -1,9 +1,9 @@
-import { memo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { ProseMirrorNode } from '@shared/project-types'
 import { type RichDoc, type RichItem, sanitizeRich } from '@shared/canvas-types'
-import { inkColor } from './ink'
+import { inkColor, inkOn } from './ink'
 
 const MARK_TAGS = { bold: 'strong', italic: 'em', underline: 'u', strike: 's' } as const
 
@@ -97,6 +97,8 @@ export function RichBox({ item, editing, onHeight, ...edit }: RichBoxProps): JSX
   const report = useRef(onHeight)
   report.current = onHeight
   const { id, w, h } = item
+  // On a white shape white letters would not be seen. A pale one shows the sheet.
+  const ink = 'fill' in item && !('opacity' in item && item.opacity < 0.5) ? inkOn(item.fill) : undefined
 
   // After every change that may move the lines, and while it is typed.
   useLayoutEffect(() => {
@@ -115,6 +117,7 @@ export function RichBox({ item, editing, onHeight, ...edit }: RichBoxProps): JSX
       ref={ref}
       className="cv-rich"
       style={{
+        ...(ink ? ({ '--cv-ink': ink } as CSSProperties) : {}),
         fontFamily: item.fontFamily || undefined,
         fontSize: item.fontSize,
         color: inkColor(item.color),

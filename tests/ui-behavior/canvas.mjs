@@ -573,6 +573,69 @@ await run('arrange-menu', async ({ eq, ok }) => {
   eq(menus, [1, 0, 1, 0], 'each press of the button turns the menu')
 })
 
+await run('white-is-white', async ({ eq, ok }) => {
+  await clear()
+  await tool('KeyN')
+  await click(400, 300)
+  await page.keyboard.type('Слова')
+  await key('Escape')
+  await focusStage()
+  await key('Control+KeyA')
+  const look = () => page.evaluate(() => {
+    const note = document.querySelector('.cv-note')
+    const probe = document.createElement('i')
+    note.append(probe)
+    const css = (v) => ((probe.style.color = v), getComputedStyle(probe).color)
+    const out = { ink: css('var(--cv-ink)'), paper: css('var(--cv-paper)'), back: getComputedStyle(note).backgroundColor, text: getComputedStyle(note.querySelector('.cv-rich')).color }
+    probe.remove()
+    return out
+  })
+  const pick = async (n) => {
+    await page.locator('.canvas__options .cv-opt > .cv-btn').first().click()
+    await page.locator('.cv-color').nth(n).click()
+    await wait(150)
+  }
+  await pick(0)
+  let l = await look()
+  eq([l.back, l.text], [l.ink, l.paper], 'the color picked, with a text that is seen on it')
+  await pick(4)
+  l = await look()
+  ok(l.back !== l.ink && l.text === l.ink, 'other colors stay soft, with the usual text')
+  // A frame is the color picked for it, and what is written on it is seen.
+  await clear()
+  await tool('KeyT')
+  await click(500, 350)
+  await page.keyboard.type('Слова')
+  await key('Escape')
+  await tool('KeyF')
+  await line([300, 200], [750, 520])
+  await key('Escape')
+  await click(302, 400)
+  const paint = () => page.evaluate(() => ['.cv-frame', '.cv-text .cv-rich'].map((s, i) => getComputedStyle(document.querySelector(s))[i ? 'color' : 'backgroundColor']))
+  const plain = await paint()
+  await pick(0)
+  eq(await paint(), [l.ink, l.paper], 'a frame as white as was picked')
+  await page.screenshot({ path: path.join(WORK, 'white-frame.png') })
+  await pick(1)
+  eq(await paint(), plain, 'gray is soft, as at first')
+  await pick(0)
+  // Its name is read, and can be taken hold of, at any zoom.
+  await click(100, 700)
+  const title = page.locator('.cv-frame__title')
+  const high = async () => Math.round((await title.boundingBox()).height)
+  const full = await high()
+  for (let i = 0; i < 5; i++) await page.locator('.canvas__zoom button').first().click()
+  await wait(200)
+  const small = await page.locator('.canvas__world').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
+  ok(small < 0.6, `zoomed out: ${small}`)
+  eq(await high(), full, 'the name keeps its size on screen')
+  const tb = await title.boundingBox()
+  await page.mouse.click(tb.x + 8, tb.y + 4)
+  await wait(150)
+  eq(await page.locator('.canvas__options .cv-swatch').count(), 1, 'a press on the name selects the frame, with one color to set')
+  await page.screenshot({ path: path.join(WORK, 'frame-far.png') })
+})
+
 await run('copy-paste', async ({ eq, ok }) => {
   await clear()
   await tool('KeyN')
@@ -789,6 +852,26 @@ await run('ai-cards', async ({ eq, ok }) => {
   eq((await items()).filter((i) => i.type === 'card').length, 2, 'the new card is on the canvas')
 })
 
+await run('no-relations-yet', async ({ eq, ok }) => {
+  await focusStage()
+  await key('Control+KeyA')
+  // Cards have no properties: the bar begins with a button, not with a line.
+  const lead = await page.locator('.canvas__options').evaluate((bar) => {
+    const first = [...bar.children].find((e) => e.getBoundingClientRect().width > 0)
+    return Math.round(first.getBoundingClientRect().left - bar.getBoundingClientRect().left)
+  })
+  eq(lead, 5, 'no empty place before the first button')
+  await page.locator('.canvas__options .cv-btn--drop').last().click()
+  ok(await page.locator('.cv-arrange__way--find small').isVisible(), 'the menu says there are no relations')
+  await page.screenshot({ path: path.join(WORK, 'no-relations.png') })
+  await page.locator('.cv-arrange__way').first().click()
+  await page.waitForSelector('.collect__setup')
+  ok(await page.locator('.collect__setup input[type=radio]').nth(1).isChecked(), 'relations are what is offered')
+  await key('Escape')
+  await focusStage()
+  await key('Escape')
+})
+
 await run('ai-relations', async ({ eq, ok }) => {
   const cardsAt = async () => (await items()).filter((i) => i.type === 'card')
   reply = (system) => system.includes('relationship chart') ? JSON.stringify({ relations: [{ pair: 1, from: 'Борис', label: 'брат', notes: [1] }] }) : JSON.stringify({ relations: [
@@ -968,6 +1051,39 @@ await run('restart', async ({ eq, ok }) => {
   ok(await page.locator('.canvas__stage').isVisible(), 'the canvas is open again')
   eq(await items(), before, 'with everything on it')
   eq(await page.locator('.cv-card--story').count() > 0, true, 'cards are drawn')
+})
+
+await run('cards-follow-the-book', async ({ eq, ok }) => {
+  const file = path.join(PROJECT, 'cards.json')
+  const read = () => JSON.parse(fs.readFileSync(file, 'utf8'))
+  const own = read().cards.filter((c) => c.sources.some((s) => s.docId === 'w-one')).map((c) => c.id)
+  ok(own.length > 0, 'cards with quotes')
+  const homes = () => [...new Set(read().cards.filter((c) => own.includes(c.id)).map((c) => c.workId))]
+  // As 1.0.40 left them: the book was in a folder, and was taken out of it.
+  await app.close()
+  const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  m.tree.push({ id: 'w-shelf', type: 'folder', title: 'Shelf', children: [] })
+  fs.writeFileSync(manifestPath, JSON.stringify(m))
+  const { homesChecked, ...old } = read()
+  ok(homesChecked, 'a new file is marked')
+  const cards = old.cards.map((c) => (own.includes(c.id) ? { ...c, workId: 'w-shelf' } : c))
+  fs.writeFileSync(file, JSON.stringify({ ...old, cards }))
+  await launch()
+  await wait(1200)
+  eq(homes(), ['w-book'], 'given back to the book')
+  // Into the folder (still found by its own id) and, with a card made there, out.
+  const move = (parent, index) => page.evaluate(([p, to, i]) => window.api.tree.move(p, 'w-book', to, i), [PROJECT, parent, index])
+  await move('w-shelf', 0)
+  await app.close()
+  fs.writeFileSync(file, JSON.stringify({ ...read(), cards }))
+  await launch()
+  const row = (title) => page.locator('.tree__row', { has: page.locator('.tree__label', { hasText: new RegExp(`^${title}$`) }) })
+  await row('Book').scrollIntoViewIfNeeded()
+  await wait(200)
+  await row('Book').dragTo(row('Shelf'), { targetPosition: { x: 40, y: 3 } })
+  await wait(1500)
+  ok(JSON.parse(fs.readFileSync(manifestPath, 'utf8')).tree.some((n) => n.id === 'w-book'), 'the book is out of the folder')
+  eq(homes(), ['w-book'], 'its cards went with it')
 })
 
 await run('damaged-cards', async ({ eq, ok }) => {

@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react'
 import type { CanvasItem } from '@shared/canvas-types'
 import { type LinkShapes, type Rect, itemBounds, union } from '@shared/canvas-geometry'
 import { useT } from '@renderer/lib/i18n'
-import { inkColor } from './ink'
+import { inkColor, inkOn } from './ink'
 
 const W = 168
 const H = 112
@@ -22,7 +22,7 @@ const Boxes = memo(function Boxes({ items, links }: { items: CanvasItem[]; links
             width={Math.max(1, b.w)}
             height={Math.max(1, b.h)}
             fill={inkColor(fill)}
-            opacity={i.type === 'frame' ? 0.15 : 0.55}
+            opacity={i.type !== 'frame' ? 0.55 : inkOn(i.color) ? 0.3 : 0.15}
           />
         )
       })}

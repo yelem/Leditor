@@ -165,7 +165,8 @@
   cursor: default;
 }
 
-.export__radio input {
+.export__radio input,
+.ai-list__active input {
   appearance: none;
   flex: 0 0 auto;
   width: 16px;
@@ -176,11 +177,13 @@
   transition: border 0.12s ease;
 }
 
-.export__radio input:checked {
+.export__radio input:checked,
+.ai-list__active input:checked {
   border: 5px solid var(--accent);
 }
 
-.export__radio input:focus-visible {
+.export__radio input:focus-visible,
+.ai-list__active input:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 2px;
 }

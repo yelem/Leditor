@@ -160,7 +160,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
                       onClick={() => void handleDelete(b.id)}
                       title={t('backups.deleteTitle')}
                     >
-                      <Icon name="x" />
+                      <Icon name="trash" size={14} />
                     </button>
                   </div>
                 </li>

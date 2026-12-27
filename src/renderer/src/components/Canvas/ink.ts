@@ -1,6 +1,7 @@
 import { getStroke } from 'perfect-freehand'
 import type { Brush, CanvasColor, StrokeItem } from '@shared/canvas-types'
 import { type InkPoint, strokePoints } from '@shared/canvas-geometry'
+import { isLight } from './color'
 
 /** CSS value of a canvas color; palette ones follow the theme. */
 export const inkColor = (color: CanvasColor): string =>
@@ -9,6 +10,21 @@ export const inkColor = (color: CanvasColor): string =>
 /** The same color as a background text can be read on. */
 export const tint = (color: CanvasColor, share = 24): string =>
   `color-mix(in srgb, ${inkColor(color)} ${share}%, var(--page-bg))`
+
+/**
+ * The background of a shape or a note. White (black in the light theme) and
+ * colors of one's own are exactly what was picked: mixed with the sheet, white
+ * is just gray. The others are soft.
+ */
+export const fillColor = (color: CanvasColor, share?: number): string =>
+  color === 'ink' || color.startsWith('#') ? inkColor(color) : tint(color, share)
+
+/** What the text color "ink" is on such a background, when not the usual one. */
+export const inkOn = (fill: CanvasColor | null): string | undefined => {
+  if (fill === 'ink') return 'var(--cv-paper)'
+  if (!fill?.startsWith('#')) return undefined
+  return isLight(fill) ? '#111111' : '#ffffff'
+}
 
 export interface InkLook {
   brush: Brush

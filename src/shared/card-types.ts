@@ -55,6 +55,11 @@ export interface ProjectCards {
   version: number
   kinds: Record<CardKind, CardKindSettings>
   cards: StoryCard[]
+  /**
+   * Cards follow a book that is moved. Up to 1.0.40 they did not: files
+   * without this mark are put right once, see rehomeCards().
+   */
+  homesChecked?: boolean
 }
 
 /** Built-in fields; their labels are `card.field.<id>` translations. */
@@ -82,7 +87,7 @@ export function defaultCards(): ProjectCards {
       { color: KIND_COLORS[kind], fields: BUILTIN_FIELDS[kind].map((id) => ({ id })) }
     ])
   ) as Record<CardKind, CardKindSettings>
-  return { version: CARDS_VERSION, kinds, cards: [] }
+  return { version: CARDS_VERSION, kinds, cards: [], homesChecked: true }
 }
 
 // --- Safe reading ---
@@ -163,7 +168,8 @@ export function sanitizeCards(raw: unknown): ProjectCards {
   return {
     version: CARDS_VERSION,
     kinds: Object.fromEntries(CARD_KINDS.map((k) => [k, sanitizeKind(k, kinds[k])])) as ProjectCards['kinds'],
-    cards
+    cards,
+    ...(raw.homesChecked === true ? { homesChecked: true } : {})
   }
 }
 
@@ -196,6 +202,45 @@ export function cardInWork(
   const home = card.workId
   if (tree.some((n) => holds(n, home))) return workOf(tree, home) === workId
   return !trash.some((item) => holds(item.node, home))
+}
+
+/** Cards on each canvas, by its id. */
+export type CardPlaces = Record<string, string[]>
+
+/**
+ * Cards whose book has left the folder they are kept under, given to the
+ * book's present work. Where a card belongs is told by the chapters it quotes
+ * and the canvases it is on: all of them have to be in one other work.
+ * With `before` (the tree before a move) only cards that this move has
+ * parted from their book are changed, and never what the author chose.
+ */
+export function rehomeCards(cards: StoryCard[], tree: TreeNode[], places: CardPlaces, before?: TreeNode[]): StoryCard[] {
+  const placedOn = new Map<string, string[]>()
+  for (const [canvasId, ids] of Object.entries(places)) {
+    for (const id of ids) placedOn.set(id, [...(placedOn.get(id) ?? []), canvasId])
+  }
+  const worksIn = (nodes: TreeNode[], card: StoryCard): Set<string> =>
+    new Set(
+      [...new Set([...card.sources.map((s) => s.docId), ...(placedOn.get(card.id) ?? [])])]
+        .filter((id) => nodes.some((n) => holds(n, id)))
+        .map((id) => workOf(nodes, id))
+    )
+  let changed = false
+  const next = cards.map((card) => {
+    const home = card.workId
+    // Of every work, or its folder is in the trash or gone.
+    if (home === null || (home !== '' && !tree.some((n) => holds(n, home)))) return card
+    const works = worksIn(tree, card)
+    if (works.size !== 1 || works.has(workOf(tree, home))) return card
+    if (before) {
+      const was = workOf(before, home)
+      // Its own folder was moved, or it was not with its book before either.
+      if (was !== workOf(tree, home) || !worksIn(before, card).has(was)) return card
+    }
+    changed = true
+    return { ...card, workId: [...works][0] }
+  })
+  return changed ? next : cards
 }
 
 // --- Names in a text ---

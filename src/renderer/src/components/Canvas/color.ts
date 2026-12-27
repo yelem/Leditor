@@ -13,6 +13,16 @@ export function parseHex(text: string): `#${string}` | null {
   return `#${hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex}`
 }
 
+/** Whether black is read on a color better than white (by WCAG contrast). */
+export function isLight(hex: string): boolean {
+  const n = parseInt((parseHex(hex) ?? '#000000').slice(1), 16)
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179
+}
+
 export function hexToHsv(hex: string): Hsv {
   const n = parseInt((parseHex(hex) ?? '#000000').slice(1), 16)
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => c / 255)

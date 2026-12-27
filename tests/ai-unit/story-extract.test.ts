@@ -12,6 +12,7 @@ import {
   joinSame,
   mergeCards,
   mergeRelations,
+  minutesLeft,
   parseReply,
   portions,
   quoteFinder,
@@ -246,4 +247,16 @@ test('several relations of two are summed up from proven notes only', () => {
   assert.deepEqual(read({ pair: 1, from: 'Анна', label: 'друзья', notes: [1], mutual: true }, { pair: 1, from: 'Борис', label: 'друг', notes: [2] })[0], ['a', 'b', 'друзья', 'q1', true])
   // Without a note, a stranger, another pair: everything stays.
   assert.equal(read({ pair: 1, from: 'Анна', label: 'x', notes: [] }, { pair: 1, from: 'Вера', label: 'x', notes: [1] }, { pair: 9 }, null).length, 4)
+})
+
+test('the time left goes down, and is not told when it is a guess', () => {
+  const min = 60_000
+  const run = { task: 'relations', done: 4, total: 12, phaseAt: 0, doneAt: 4 * min }
+  assert.equal(minutesLeft(run, 4 * min), 8)
+  assert.equal(minutesLeft(run, 6 * min), 6)
+  assert.equal(minutesLeft(run, 13 * min), null)
+  assert.equal(minutesLeft({ ...run, done: 2 }, 4 * min), null)
+  // One step of the total is no reading.
+  assert.equal(minutesLeft({ ...run, task: 'cards' }, 4 * min), 7)
+  assert.equal(minutesLeft({ ...run, done: 11, task: 'cards' }, 4 * min), null)
 })

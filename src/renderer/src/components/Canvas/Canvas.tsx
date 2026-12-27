@@ -64,7 +64,7 @@ import { type ArrangeAs, type Look, Options, markAll, useDismiss, withLook } fro
 import { CanvasName } from './CanvasName'
 import { rememberCanvas } from './book-canvas'
 import { Picker } from './Picker'
-import { inkColor, inkPath } from './ink'
+import { inkColor, inkOn, inkPath } from './ink'
 import { type Tool, TOOL_KEYS, isBrush, toolKey, useToolSettings } from './tools'
 import { type View, fitRect, loadView, saveView, toScreen, toWorld, zoomAt } from './view'
 import './canvas.css'
@@ -172,6 +172,8 @@ function CanvasStage({
   const [menu, setMenu] = useState<{ at: Point; world: Point; ids: ReadonlySet<string>; opener?: Element } | null>(null)
   const [popup, setPopup] = useState<'card' | 'chapter' | 'settings' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Said in the same place, but nothing went wrong. */
+  const [notice, setNotice] = useState<string | null>(null)
   /** The pointer that does the gesture. */
   const gesturePointer = useRef(-1)
   const inkRef = useRef<SVGPathElement>(null)
@@ -256,8 +258,30 @@ function CanvasStage({
   useEffect(() => onShowWhole((changed) => changed === id && window.setTimeout(() => fitRef.current(), 50)), [id])
   /** Put what is connected together (the selection, or all cards). */
   const arrange = (ids?: ReadonlySet<string>): void => {
-    actions.apply(arrangeByLinks(actions.get(), ids))
+    const next = arrangeByLinks(actions.get(), ids)
+    if (!changes(actions.get(), next)) {
+      setNotice(t('canvas.nothingToArrange'))
+      return
+    }
+    setNotice(null)
+    actions.apply(next)
     window.setTimeout(() => fitRef.current(), 50)
+  }
+
+  /**
+   * What can be done about relations (of the selection, or of everything):
+   * arrange by them, or have them found when the cards have none.
+   */
+  const relationsOf = (ids?: ReadonlySet<string>): 'arrange' | 'find' | null => {
+    const has = (id: string): boolean => !ids || ids.has(id)
+    if (items.some((i) => i.type === 'link' && 'item' in i.from && 'item' in i.to && has(i.from.item) && has(i.to.item))) return 'arrange'
+    return items.filter((i) => i.type === 'card' && has(i.id)).length > 1 ? 'find' : null
+  }
+  const findRelations = (): void => openCardsDialog({ type: 'collect', task: 'relations', canvasId: id })
+  const relationsEntry = (ids?: ReadonlySet<string>): MenuEntry[] => {
+    const what = relationsOf(ids)
+    if (!what) return []
+    return [what === 'arrange' ? { label: t('canvas.arrange'), run: () => arrange(ids) } : { label: t('canvas.findRelations'), run: findRelations }]
   }
 
   /** By the arrows it takes a while, and the open menu asks at every drawing. */
@@ -697,7 +721,7 @@ function CanvasStage({
       return
     }
 
-    let hit = itemAt(items, w, slack(), links, (i) => !i.locked)
+    let hit = itemAt(items, w, slack(), links, (i) => !i.locked, viewRef.current.z)
     // Selected things are taken anywhere in their box: an empty shape has only
     // its outline to be caught by otherwise. A click there lets them go.
     const inBox = !hit && !e.shiftKey && box !== null && inRect(w, box)
@@ -940,7 +964,7 @@ function CanvasStage({
   const onDoubleClick = (e: React.MouseEvent): void => {
     if (tool !== 'select' || !ready || (e.target as Element).closest('.cv-rich__edit, .cv-label-input, [data-handle], [data-dot]')) return
     const w = toWorld(viewRef.current, at(e))
-    const hit = itemAt(items, w, slack(), links, (i) => !i.locked)
+    const hit = itemAt(items, w, slack(), links, (i) => !i.locked, viewRef.current.z)
     if (hit) openItem(hit)
     else addText({ x: w.x, y: w.y - textLook.fontSize * 0.7 })
   }
@@ -952,7 +976,7 @@ function CanvasStage({
     if (editing) endEdit()
     const w = toWorld(viewRef.current, at(e))
     // Locked items are reached this way only: to be unlocked.
-    const hit = itemAt(items, w, slack(), links)
+    const hit = itemAt(items, w, slack(), links, undefined, viewRef.current.z)
     let ids: ReadonlySet<string> = new Set()
     if (hit) ids = selected.has(hit.id) ? selected : withGroups(items, new Set([hit.id]))
     setSelected(hit?.locked ? new Set() : ids)
@@ -1142,7 +1166,7 @@ function CanvasStage({
   const seen = view ? seenRect() : null
   // Only what is on screen, with a margin so that nothing pops up at the edge.
   const area = seen ? inflate(seen, Math.max(200, seen.w * 0.25)) : null
-  const visible = area ? items.filter((i) => editing?.id === i.id || intersects(inflate(itemBounds(i, links), FRAME_TITLE_HEIGHT), area)) : []
+  const visible = area ? items.filter((i) => editing?.id === i.id || intersects(inflate(itemBounds(i, links), FRAME_TITLE_HEIGHT / Math.min(1, view?.z ?? 1)), area)) : []
 
   const toolBtn = (name: Tool, icon: IconName, hint?: string): JSX.Element => {
     const label = `${t(`canvas.tool.${name}`)} (${hint ?? toolKey(name)})`
@@ -1191,7 +1215,7 @@ function CanvasStage({
           }
         },
         'separator',
-        ...(items.some((i) => i.type === 'link') ? [{ label: t('canvas.arrange'), run: () => arrange() }] : []),
+        ...relationsEntry(),
         { label: t('canvas.fit'), hint: 'Shift+1', run: () => fit() }
       ]
     }
@@ -1206,7 +1230,7 @@ function CanvasStage({
           : []),
       { label: t('canvas.copy'), hint: key('KeyC'), run: () => void copySelection() },
       { label: t('canvas.duplicate'), hint: key('KeyD'), run: () => duplicate(ids) },
-      ...(list.length > 2 ? [{ label: t('canvas.arrange'), run: () => arrange(ids) }] : []),
+      ...relationsEntry(ids),
       'separator',
       { label: t('canvas.toFront'), run: () => actions.apply(reorder(actions.get(), ids, 'front')) },
       { label: t('canvas.toBack'), run: () => actions.apply(reorder(actions.get(), ids, 'back')) },
@@ -1237,6 +1261,18 @@ function CanvasStage({
   const idle = !g
   const editItem = editing ? byId.get(editing.id) : undefined
   const target = g && (g.type === 'link' || g.type === 'end') && g.target ? byId.get(g.target) : undefined
+
+  const sheets = items.flatMap((i) => (i.type === 'frame' && inkOn(i.color) ? [i] : []))
+  /** White lines and letters on a white frame would not be seen. */
+  const inkFor = (i: CanvasItem): string | undefined => {
+    if (sheets.length === 0 || !['text', 'stroke', 'shape', 'link'].includes(i.type)) return undefined
+    // A white shape stays white.
+    if (i.type === 'shape' && i.fill === 'ink') return undefined
+    const box = itemBounds(i, links)
+    const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 }
+    // The frame in front, of several.
+    return inkOn(sheets.filter((f) => inRect(middle, f)).pop()?.color ?? null)
+  }
 
   /** The line being drawn, or one whose end is being dragged. */
   const draftLink = (): JSX.Element | null => {
@@ -1289,14 +1325,15 @@ function CanvasStage({
               <button
                 type="button"
                 className="cv-settings__kinds"
-                title={t('collect.arrangeHint')}
-                disabled={!items.some((i) => i.type === 'link')}
+                title={relationsOf() === 'find' ? t('collect.relationsAbout') : t('collect.arrangeHint')}
+                disabled={!relationsOf()}
                 onClick={() => {
                   setPopup(null)
-                  arrange()
+                  if (relationsOf() === 'find') findRelations()
+                  else arrange()
                 }}
               >
-                {t('canvas.arrange')}
+                {t(relationsOf() === 'find' ? 'canvas.findRelations' : 'canvas.arrange')}
               </button>
               <button
                 type="button"
@@ -1313,10 +1350,10 @@ function CanvasStage({
         </div>
       </div>
 
-      {error && (
-        <div className="canvas__error" role="alert">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label={t('common.close')}>
+      {(error ?? notice) && (
+        <div className={`canvas__error${error ? '' : ' canvas__error--notice'}`} role={error ? 'alert' : 'status'}>
+          <span>{error ?? notice}</span>
+          <button type="button" onClick={() => (error ? setError(null) : setNotice(null))} aria-label={t('common.close')}>
             <Icon name="x" />
           </button>
         </div>
@@ -1360,6 +1397,7 @@ function CanvasStage({
                   chapter={i.type === 'chapter' ? (chapters.get(i.docId) ?? null) : null}
                   editing={editing?.id === i.id}
                   events={events}
+                  ink={inkFor(i)}
                 />
               ))}
               {g?.type === 'ink' && isBrush(tool) && (
@@ -1549,11 +1587,12 @@ function CanvasStage({
               if (as === 'links' || as === 'grid' || as === 'row' || as === 'column') window.setTimeout(() => fitRef.current(), 50)
             }}
             canArrange={(as) =>
-              as === 'links' && !items.some((i) => i.type === 'link' && 'item' in i.from && 'item' in i.to && selected.has(i.from.item) && selected.has(i.to.item))
+              as === 'links' && relationsOf(selected) !== 'arrange'
                 ? false
                 : // Many things are not arranged beforehand just to know that.
                   (as === 'links' && selected.size > 60) || changes(actions.get(), arranged(as))
             }
+            onFindRelations={relationsOf(selected) === 'find' ? findRelations : null}
             onOpen={() => single && openItem(single)}
             menuOpen={menu?.opener !== undefined}
             onMenu={(p, opener) => setMenu(menu?.opener ? null : { at: p, world: middle(), ids: selected, opener })}

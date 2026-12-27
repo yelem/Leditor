@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { type ProjectCards, type StoryCard, defaultCards } from '@shared/card-types'
-import { registerFlusher } from '@renderer/lib/flush-registry'
+import { type ProjectCards, type StoryCard, defaultCards, rehomeCards } from '@shared/card-types'
+import type { TreeNode } from '@shared/project-types'
+import { flushAll, registerFlusher } from '@renderer/lib/flush-registry'
 
 /**
  * Story cards of the open project. One copy for the whole window: a card
@@ -114,6 +115,23 @@ export function updateCards(change: (data: ProjectCards) => ProjectCards): void 
   set({ ...state, data })
   if (timer !== null) window.clearTimeout(timer)
   timer = window.setTimeout(() => void flush(), 500)
+}
+
+/**
+ * Keep cards with their book: after a move in the tree (`before` is the tree
+ * as it was), or once for a project whose books were moved by an older version.
+ */
+export async function settleCards(path: string, tree: TreeNode[], before?: TreeNode[]): Promise<void> {
+  if (state.path !== path || !state.data) return
+  // The canvases are read from disk.
+  await flushAll()
+  const places = await window.api.canvas.cardPlaces(path)
+  if (state.path !== path) return
+  updateCards((d) => {
+    const cards = rehomeCards(d.cards, tree, places, before)
+    if (before) return cards === d.cards ? d : { ...d, cards }
+    return { ...d, cards, homesChecked: true }
+  })
 }
 
 /** Add a card, or replace the one with its id. */

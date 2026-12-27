@@ -560,7 +560,7 @@ export function FileTree(): JSX.Element {
                             setConfirmPermanent({ type: 'one', id: item.node.id, title: item.node.title })
                           }
                         >
-                          <Icon name="x" />
+                          <Icon name="trash" size={13} />
                         </button>
                       </li>
                     ))}

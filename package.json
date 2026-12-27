@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.40",
+  "version": "1.0.41",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",

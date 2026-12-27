@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AiProfile } from '@shared/ai-types'
 import { useSettings } from '@renderer/store'
 import { AiProfileEditor } from './AiProfileEditor'
+import { Icon } from '@renderer/components/common/Icon'
 import { useT } from '@renderer/lib/i18n'
 
 function kindLabel(p: AiProfile, fallback: string, chatgpt: string): string {
@@ -100,8 +101,8 @@ export function AiSettingsSection(): JSX.Element {
         </ul>
       )}
 
-      <button type="button" className="settings__minor-btn" onClick={addProfile}>
-        {t('ai.addProfile')}
+      <button type="button" className="settings__minor-btn settings__minor-btn--icon" onClick={addProfile}>
+        <Icon name="plus" size={13} /> {t('ai.addProfile')}
       </button>
 
       {editing && (

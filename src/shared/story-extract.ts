@@ -779,3 +779,19 @@ export function readContradictions(
       return [{ id: newId(), name: a.name, a, b, why }]
     })
 }
+
+/**
+ * Minutes the reading of the chapters will take yet, by how long the requests
+ * so far took. Null while that is a guess: before a few are done, for the last
+ * half a minute, and when a request takes longer than was expected.
+ */
+export function minutesLeft(
+  run: { task: string; done: number; total: number; phaseAt: number; doneAt: number },
+  now: number
+): number | null {
+  if (run.done < 3) return null
+  // The comparison that follows is counted among the steps, but is no reading.
+  const rest = run.total - run.done - (run.task === 'relations' ? 0 : 1)
+  const left = ((run.doneAt - run.phaseAt) / run.done) * rest - (now - run.doneAt)
+  return left < 30_000 ? null : Math.max(1, Math.round(left / 60_000))
+}

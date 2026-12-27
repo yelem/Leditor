@@ -40,10 +40,10 @@ export function Picker({ what, manifest, workId, placed, onPick, onNew }: Picker
       }))
     }
     return cards
-      .filter((c: StoryCard) => cardInWork(c, workId, manifest.tree, manifest.trash))
+      .filter((c: StoryCard) => placed.has(c.id) || cardInWork(c, workId, manifest.tree, manifest.trash))
       .map((c) => ({ id: c.id, title: c.name || t('card.unnamed'), detail: c.aliases.join(', '), kind: c.kind as CardKind | null }))
       .sort((a, b) => a.title.localeCompare(b.title))
-  }, [what, manifest, workId, cards, t])
+  }, [what, manifest, workId, cards, placed, t])
 
   const q = query.trim().toLowerCase()
   const shown = q ? list.filter((i) => `${i.title} ${i.detail}`.toLowerCase().includes(q)) : list

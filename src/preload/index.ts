@@ -34,6 +34,7 @@ const api: AppApi = {
       ipcRenderer.invoke(IpcChannels.canvasSave, projectPath, nodeId, items),
     find: (projectPath, targetId) =>
       ipcRenderer.invoke(IpcChannels.canvasFind, projectPath, targetId),
+    cardPlaces: (projectPath) => ipcRenderer.invoke(IpcChannels.cardPlaces, projectPath),
     loadCards: (projectPath) => ipcRenderer.invoke(IpcChannels.cardsLoad, projectPath),
     saveCards: (projectPath, cards) => ipcRenderer.invoke(IpcChannels.cardsSave, projectPath, cards)
   },

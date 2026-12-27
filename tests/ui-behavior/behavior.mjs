@@ -13,7 +13,8 @@ const REPO = path.resolve(import.meta.dirname, '../..')
 const require = createRequire(path.join(REPO, 'package.json'))
 const ELECTRON = require('electron')
 const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null
-const WORK = path.join(os.tmpdir(), 'leditor-ui-behavior')
+// Runs of different modes may go side by side.
+const WORK = path.join(os.tmpdir(), `leditor-ui-behavior${process.env.UI_MODES ? `-${process.env.UI_MODES}` : ''}`)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Editor layouts every case runs in. */
@@ -1055,9 +1056,9 @@ async function dockCases(mode) {
       const got = await layout()
       if (got !== want) fails.push(`${what}: ${got}, expected ${want}`)
     }
-    await expect('Project+Search | Assistant+Notes', 'the default')
+    await expect('Contents+Search | Assistant+Notes', 'the default')
     await drag('Assistant', '.panel--left', 0.85)
-    await expect('Project+Search / Assistant | Notes', 'dropped at the bottom')
+    await expect('Contents+Search / Assistant | Notes', 'dropped at the bottom')
     const both = await page.evaluate(() => !!document.querySelector('.panel--left .tree__label') && !!document.querySelector('.panel--left .chat'))
     if (!both) fails.push('the tree and the assistant are not shown together')
     // The divider changes the heights, not beyond the least one.
@@ -1078,14 +1079,14 @@ async function dockCases(mode) {
     // Kept after a restart, with the heights.
     await page.reload()
     await page.waitForSelector('.tree__label')
-    await expect('Project+Search / Assistant | Notes', 'after a restart')
+    await expect('Contents+Search / Assistant | Notes', 'after a restart')
     const [h3] = await heights()
     if (Math.abs(h3 - h2) > 2) fails.push(`heights after a restart: ${h2} → ${h3}`)
     // The middle adds a tab; a tab of the same group can be put above it.
     await drag('Notes', '.panel--left .dock__group:last-child', 0.5)
-    await expect('Project+Search / Assistant+Notes | ', 'dropped in the middle')
+    await expect('Contents+Search / Assistant+Notes | ', 'dropped in the middle')
     await drag('Search', '.panel--left .dock__group:first-child', 0.1)
-    await expect('Search / Project / Assistant+Notes | ', 'dropped at the top of its own group')
+    await expect('Search / Contents / Assistant+Notes | ', 'dropped at the top of its own group')
     // The groups that stay fill the side, whatever shares the others left.
     const filled = () => page.evaluate(() => {
       const last = [...document.querySelectorAll('.panel--left .dock__group')].pop().getBoundingClientRect()
@@ -1093,7 +1094,7 @@ async function dockCases(mode) {
     })
     await drag('Search', '.panel--left .dock__group:last-child', 0.5)
     if ((await filled()) > 1) fails.push(`${await filled()}px of the side are empty below two groups`)
-    await drag('Project', '.panel--left .dock__group:last-child', 0.5)
+    await drag('Contents', '.panel--left .dock__group:last-child', 0.5)
     if ((await page.locator('.panel--left .dock__group').count()) !== 1) fails.push('one group is left')
     if ((await filled()) > 1) fails.push(`${await filled()}px of the side are empty below the only group`)
     return { fails }

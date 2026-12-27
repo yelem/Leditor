@@ -8,6 +8,7 @@ import { collectNodeIds } from '../domain/project-model'
 import { assertProject } from '../services/allowed-paths'
 import { withLock } from '../services/lock'
 import {
+  cardsOnCanvases,
   findOnCanvases,
   readCanvas,
   readCards,
@@ -33,6 +34,10 @@ export function registerCanvasIpc(): void {
   ipcMain.handle(IpcChannels.canvasFind, async (_e, projectPath: string, targetId: string) => {
     const { tree } = await readManifest(assertProject(projectPath))
     return findOnCanvases(projectPath, collectNodeIds(tree, 'canvas'), targetId)
+  })
+  ipcMain.handle(IpcChannels.cardPlaces, async (_e, projectPath: string) => {
+    const { tree } = await readManifest(assertProject(projectPath))
+    return cardsOnCanvases(projectPath, collectNodeIds(tree, 'canvas'))
   })
   ipcMain.handle(IpcChannels.cardsLoad, (_e, projectPath: string) =>
     withLock(cardsLock(assertProject(projectPath)), () => readCards(projectPath))

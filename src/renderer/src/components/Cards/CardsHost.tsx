@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { type CardKind, findCardByName } from '@shared/card-types'
-import { useCardsOf, useProject } from '@renderer/store'
+import { settleCards, useCardsOf, useProject } from '@renderer/store'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { useT } from '@renderer/lib/i18n'
 import { CardsWindow } from './CardsWindow'
@@ -21,6 +21,13 @@ export function CardsHost(): JSX.Element | null {
   useCardsOf(projectPath, restoreCount)
   const dialog = useCardsDialog()
   const work = useWork()
+
+  const unchecked = work.all.ready && !work.all.homesChecked
+  useEffect(() => {
+    if (!unchecked || !projectPath || !manifest) return
+    // Tried again when the project is opened next time.
+    settleCards(projectPath, manifest.tree).catch(() => undefined)
+  }, [unchecked, projectPath])
 
   // Dialogs and results are of the project they were opened in.
   useEffect(() => {

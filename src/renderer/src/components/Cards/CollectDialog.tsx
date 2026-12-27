@@ -3,7 +3,7 @@ import { type CardKind, type StoryCard, CARD_KINDS } from '@shared/card-types'
 import type { CanvasItem, LinkItem } from '@shared/canvas-types'
 import { pickedDocumentIds } from '@shared/context-selection'
 import { arrangeByLinks, joinLabels } from '@shared/canvas-layout'
-import { type FoundCard, type Statement, withFacts } from '@shared/story-extract'
+import { type FoundCard, type Statement, minutesLeft, withFacts } from '@shared/story-extract'
 import { updateCards, useProject, useSettings, useUi } from '@renderer/store'
 import { documentsWithPath, findNode, findNodeTitle } from '@renderer/lib/tree'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -539,15 +539,16 @@ function Progress({ run }: { run: CollectRun }): JSX.Element {
   const state = (['writing', 'thinking', 'waiting'] as const).find((s) => run.active.some((a) => a.state === s)) ?? 'waiting'
   const titles = [...new Set(run.active.flatMap((a) => a.titles))]
   const summing = run.phase === 'writing'
-  // Requests of a phase are alike: the ones done tell about the rest.
-  const left = run.done > 0 ? ((now - run.phaseAt) / run.done) * (run.total - run.done) - (now - run.doneAt) : null
+  // While chapters are read. Writing up is a few unlike requests: only steps.
+  const minutes = summing ? null : minutesLeft(run, now)
+  const what = t(run.task === 'contradictions' ? 'collect.comparing' : run.task === 'relations' ? 'collect.tidying' : 'collect.summing')
   return (
     <span className="collect__progress">
       <span>
         {[
-          summing ? t(run.task === 'contradictions' ? 'collect.comparing' : run.task === 'relations' ? 'collect.tidying' : 'collect.summing') : t('collect.progress', { done: run.done, total: run.total }),
+          summing ? (run.total > 1 ? `${what} ${run.done}/${run.total}` : what) : t('collect.progress', { done: run.done, total: run.total }),
           clock(now - run.startedAt),
-          left !== null && left > 0 ? t('collect.left', { time: clock(left) }) : t(`collect.${state}`)
+          minutes !== null ? t('collect.left', { n: minutes }) : t(`collect.${state}`)
         ].join(', ')}
       </span>
       {titles.length > 0 && (

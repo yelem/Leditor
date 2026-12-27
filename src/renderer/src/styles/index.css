@@ -5,6 +5,11 @@
 /* Palettes follow Obsidian's base scales: neutral greys, sidebars a step
    apart from the writing area, one accent color (chosen in settings and set
    on the root by the settings store; the values here are the fallback). */
+/* What the system draws (checkboxes, sliders) is in the app's color too. */
+:root {
+  accent-color: var(--accent);
+}
+
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
@@ -45,6 +50,7 @@
 
   /* Colors of things on a canvas (see canvas-types.ts), also used for cards. */
   --cv-ink: #111111;
+  --cv-paper: #ffffff;
   --cv-gray: #8a8a8a;
   --cv-red: #d0453c;
   --cv-orange: #d97a1f;
@@ -108,6 +114,7 @@
   --success-soft: rgba(46, 158, 68, 0.14);
 
   --cv-ink: #ffffff;
+  --cv-paper: #111111;
   --cv-gray: #969696;
   --cv-red: #ec6a5f;
   --cv-orange: #ec9a4b;

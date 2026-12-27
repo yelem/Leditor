@@ -198,6 +198,12 @@
   gap: 8px;
 }
 
+/* What the buttons above have led to. */
+.settings__path-actions + .settings__note {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
 .settings__minor-btn {
   height: var(--control-h);
   padding: 0 12px;
@@ -207,6 +213,13 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   box-shadow: var(--btn-shadow);
+}
+
+.settings__minor-btn--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 9px;
 }
 
 .settings__minor-btn:hover:not(:disabled) {
@@ -516,29 +529,32 @@
 .settings__segmented {
   display: inline-flex;
   align-self: flex-start;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  padding: 2px;
+  background: var(--bg-hover);
+  border-radius: var(--radius);
 }
 
 .settings__segmented button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 16px;
+  height: var(--control-h);
+  padding: 0 16px;
   font-size: 13px;
   color: var(--text-muted);
-  background: var(--bg-panel);
+  background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
 }
 
-.settings__segmented button + button {
-  border-left: 1px solid var(--border);
+.settings__segmented button:hover:not(.is-active) {
+  color: var(--text);
 }
 
 .settings__segmented button.is-active {
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--text);
+  background: var(--bg-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .settings__footer {

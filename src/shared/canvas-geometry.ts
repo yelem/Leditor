@@ -535,11 +535,11 @@ export function itemBounds(item: CanvasItem, links: LinkShapes): Rect {
   return { x: item.x, y: item.y, w: item.w, h: item.h }
 }
 
-/** Height of the strip a frame's title is in, above the frame. */
+/** Height of the strip a frame's title is in, above the frame; zoomed out, it stays so on screen. */
 export const FRAME_TITLE_HEIGHT = 26
 
 /** Whether a point is on an item; `slack` — how near a thin line counts. */
-export function hitItem(item: CanvasItem, p: Point, slack: number, links: LinkShapes): boolean {
+export function hitItem(item: CanvasItem, p: Point, slack: number, links: LinkShapes, zoom = 1): boolean {
   switch (item.type) {
     case 'stroke':
       return (
@@ -549,10 +549,12 @@ export function hitItem(item: CanvasItem, p: Point, slack: number, links: LinkSh
       const shape = links.get(item.id)
       return shape !== undefined && lineDistance(p, shape.line) <= item.size / 2 + slack
     }
-    case 'frame':
+    case 'frame': {
       // Its inside belongs to what is in it: the border and the title hold it.
-      if (inRect(p, { x: item.x, y: item.y - FRAME_TITLE_HEIGHT, w: item.w, h: FRAME_TITLE_HEIGHT })) return true
+      const h = FRAME_TITLE_HEIGHT / Math.min(1, zoom)
+      if (inRect(p, { x: item.x, y: item.y - h, w: item.w, h })) return true
       return inRect(p, inflate(item, slack)) && !inRect(p, inflate(item, -slack))
+    }
     case 'shape': {
       if (!inRect(p, inflate(item, slack + item.size / 2))) return false
       const inside = insideShape(item, p, 0)
@@ -598,10 +600,11 @@ export function itemAt(
   p: Point,
   slack: number,
   links: LinkShapes,
-  accept: (item: CanvasItem) => boolean = () => true
+  accept: (item: CanvasItem) => boolean = () => true,
+  zoom = 1
 ): CanvasItem | null {
   for (let i = items.length - 1; i >= 0; i--) {
-    if (accept(items[i]) && hitItem(items[i], p, slack, links)) return items[i]
+    if (accept(items[i]) && hitItem(items[i], p, slack, links, zoom)) return items[i]
   }
   return null
 }

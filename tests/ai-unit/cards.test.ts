@@ -7,6 +7,7 @@ import {
   findCardByName,
   foldText,
   nameInText,
+  rehomeCards,
   sanitizeCards,
   workOf
 } from '@shared/card-types'
@@ -79,6 +80,42 @@ test('a short name is not found in words that only begin like it', () => {
   for (const [name, text] of [['Аня', 'с Аней'], ['Пётр', 'к Пётру'], ['Борис', 'Борисом'], ['Белый', 'Белого'], ['Мария', 'Марию'], ['Дмитрий', 'Дмитрием'], ['Анна', 'Анной'], ['Андрій', 'Андрієм']]) {
     assert.equal(nameInText(name, foldText(text)), true, `${name} in ${text}`)
   }
+})
+
+test('cards go with their book when it leaves the folder they were made in', () => {
+  const book = folder('book', doc('one'), { id: 'map', type: 'canvas', title: 'map', children: [] })
+  const before = [folder('drafts', book, doc('idea'))]
+  const after = [folder('drafts', doc('idea')), book]
+  const from = (docId: string): Partial<StoryCard> => ({ workId: 'drafts', sources: [{ field: 'notes', docId, quote: 'q' }] })
+  const cards = [
+    card('quoted', 'A', from('one')),
+    card('placed', 'B', { workId: 'drafts' }),
+    card('other', 'C', from('idea')),
+    card('both', 'D', { workId: 'drafts', sources: [...(from('one').sources ?? []), ...(from('idea').sources ?? [])] }),
+    card('nowhere', 'E', { workId: 'drafts' }),
+    card('every', 'F', { ...from('one'), workId: null }),
+    card('chosen', 'G', { ...from('idea'), workId: 'book' })
+  ]
+  const places = { map: ['placed'] }
+  const homes = (list: StoryCard[]): unknown[] => list.map((c) => c.workId)
+  const moved = rehomeCards(cards, after, places, before)
+  assert.deepEqual(homes(moved), ['book', 'book', 'drafts', 'drafts', 'drafts', null, 'book'])
+  assert.equal(cardInWork(moved[0], 'book', after, []), true)
+  // Put right afterwards, without the tree as it was.
+  assert.deepEqual(homes(rehomeCards(cards.slice(0, 5), after, places)), ['book', 'book', 'drafts', 'drafts', 'drafts'])
+  // Nothing to change: the same list.
+  assert.equal(rehomeCards(moved, after, places, after), moved)
+  assert.equal(rehomeCards(cards, before, places, before), cards)
+  // Chapters that were outside folders and are put into one, and back.
+  const loose = [card('l', 'H', { ...from('one'), workId: '' })]
+  const inside = rehomeCards(loose, [folder('book', doc('one'))], {}, [doc('one'), folder('book')])
+  assert.deepEqual(homes(inside), ['book'])
+  assert.deepEqual(homes(rehomeCards(inside, [doc('one'), folder('book')], {}, [folder('book', doc('one'))])), [''])
+})
+
+test('a file of an older version is marked as unchecked', () => {
+  assert.equal(sanitizeCards({ cards: [] }).homesChecked, undefined)
+  assert.equal(sanitizeCards(defaultCards()).homesChecked, true)
 })
 
 test('a surname alone stands for its only owner', () => {

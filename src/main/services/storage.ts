@@ -15,7 +15,7 @@ import {
   MAX_CANVAS_ITEMS,
   sanitizeItems
 } from '@shared/canvas-types'
-import { type ProjectCards, CARDS_VERSION, defaultCards, sanitizeCards } from '@shared/card-types'
+import { type CardPlaces, type ProjectCards, CARDS_VERSION, defaultCards, sanitizeCards } from '@shared/card-types'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -260,6 +260,17 @@ export async function findOnCanvases(
         (i.type === 'card' && i.cardId === targetId) || (i.type === 'chapter' && i.docId === targetId)
     )
     if (item) places.push({ canvasId, itemId: item.id })
+  }
+  return places
+}
+
+/** Which cards are on each of the canvases. */
+export async function cardsOnCanvases(projectPath: string, canvasIds: string[]): Promise<CardPlaces> {
+  const places: CardPlaces = {}
+  for (const id of canvasIds) {
+    // An unreadable canvas must not hide the others.
+    const items = await readCanvas(projectPath, id).catch(() => [])
+    places[id] = [...new Set(items.flatMap((i) => (i.type === 'card' ? [i.cardId] : [])))]
   }
   return places
 }

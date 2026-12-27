@@ -16,9 +16,9 @@ const REPO = path.resolve(import.meta.dirname, '../..')
 const require = createRequire(path.join(REPO, 'package.json'))
 const ELECTRON = require('electron')
 const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null
-const THEMES = (process.env.UI_THEMES ?? 'dark,light').split(',')
+const THEMES = (process.env.UI_THEMES ?? 'dark,light').split(',').filter(Boolean)
 
-const WORK = path.join(os.tmpdir(), 'leditor-ui-audit')
+const WORK = path.join(os.tmpdir(), `leditor-ui-audit${process.env.UI_THEMES === undefined ? '' : `-${process.env.UI_THEMES || 'narrow'}`}`)
 const PROJECT = path.join(WORK, 'Audit.bookproj')
 fs.rmSync(WORK, { recursive: true, force: true })
 fs.mkdirSync(WORK, { recursive: true })
@@ -804,6 +804,17 @@ const STATES = [
         await wait(200)
         const name = (await page.locator('.settings__nav-item').nth(i).textContent()).trim()
         await audit(`settings/${name}`, '[data-audit-root]')
+        if (name !== 'Обновления') continue
+        // What a check has led to, under its button.
+        for (const status of [
+          { state: 'available', version: '9.9.9' },
+          { state: 'downloaded', version: '9.9.9' },
+          { state: 'error', message: 'net::ERR_CONNECTION_TIMED_OUT https://example.com/releases/latest.yml' }
+        ]) {
+          await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].webContents.send('update:status', s), status)
+          await wait(100)
+          await audit(`settings/${name}-${status.state}`, '[data-audit-root]')
+        }
       }
     }
   ],

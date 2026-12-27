@@ -12,7 +12,7 @@ import type { NodeType, ProjectManifest, ProjectSettings } from '@shared/project
 import { findNode } from '@renderer/lib/tree'
 import { turnTo } from '@renderer/lib/center-transition'
 import { flushAll } from '@renderer/lib/flush-registry'
-import { reloadCards } from './cards'
+import { reloadCards, settleCards } from './cards'
 import { tGlobal } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 
@@ -485,8 +485,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       const path = stateRef.current.projectPath
       if (!path) return
       try {
+        const before = stateRef.current.manifest?.tree
         const manifest = await window.api.tree.move(path, nodeId, newParentId, index)
         setState((s) => ({ ...s, manifest }))
+        if (before) await settleCards(path, manifest.tree, before)
       } catch (err) {
         setState((s) => ({ ...s, error: errorMessage(err) }))
       }

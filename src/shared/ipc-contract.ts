@@ -14,7 +14,7 @@ import type {
   ProjectStats
 } from './project-types'
 import type { CanvasItem, CanvasPlace } from './canvas-types'
-import type { ProjectCards } from './card-types'
+import type { ProjectCards, CardPlaces } from './card-types'
 import type { ProjectChatContext } from './context-selection'
 import type { GlobalSettings } from './settings-types'
 import type { BackupInfo, BackupReason } from './backup-types'
@@ -67,6 +67,8 @@ export const IpcChannels = {
   canvasSave: 'canvas:save',
   /** Find a card or a chapter on the project's canvases. */
   canvasFind: 'canvas:find',
+  /** Which cards are on each canvas of the project. */
+  cardPlaces: 'cards:places',
   /** Load the story cards. */
   cardsLoad: 'cards:load',
   /** Save the story cards. */
@@ -249,6 +251,8 @@ export interface CanvasApi {
   save: (projectPath: string, nodeId: string, items: CanvasItem[]) => Promise<void>
   /** Canvases a card or a chapter is on (one place on each), as saved on disk. */
   find: (projectPath: string, targetId: string) => Promise<CanvasPlace[]>
+  /** Cards on each canvas, as saved on disk. */
+  cardPlaces: (projectPath: string) => Promise<CardPlaces>
   loadCards: (projectPath: string) => Promise<ProjectCards>
   saveCards: (projectPath: string, cards: ProjectCards) => Promise<void>
 }
