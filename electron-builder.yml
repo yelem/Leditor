@@ -25,6 +25,10 @@ files:
   - '!**/CLAUDE.md'
   - '!**/CLAUDE.local.md'
   - '!docs/**'
+  - '!.github/**'
+  # Earlier builds: only the folder of the current one is left out by itself.
+  - '!dist/**'
+  - '!dist-*/**'
   - '!src/*'
   - '!scripts/*'
   - '!tests/**'
