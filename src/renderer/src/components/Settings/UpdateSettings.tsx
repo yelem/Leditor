@@ -25,14 +25,16 @@ export function UpdateSettingsSection(): JSX.Element {
         return t('update.checking')
       case 'available':
         return t('update.available', { version: status.version })
+      case 'found':
+        return t('update.found', { version: status.version })
       case 'not-available':
         return t('update.notAvailable')
       case 'downloading':
         return t('update.downloading', { percent: status.percent })
       case 'downloaded':
-        return t('update.downloaded', { version: status.version })
+        return t(status.byHand ? 'update.byHand' : 'update.downloaded', { version: status.version })
       case 'error':
-        return t('update.error', { message: status.message })
+        return t(status.page ? 'update.downloadFailed' : 'update.error', { message: status.message })
       default:
         return null
     }
@@ -75,13 +77,18 @@ export function UpdateSettingsSection(): JSX.Element {
         <button type="button" className="settings__minor-btn" onClick={() => setNewsOpen(true)}>
           {t('update.whatsNew')}
         </button>
+        {status.state === 'found' && (
+          <button type="button" className="settings__minor-btn" onClick={() => void window.api.update.download()}>
+            {t('update.download')}
+          </button>
+        )}
         {status.state === 'downloaded' && (
           <button
             type="button"
             className="settings__minor-btn"
             onClick={() => void window.api.update.install()}
           >
-            {t('update.restartNow')}
+            {t(status.byHand ? 'update.closeAndOpen' : 'update.restartNow')}
           </button>
         )}
       </div>

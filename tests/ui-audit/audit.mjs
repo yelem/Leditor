@@ -857,16 +857,24 @@ const STATES = [
         for (const status of [
           { state: 'available', version: '9.9.9' },
           { state: 'downloaded', version: '9.9.9', notes: [] },
-          { state: 'error', message: 'net::ERR_CONNECTION_TIMED_OUT https://example.com/releases/latest.yml' }
+          { state: 'error', message: 'net::ERR_CONNECTION_TIMED_OUT https://example.com/releases/latest.yml' },
+          // macOS: found, downloaded on request, put in place by hand.
+          { state: 'found', version: '9.9.9', notes: [] },
+          { state: 'downloading', percent: 42 },
+          { state: 'error', message: 'HTTP 404', page: 'https://example.com/' },
+          { state: 'downloaded', version: '9.9.9', notes: [], byHand: true }
         ]) {
+          const name2 = status.byHand ? 'by-hand' : status.page ? 'failed' : status.state
           await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].webContents.send('update:status', s), status)
           await wait(100)
-          // Shown over the settings: the offer to restart.
-          if (status.state === 'downloaded') {
-            await audit('update-ready', '.whats-new')
+          // Shown over the settings: the offer to restart, or to download.
+          if (await page.locator('.whats-new').count()) {
+            await audit(status.state === 'downloaded' && !status.byHand ? 'update-ready' : `update-${name2}`, '.whats-new')
+            // An offer stays open while its download goes on.
+            if (['found', 'downloading'].includes(name2)) continue
             await page.locator('.whats-new .modal__btn').first().click()
           }
-          await audit(`settings/${name}-${status.state}`, '[data-audit-root]')
+          await audit(`settings/${name}-${name2}`, '[data-audit-root]')
         }
       }
     }

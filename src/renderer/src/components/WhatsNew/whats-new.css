@@ -78,6 +78,25 @@
   color: var(--text-muted);
 }
 
+.whats-new__status {
+  margin: 0;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.whats-new__status a {
+  color: var(--accent);
+}
+
+.whats-new__status + .whats-new__actions {
+  border-top: 0;
+  padding-top: 0;
+}
+
 .whats-new__actions {
   align-items: center;
   padding: 12px 24px;

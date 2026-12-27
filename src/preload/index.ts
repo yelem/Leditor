@@ -182,6 +182,7 @@ const api: AppApi = {
     appVersion: () => ipcRenderer.invoke(IpcChannels.updateAppVersion),
     current: () => ipcRenderer.invoke(IpcChannels.updateCurrent),
     check: () => ipcRenderer.invoke(IpcChannels.updateCheck),
+    download: () => ipcRenderer.invoke(IpcChannels.updateDownload),
     install: () => ipcRenderer.invoke(IpcChannels.updateInstall),
     onStatus: (callback) => {
       const listener = (_e: unknown, status: UpdateStatus): void => callback(status)

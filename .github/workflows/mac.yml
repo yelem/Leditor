@@ -1,0 +1,54 @@
+# The macOS build (a .dmg can only be made on a Mac) and a test of its update.
+# Publishes nothing: the files are kept with the run and put into a release by hand.
+name: macOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-updates]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      # The version the update test starts from.
+      OLD: 1.0.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:ai
+
+      - name: Build
+        run: npx electron-vite build && npx electron-builder --mac --publish never
+
+      - name: Build an old version that looks for updates on this machine
+        env:
+          MAIN_VITE_MAC_FEED: http://127.0.0.1:8123/
+        run: |
+          npx electron-vite build
+          npx electron-builder --mac dir --arm64 --publish never -c.extraMetadata.version=$OLD -c.directories.output=dist-old
+
+      - name: Update from it
+        run: node tests/mac/update.mjs dist-old/mac-arm64/Leditor.app dist "$(node -p "require('./package.json').version")"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leditor-mac
+          path: |
+            dist/*.dmg
+            dist/*.blockmap
+            dist/latest-mac.yml
+            dist/mac-test-shots
+          if-no-files-found: warn

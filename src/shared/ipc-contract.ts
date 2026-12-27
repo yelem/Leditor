@@ -214,6 +214,8 @@ export const IpcChannels = {
   updateCurrent: 'update:current',
   /** Manually trigger a check for updates (interactive: reports "up to date" too). */
   updateCheck: 'update:check',
+  /** macOS: get the update that was found. */
+  updateDownload: 'update:download',
   /** Quit and install a downloaded update. */
   updateInstall: 'update:install',
   /** Update status changes (main → renderer). */
@@ -421,6 +423,8 @@ export interface UpdateApi {
   current: () => Promise<UpdateStatus>
   /** Manually ask main to check for updates. Result arrives via onStatus. */
   check: () => Promise<void>
+  /** macOS: get the update that was found. Progress arrives via onStatus. */
+  download: () => Promise<void>
   /** Quit and install a downloaded update. */
   install: () => Promise<void>
   /** Subscribe to update status changes. Returns an unsubscribe function. */

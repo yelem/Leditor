@@ -5,6 +5,7 @@ import { useFrameDim } from '@renderer/lib/frame-dim'
 import { CHANGE_KINDS, readNotes, type ChangeKind, type VersionNotes } from '@shared/whats-new'
 import { Icon } from '@renderer/components/common/Icon'
 import { SUPPORT_URL } from '@renderer/lib/support'
+import type { UpdateStatus } from '@shared/update-types'
 import ownNotes from '@shared/whats-new.json'
 import '@renderer/components/common/modal.css'
 import './whats-new.css'
@@ -30,15 +31,22 @@ function withLead(line: string): JSX.Element {
   )
 }
 
+/** An update to install, and how far it has come. */
+export interface UpdateOffer {
+  version: string
+  notes: VersionNotes[]
+  status: UpdateStatus
+}
+
 interface WhatsNewDialogProps {
   notes: VersionNotes[]
-  /** The version of a downloaded update: offers to restart into it. */
-  ready?: string
+  /** An update: offers to get it or to install it. */
+  offer?: UpdateOffer
   onClose: () => void
 }
 
 /** What changed: before an update is installed, after it, or from the settings. */
-export function WhatsNewDialog({ notes, ready, onClose }: WhatsNewDialogProps): JSX.Element {
+export function WhatsNewDialog({ notes, offer, onClose }: WhatsNewDialogProps): JSX.Element {
   const t = useT()
   const { settings } = useSettings()
   const mainRef = useRef<HTMLButtonElement>(null)
@@ -57,8 +65,10 @@ export function WhatsNewDialog({ notes, ready, onClose }: WhatsNewDialogProps): 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
-  const title = ready
-    ? t('update.readyVersion', { version: ready })
+  const status = offer?.status
+  const byHand = status?.state === 'downloaded' && status.byHand
+  const title = offer
+    ? t(status?.state === 'downloaded' ? 'update.readyVersion' : 'update.found', { version: offer.version })
     : notes.length === 1
       ? t('update.whatsNewIn', { version: notes[0].version })
       : t('update.whatsNew')
@@ -96,11 +106,25 @@ export function WhatsNewDialog({ notes, ready, onClose }: WhatsNewDialogProps): 
             ))}
           </div>
         )}
+        {byHand && <p className="whats-new__status">{t('update.byHand')}</p>}
+        {status?.state === 'downloading' && (
+          <p className="whats-new__status" role="status">
+            {t('update.downloading', { percent: status.percent })}
+          </p>
+        )}
+        {status?.state === 'error' && (
+          <p className="whats-new__status" role="alert">
+            {t('update.downloadFailed', { message: status.message })}{' '}
+            <a href={status.page} target="_blank" rel="noreferrer">
+              {t('update.downloadPage')}
+            </a>
+          </p>
+        )}
         <div className="modal__actions whats-new__actions">
           <a className="whats-new__support" href={SUPPORT_URL} target="_blank" rel="noreferrer" title={t('support.button')}>
             <Icon name="heart" size={14} /> {t('support.short')}
           </a>
-          {ready ? (
+          {status ? (
             <>
               <button type="button" className="modal__btn" onClick={onClose}>
                 {t('update.later')}
@@ -109,9 +133,10 @@ export function WhatsNewDialog({ notes, ready, onClose }: WhatsNewDialogProps): 
                 ref={mainRef}
                 type="button"
                 className="modal__btn modal__btn--primary"
-                onClick={() => void window.api.update.install()}
+                disabled={status.state === 'downloading'}
+                onClick={() => void (status.state === 'downloaded' ? window.api.update.install() : window.api.update.download())}
               >
-                {t('update.restartNow')}
+                {t(status.state !== 'downloaded' ? 'update.download' : byHand ? 'update.closeAndOpen' : 'update.restartNow')}
               </button>
             </>
           ) : (

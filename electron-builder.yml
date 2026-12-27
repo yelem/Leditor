@@ -58,11 +58,8 @@ mac:
     - target: dmg
       arch:
         - universal
-    # electron-updater's macOS updater (Squirrel.Mac) applies updates from a
-    # zipped app bundle, not the dmg — required for auto-update to work.
-    - target: zip
-      arch:
-        - universal
+    # No zip: only the system's updater needs one, and it takes signed apps only.
+    # The app gets the dmg itself (src/main/services/mac-update.ts).
   category: public.app-category.productivity
   icon: resources/icon.icns
   artifactName: ${name}-${version}.${ext}
