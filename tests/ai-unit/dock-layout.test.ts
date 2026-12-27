@@ -6,7 +6,8 @@ import {
   defaultDock,
   movePanel,
   parseDock,
-  resizeGroups
+  resizeGroups,
+  withAssistant
 } from '../../src/renderer/src/store/dock-layout'
 
 /** "project* search / chat*": groups by "/", the shown tab starred. */
@@ -79,4 +80,17 @@ test('activate shows a panel in its own group only', () => {
   const start = defaultDock()
   const dock = movePanel(start, 'chat', { side: 'left', groupId: start.left[0].id, split: 'below' })
   assert.deepEqual(show(activate(dock, 'search')).left, 'project search* / chat*')
+})
+
+test('without the assistant its panel is gone, and comes back to the right', () => {
+  const off = withAssistant(defaultDock(), false)
+  assert.deepEqual(show(off), { left: 'project* search', right: 'notes*' })
+  assert.equal(withAssistant(off, false), off)
+  assert.deepEqual(show(parseDock(JSON.parse(JSON.stringify(off)))!), show(off))
+  assert.deepEqual(show(withAssistant(off, true)), { left: 'project* search', right: 'chat* notes' })
+  // The only panel of its side: the side goes with it.
+  let alone = movePanel(defaultDock(), 'notes', { side: 'left' })
+  alone = withAssistant(alone, false)
+  assert.equal(show(alone).right, '')
+  assert.equal(show(withAssistant(alone, true)).right, 'chat*')
 })

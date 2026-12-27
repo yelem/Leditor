@@ -78,7 +78,7 @@ function loadSide(raw: unknown, legacyActive: unknown): DockGroup[] | null {
   return groups
 }
 
-/** A stored layout, if it places every panel once; else null. */
+/** A stored layout, if it places every panel once (the assistant may be turned off); else null. */
 export function parseDock(raw: unknown): DockLayout | null {
   if (!raw || typeof raw !== 'object') return null
   const d = raw as { left?: unknown; right?: unknown; active?: Partial<Record<DockSide, unknown>> }
@@ -87,7 +87,8 @@ export function parseDock(raw: unknown): DockLayout | null {
   if (!left || !right) return null
   const groups = [...left, ...right]
   const all = groups.flatMap((g) => g.tabs)
-  if (all.length !== ALL_PANELS.length || new Set(all).size !== all.length) return null
+  const placed = new Set(all)
+  if (placed.size !== all.length || ALL_PANELS.some((id) => id !== 'chat' && !placed.has(id))) return null
   return { left, right }
 }
 
@@ -95,6 +96,23 @@ const mapGroups = (dock: DockLayout, fn: (g: DockGroup) => DockGroup): DockLayou
   left: dock.left.map(fn),
   right: dock.right.map(fn)
 })
+
+/** The layout with the assistant's panel, or without a trace of it. */
+export function withAssistant(dock: DockLayout, on: boolean): DockLayout {
+  const has = [...dock.left, ...dock.right].some((g) => g.tabs.includes('chat'))
+  if (has === on) return dock
+  if (on) {
+    // Back to its usual place: the first tab on the right.
+    const [first, ...rest] = dock.right
+    return { ...dock, right: first ? [{ ...first, tabs: ['chat', ...first.tabs], active: 'chat' }, ...rest] : [group(['chat'], 'chat')] }
+  }
+  const drop = (groups: DockGroup[]): DockGroup[] =>
+    groups.flatMap((g) => {
+      const tabs = g.tabs.filter((id) => id !== 'chat')
+      return tabs.length === 0 ? [] : [{ ...g, tabs, active: g.active === 'chat' ? tabs[0] : g.active }]
+    })
+  return { left: drop(dock.left), right: drop(dock.right) }
+}
 
 /** Show a panel in its group. */
 export function activate(dock: DockLayout, id: PanelId): DockLayout {

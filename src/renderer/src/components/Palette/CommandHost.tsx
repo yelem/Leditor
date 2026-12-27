@@ -3,6 +3,7 @@ import { useUi } from '@renderer/store'
 import { SettingsDialog } from '@renderer/components/Settings'
 import { BackupsDialog } from '@renderer/components/Backups/BackupsDialog'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
+import { ImportDialog } from '@renderer/components/Import/ImportDialog'
 import { StatsDialog } from '@renderer/components/Stats/StatsDialog'
 import { Palette } from './Palette'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -38,6 +39,7 @@ export function CommandHost(): JSX.Element {
       {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}
       {dialog === 'backups' && <BackupsDialog onClose={closeDialog} />}
       {dialog === 'export' && <ExportDialog onClose={closeDialog} />}
+      {dialog === 'import' && <ImportDialog onClose={closeDialog} />}
       {dialog === 'stats' && <StatsDialog onClose={closeDialog} />}
       {dialog === 'shortcuts' && <ShortcutsDialog onClose={closeDialog} />}
       {palette && <Palette key={palette} mode={palette} />}

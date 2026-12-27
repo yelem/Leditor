@@ -51,9 +51,9 @@ export const ACCENT_PALETTE: Record<
 }
 
 /** Interface language. */
-export type UiLanguage = 'en' | 'uk' | 'ru'
+export const UI_LANGUAGES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'ru', 'uk', 'zh'] as const
 
-export const UI_LANGUAGES: UiLanguage[] = ['en', 'uk', 'ru']
+export type UiLanguage = (typeof UI_LANGUAGES)[number]
 
 /** Smart-quote style: off / «guillemets» / „German“. */
 export type QuoteStyle = 'off' | 'guillemets' | 'german'
@@ -95,6 +95,8 @@ export interface AutoUpdateSettings {
 
 export interface GlobalSettings {
   schemaVersion: number
+  /** The questions of the first start were answered. */
+  welcomed: boolean
   theme: Theme
   /** Interface accent color. */
   accent: AccentColor
@@ -139,6 +141,7 @@ export const DEFAULT_AUTO_UPDATE_SETTINGS: AutoUpdateSettings = {
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   schemaVersion: SETTINGS_SCHEMA_VERSION,
+  welcomed: false,
   theme: 'light',
   accent: 'amber',
   language: 'en',

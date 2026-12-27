@@ -1,5 +1,162 @@
 [
   {
+    "version": "1.0.43",
+    "en": {
+      "added": [
+        "Import of books: Word (DOCX and DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown and HTML. Chapters are found by themselves and shown before anything is added; formatting, footnotes and pictures are kept. It is in the Project menu, or drop a file on the window.",
+        "Buttons to create, open and import when no project is open.",
+        "Eight more interface languages: German, Spanish, French, Italian, Japanese, Polish, Portuguese and Chinese.",
+        "The app without the assistant: one switch in Settings, Appearance removes its panel, buttons and menu items."
+      ],
+      "changed": [
+        "Chinese and Japanese text: every character counts as a word, as in Word."
+      ],
+      "fixed": [
+        "The update check in the settings: its status no longer sticks to the button."
+      ]
+    },
+    "de": {
+      "added": [
+        "Bücher importieren: Word (DOCX und DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown und HTML. Die Kapitel werden automatisch erkannt und vor dem Import angezeigt. Formatierung, Fußnoten und Bilder bleiben erhalten. Wählen Sie im Menü „Projekt“ die Option „Buch importieren…“ oder ziehen Sie eine Datei in das Fenster.",
+        "Schaltflächen zum Erstellen, Öffnen und Importieren, wenn kein Projekt geöffnet ist.",
+        "Acht weitere Oberflächensprachen: Deutsch, Spanisch, Französisch, Italienisch, Japanisch, Polnisch, Portugiesisch und Chinesisch.",
+        "Leditor ohne Assistenten: Unter „Einstellungen“ → „Darstellung“ können Sie die Leiste, die Schaltflächen und die Menüpunkte des Assistenten mit einem Schalter ausblenden."
+      ],
+      "changed": [
+        "Chinesischer und japanischer Text: Jedes Zeichen zählt als Wort, wie in Word."
+      ],
+      "fixed": [
+        "Bei der Suche nach Updates in den Einstellungen ist jetzt genügend Abstand zwischen der Statusanzeige und der Schaltfläche."
+      ]
+    },
+    "es": {
+      "added": [
+        "Importación de libros: Word (DOCX y DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown y HTML. Los capítulos se detectan automáticamente y se muestran antes de iniciar la importación. Se conservan el formato, las notas al pie y las imágenes. Puedes importar un libro desde el menú «Proyecto» o soltar un archivo en la ventana.",
+        "Botones para crear, abrir e importar cuando no hay ningún proyecto abierto.",
+        "Ocho idiomas más en la interfaz: alemán, español, francés, italiano, japonés, polaco, portugués y chino.",
+        "Leditor sin asistente: en Ajustes → Apariencia puedes ocultar el panel, los botones y las opciones de menú del asistente con un solo interruptor."
+      ],
+      "changed": [
+        "Texto en chino y japonés: cada carácter cuenta como una palabra, igual que en Word."
+      ],
+      "fixed": [
+        "En los ajustes, el mensaje de estado de la búsqueda de actualizaciones ya no aparece pegado al botón."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Importation de livres : Word (DOCX et DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown et HTML. Les chapitres sont repérés automatiquement et affichés avant tout ajout. La mise en forme, les notes de bas de page et les images sont conservées. Pour importer un livre, utilisez le menu « Projet » ou déposez un fichier sur la fenêtre.",
+        "Boutons pour créer, ouvrir et importer quand aucun projet n’est ouvert.",
+        "Huit nouvelles langues d’interface : allemand, espagnol, français, italien, japonais, polonais, portugais et chinois.",
+        "L’application sans assistant : une option dans Réglages → Apparence permet de masquer le panneau, les boutons et les entrées de menu de l’assistant."
+      ],
+      "changed": [
+        "Texte chinois et japonais : chaque caractère compte pour un mot, comme dans Word."
+      ],
+      "fixed": [
+        "Dans les réglages, le message indiquant l’état de la recherche de mises à jour est désormais espacé du bouton."
+      ]
+    },
+    "it": {
+      "added": [
+        "Importazione di libri: Word (DOCX e DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown e HTML. I capitoli vengono riconosciuti automaticamente e mostrati in anteprima prima dell’importazione. La formattazione, le note a piè di pagina e le immagini vengono mantenute. Per importare un libro, usa il menu «Progetto» oppure trascina un file nella finestra.",
+        "Pulsanti per creare, aprire e importare quando non è aperto nessun progetto.",
+        "Altre otto lingue dell’interfaccia: tedesco, spagnolo, francese, italiano, giapponese, polacco, portoghese e cinese.",
+        "Leditor senza assistente: in Impostazioni → Aspetto puoi disattivarlo per nascondere il pannello, i pulsanti e le voci di menu dell’assistente."
+      ],
+      "changed": [
+        "Testo cinese e giapponese: ogni carattere conta come una parola, come in Word."
+      ],
+      "fixed": [
+        "Nelle impostazioni, il messaggio sullo stato della ricerca di aggiornamenti è ora separato dal pulsante."
+      ]
+    },
+    "ja": {
+      "added": [
+        "本の読み込み：Word（DOCX、DOC）、OpenDocument、RTF、EPUB、FB2、TXT、Markdown、HTML形式に対応しました。章は自動的に検出され、追加する前に確認できます。書式、脚注、画像も保持されます。「プロジェクト」メニューから読み込むか、ウィンドウにファイルをドロップしてください。",
+        "プロジェクトを開いていないときに、新規作成、既存のプロジェクトを開く、本の読み込みの各ボタンが表示されるようになりました。",
+        "表示言語を8つ追加：ドイツ語、スペイン語、フランス語、イタリア語、日本語、ポーランド語、ポルトガル語、中国語。",
+        "アシスタントなしで使う：「設定」の「外観」でアシスタントをオフにすると、関連するパネル、ボタン、メニュー項目がすべて非表示になります。"
+      ],
+      "changed": [
+        "中国語と日本語の文章：Wordと同じく、1文字を1語として数えます。"
+      ],
+      "fixed": [
+        "設定画面でアップデートを確認するときに、状態表示とボタンの間に余白が入るよう修正しました。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Import książek: Word (DOCX i DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown i HTML. Program automatycznie rozpoznaje rozdziały i wyświetla ich listę przed importem. Zachowuje formatowanie, przypisy i obrazy. Aby zaimportować książkę, wybierz odpowiednie polecenie w menu „Projekt” lub upuść plik w oknie programu.",
+        "Przyciski tworzenia, otwierania i importu, gdy nie otwarto żadnego projektu.",
+        "Osiem nowych języków interfejsu: niemiecki, hiszpański, francuski, włoski, japoński, polski, portugalski i chiński.",
+        "Program bez asystenta: wystarczy otworzyć Ustawienia → Wygląd i jednym przełącznikiem ukryć panel, przyciski i pozycje menu asystenta."
+      ],
+      "changed": [
+        "Tekst chiński i japoński: każdy znak liczy się jako słowo, tak jak w Wordzie."
+      ],
+      "fixed": [
+        "W ustawieniach komunikat o stanie sprawdzania dostępności aktualizacji nie przylega już do przycisku."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Importação de livros: Word (DOCX e DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown e HTML. Os capítulos são identificados automaticamente e exibidos antes da importação. A formatação, as notas de rodapé e as imagens são preservadas. Para importar, use o menu “Projeto” ou solte um arquivo na janela.",
+        "Botões para criar, abrir e importar quando nenhum projeto está aberto.",
+        "Mais oito idiomas de interface: alemão, espanhol, francês, italiano, japonês, polonês, português e chinês.",
+        "O aplicativo sem o assistente: desative-o em Configurações → Aparência. O painel, os botões e os itens de menu do assistente ficam ocultos."
+      ],
+      "changed": [
+        "Texto em chinês e japonês: cada caractere conta como uma palavra, como no Word."
+      ],
+      "fixed": [
+        "Busca de atualizações nas configurações: o status não fica mais colado ao botão."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Импорт книг: Word (DOCX и DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown и HTML. Главы находятся сами, и их видно до того, как что-то добавится; оформление, сноски и картинки сохраняются. Он в меню «Проект», или перетащите файл на окно.",
+        "Кнопки «Создать», «Открыть» и «Импортировать», когда ни один проект не открыт.",
+        "Ещё восемь языков интерфейса: немецкий, испанский, французский, итальянский, японский, польский, португальский и китайский.",
+        "Программа без ассистента: один переключатель в «Настройки», «Внешний вид» убирает его панель, кнопки и пункты меню."
+      ],
+      "changed": [
+        "Китайский и японский текст: каждый иероглиф считается словом, как в Word."
+      ],
+      "fixed": [
+        "Проверка обновлений в настройках: её состояние больше не прилипает к кнопке."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Імпорт книг: Word (DOCX і DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown і HTML. Розділи знаходяться самі, і їх видно до того, як щось буде додано; оформлення, виноски та зображення зберігаються. Він у меню «Проєкт», або перетягніть файл на вікно.",
+        "Кнопки «Створити», «Відкрити» та «Імпортувати», коли жоден проєкт не відкрито.",
+        "Ще вісім мов інтерфейсу: німецька, іспанська, французька, італійська, японська, польська, португальська та китайська.",
+        "Програма без асистента: один перемикач у «Налаштування», «Зовнішній вигляд» прибирає його панель, кнопки та пункти меню."
+      ],
+      "changed": [
+        "Китайський і японський текст: кожен ієрогліф рахується як слово, як у Word."
+      ],
+      "fixed": [
+        "Перевірка оновлень у налаштуваннях: її стан більше не прилипає до кнопки."
+      ]
+    },
+    "zh": {
+      "added": [
+        "导入书籍：支持 Word（DOCX 和 DOC）、OpenDocument、RTF、EPUB、FB2、TXT、Markdown 和 HTML。章节会自动识别，并在添加之前显示出来；格式、脚注和图片都会保留。可在“项目”菜单中使用，也可以把文件拖到窗口上。",
+        "没有打开项目时，显示新建、打开和导入按钮。",
+        "新增八种界面语言：德语、西班牙语、法语、意大利语、日语、波兰语、葡萄牙语和中文。",
+        "现在可以在“设置 → 外观”中关闭助手，隐藏其面板、按钮和菜单项。"
+      ],
+      "changed": [
+        "中文和日文：每个字计为一个词，与 Word 相同。"
+      ],
+      "fixed": [
+        "修复了“设置”中检查更新的状态文字紧贴按钮的问题。"
+      ]
+    }
+  },
+  {
     "version": "1.0.42",
     "en": {
       "added": [
@@ -7,15 +164,79 @@
         "Text zoom: hold Ctrl and turn the mouse wheel over a chapter. Every open chapter has its own size.",
         "A summary of what is new, before an update is installed and after it."
       ],
-      "changed": ["The trash is always at the bottom of the left side, whatever panel is open there."]
+      "changed": [
+        "The trash is always at the bottom of the left side, whatever panel is open there."
+      ]
     },
-    "uk": {
+    "de": {
       "added": [
-        "Розділи поруч: перетягніть розділ зі змісту на текст, і він відкриється поряд із тим, який ви пишете. До трьох одночасно, кожен закривається як вкладка.",
-        "Масштаб тексту: утримуйте Ctrl і крутіть коліщатко миші над розділом. У кожного відкритого розділу свій розмір.",
-        "Перелік змін перед встановленням оновлення і після нього."
+        "Kapitel nebeneinander: Ziehen Sie ein Kapitel aus der Inhaltsleiste auf den Text, um es neben dem aktuellen Kapitel zu öffnen. Sie können bis zu drei Kapitel gleichzeitig anzeigen und jedes wie einen Tab schließen.",
+        "Textzoom: Halten Sie Strg gedrückt und drehen Sie das Mausrad über einem Kapitel. Für jedes geöffnete Kapitel lässt sich der Zoom separat einstellen.",
+        "Übersicht der Neuerungen vor und nach der Installation eines Updates."
       ],
-      "changed": ["Кошик завжди в самому низу ліворуч, хоч яка панель там відкрита."]
+      "changed": [
+        "Der Papierkorb bleibt immer ganz unten links, unabhängig davon, welche Leiste dort geöffnet ist."
+      ]
+    },
+    "es": {
+      "added": [
+        "Capítulos en paralelo: arrastra un capítulo desde el panel de contenido hasta el texto y se abrirá junto al que estás escribiendo. Puedes abrir hasta tres a la vez. Cada uno se cierra como una pestaña.",
+        "Zoom del texto: mantén pulsada la tecla Ctrl y gira la rueda del ratón sobre un capítulo. Cada capítulo abierto tiene su propio nivel de zoom.",
+        "Resumen de novedades antes y después de instalar una actualización."
+      ],
+      "changed": [
+        "La papelera está siempre abajo del todo a la izquierda, sea cual sea el panel abierto."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Chapitres côte à côte : faites glisser un chapitre du sommaire sur le texte pour l’ouvrir à côté de celui que vous rédigez. Vous pouvez afficher jusqu’à trois chapitres à la fois et les fermer individuellement comme des onglets.",
+        "Zoom du texte : placez le pointeur sur un chapitre, maintenez la touche Ctrl enfoncée et tournez la molette de la souris. Chaque chapitre ouvert conserve son propre niveau de zoom.",
+        "Résumé des nouveautés avant et après l’installation d’une mise à jour."
+      ],
+      "changed": [
+        "La corbeille est toujours tout en bas à gauche, quel que soit le panneau ouvert."
+      ]
+    },
+    "it": {
+      "added": [
+        "Capitoli affiancati: trascina un capitolo dal pannello «Contenuti» sul testo per aprirlo accanto a quello che stai scrivendo. Puoi affiancare fino a tre capitoli e chiuderli singolarmente come schede.",
+        "Zoom del testo: tieni premuto Ctrl e gira la rotellina del mouse con il puntatore sul capitolo. Ogni capitolo aperto ha il proprio livello di zoom.",
+        "Riepilogo delle novità prima e dopo l’installazione di un aggiornamento."
+      ],
+      "changed": [
+        "Il cestino è sempre in fondo a sinistra, qualunque pannello sia aperto."
+      ]
+    },
+    "ja": {
+      "added": [
+        "章を横に並べる：目次から章を本文の上へドラッグすると、執筆中の章の隣に開きます。同時に3つまで開け、タブのように閉じられます。",
+        "文字の拡大縮小：章の上でCtrlを押しながらマウスホイールを回します。開いている章ごとに大きさを変えられます。",
+        "アップデートのインストール前とインストール後に、変更内容の概要を表示します。"
+      ],
+      "changed": [
+        "ごみ箱は、どのパネルを開いていても常に左側の一番下にあります。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Rozdziały obok siebie: przeciągnij rozdział ze spisu treści na tekst, a otworzy się obok rozdziału, nad którym pracujesz. Możesz otworzyć do trzech rozdziałów naraz i zamykać je tak jak karty.",
+        "Powiększenie tekstu: umieść wskaźnik nad rozdziałem, przytrzymaj Ctrl i obracaj kółkiem myszy. Dla każdego otwartego rozdziału możesz ustawić osobne powiększenie.",
+        "Podsumowanie zmian przed instalacją aktualizacji i po niej."
+      ],
+      "changed": [
+        "Kosz jest zawsze na samym dole po lewej, niezależnie od otwartego tam panelu."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Capítulos lado a lado: arraste um capítulo do painel de conteúdo para a área de texto para abri-lo ao lado do capítulo em que está escrevendo. Você pode abrir até três capítulos de uma vez e fechar cada um como uma aba.",
+        "Zoom do texto: mantenha a tecla Ctrl pressionada e gire a roda do mouse sobre um capítulo. Cada capítulo aberto tem seu próprio nível de zoom.",
+        "Resumo das novidades antes e depois da instalação de uma atualização."
+      ],
+      "changed": [
+        "A lixeira fica sempre no canto inferior esquerdo, seja qual for o painel aberto ali."
+      ]
     },
     "ru": {
       "added": [
@@ -23,7 +244,29 @@
         "Масштаб текста: удерживайте Ctrl и крутите колёсико мыши над главой. У каждой открытой главы свой размер.",
         "Сводка изменений перед установкой обновления и после неё."
       ],
-      "changed": ["Корзина всегда в самом низу слева, какая бы панель там ни была открыта."]
+      "changed": [
+        "Корзина всегда в самом низу слева, какая бы панель там ни была открыта."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Розділи поруч: перетягніть розділ зі змісту на текст, і він відкриється поряд із тим, який ви пишете. До трьох одночасно, кожен закривається як вкладка.",
+        "Масштаб тексту: утримуйте Ctrl і крутіть коліщатко миші над розділом. У кожного відкритого розділу свій розмір.",
+        "Перелік змін перед встановленням оновлення і після нього."
+      ],
+      "changed": [
+        "Кошик завжди в самому низу ліворуч, хоч яка панель там відкрита."
+      ]
+    },
+    "zh": {
+      "added": [
+        "并排显示章节：把目录中的章节拖到正文上，它就会在你正在写的章节旁边打开。最多同时打开三个，每个都可以像标签页一样关闭。",
+        "文字缩放：将鼠标指针移到章节正文上，按住 Ctrl 并滚动鼠标滚轮。每个打开的章节都可以单独调整缩放比例。",
+        "安装更新前后都会显示更新内容摘要。"
+      ],
+      "changed": [
+        "无论左侧打开哪个面板，回收站始终在最下方。"
+      ]
     }
   },
   {
@@ -35,11 +278,53 @@
         "The time left while cards are collected is counted from the real pace."
       ]
     },
-    "uk": {
+    "de": {
       "fixed": [
-        "Картки переходять разом із книгою, коли її переміщують до іншої папки.",
-        "Білі фігури та рамки на полотні білі й у темній темі.",
-        "Час, що лишився до кінця збирання карток, рахується за справжньою швидкістю."
+        "Wenn Sie ein Buch in einen anderen Ordner verschieben, werden die zugehörigen Karten mitverschoben.",
+        "Weiße Formen und Rahmen auf der Leinwand sind auch im dunklen Design weiß.",
+        "Die verbleibende Zeit beim Sammeln der Karten wird anhand der tatsächlichen Verarbeitungsgeschwindigkeit berechnet."
+      ]
+    },
+    "es": {
+      "fixed": [
+        "Al mover un libro a otra carpeta, sus fichas también se trasladan.",
+        "Las formas y los marcos blancos del lienzo también son blancos en el tema oscuro.",
+        "Al reunir fichas, el tiempo restante se calcula según el ritmo real de lectura."
+      ]
+    },
+    "fr": {
+      "fixed": [
+        "Les fiches suivent leur livre quand il est déplacé dans un autre dossier.",
+        "Les formes et les cadres blancs du canevas restent blancs avec le thème sombre.",
+        "Le temps restant pour la collecte des fiches est désormais estimé en fonction de la vitesse de traitement réelle."
+      ]
+    },
+    "it": {
+      "fixed": [
+        "Le schede seguono il loro libro quando viene spostato in un’altra cartella.",
+        "Sulla lavagna, le forme e le cornici bianche mantengono il loro colore anche con il tema scuro.",
+        "Durante la raccolta delle schede, il tempo rimanente viene stimato in base alla velocità effettiva di elaborazione."
+      ]
+    },
+    "ja": {
+      "fixed": [
+        "本を別のフォルダーに移動すると、関連するカードも一緒に移動するようになりました。",
+        "キャンバスの白い図形とフレームは、ダークテーマでも白で表示されます。",
+        "カードの収集中に表示される残り時間を、実際の処理速度に基づいて計算するようになりました。"
+      ]
+    },
+    "pl": {
+      "fixed": [
+        "Po przeniesieniu książki do innego folderu jej karty są przenoszone razem z nią.",
+        "Białe kształty i ramki na kanwie są białe także w ciemnym motywie.",
+        "Pozostały czas zbierania kart jest obliczany na podstawie rzeczywistego tempa pracy."
+      ]
+    },
+    "pt": {
+      "fixed": [
+        "As fichas acompanham o livro quando ele é movido para outra pasta.",
+        "Formas e molduras brancas no quadro também são brancas no tema escuro.",
+        "O tempo restante para reunir as fichas agora é calculado com base no ritmo real de leitura."
       ]
     },
     "ru": {
@@ -47,6 +332,20 @@
         "Карточки переходят вместе с книгой, когда её перемещают в другую папку.",
         "Белые фигуры и рамки на холсте белые и в тёмной теме.",
         "Оставшееся время сбора карточек считается по настоящей скорости."
+      ]
+    },
+    "uk": {
+      "fixed": [
+        "Картки переходять разом із книгою, коли її переміщують до іншої папки.",
+        "Білі фігури та рамки на полотні білі й у темній темі.",
+        "Час, що лишився до кінця збирання карток, рахується за справжньою швидкістю."
+      ]
+    },
+    "zh": {
+      "fixed": [
+        "将书移到其他文件夹时，卡片会跟着一起移动。",
+        "画布上的白色形状和框架在深色主题下也是白色。",
+        "收集卡片时的剩余时间按实际速度计算。"
       ]
     }
   }

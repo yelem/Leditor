@@ -56,6 +56,8 @@ interface ProjectContextValue extends ProjectState {
   activeDocId: string | null
   createProject: () => Promise<void>
   openProject: () => Promise<void>
+  /** Show a book just imported: the project it is in and its first chapter. */
+  showImported: (project: { projectPath: string; manifest: ProjectManifest }, firstDocId: string | null) => void
   /** Open a project by a known path (drag-and-drop / association). */
   openProjectByPath: (path: string) => Promise<void>
   closeProject: () => void
@@ -252,6 +254,21 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       } catch (err) {
         setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
       }
+    },
+    [applyOpened]
+  )
+
+  const showImported = useCallback(
+    (project: { projectPath: string; manifest: ProjectManifest }, firstDocId: string | null) => {
+      if (project.projectPath !== stateRef.current.projectPath) applyOpened(project)
+      setState((s) => ({
+        ...s,
+        ...CENTER_CLEAR,
+        manifest: project.manifest,
+        layout: firstDocId ? openInPanes(s.layout, firstDocId) : s.layout,
+        returnCanvasId: null
+      }))
+      setDocVersion((v) => v + 1)
     },
     [applyOpened]
   )
@@ -578,6 +595,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       ...state,
       activeDocId: activePane(state.layout).docId,
       createProject,
+      showImported,
       openProject,
       openProjectByPath,
       closeProject,
@@ -612,6 +630,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     [
       state,
       createProject,
+      showImported,
       openProject,
       openProjectByPath,
       closeProject,

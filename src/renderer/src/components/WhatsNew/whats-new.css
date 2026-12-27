@@ -1,54 +1,99 @@
 .whats-new {
   display: flex;
   flex-direction: column;
-  width: 520px;
+  width: 600px;
   max-height: calc(100vh - 80px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.whats-new .modal__title {
+  margin: 0;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
 }
 
 .whats-new__body {
   flex: 0 1 auto;
   min-height: 0;
-  margin: 0 -20px 16px;
-  padding: 0 20px;
+  padding: 0 24px;
   overflow-y: auto;
   outline: none;
 }
 
-.whats-new__version {
-  margin: 18px 0 0;
-  padding-top: 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
+.whats-new__body section {
+  padding: 20px 0;
+}
+
+.whats-new__body section + section {
   border-top: 1px solid var(--border);
 }
 
-section:first-child > .whats-new__version {
-  margin-top: 4px;
-  padding-top: 0;
-  border-top: none;
+.whats-new__version {
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
 }
 
+/* The kind of change on the left, what changed in one column on the right. */
 .whats-new__group {
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.whats-new__group + .whats-new__group {
+  margin-top: 20px;
 }
 
 .whats-new__kind {
-  margin: 0 0 4px;
-  font-size: 12px;
+  margin: 0;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 20px;
   color: var(--accent);
+  overflow-wrap: break-word;
 }
 
 .whats-new__list {
   margin: 0;
   padding: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
   color: var(--text);
   list-style: none;
 }
 
 .whats-new__list li + li {
-  margin-top: 6px;
+  margin-top: 12px;
+}
+
+.whats-new__list b {
+  display: block;
+  font-weight: 600;
+}
+
+.whats-new__list b + * {
+  color: var(--text-muted);
+}
+
+.whats-new__actions {
+  align-items: center;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.whats-new__support {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.whats-new__support:hover {
+  color: var(--accent);
 }

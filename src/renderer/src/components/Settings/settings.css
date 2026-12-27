@@ -200,8 +200,24 @@
 
 /* What the buttons above have led to. */
 .settings__path-actions + .settings__note {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   overflow-wrap: anywhere;
+}
+
+.settings__support {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.settings__support .settings__note {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.settings__support .settings__minor-btn {
+  flex-shrink: 0;
+  text-decoration: none;
 }
 
 .settings__minor-btn {

@@ -7,6 +7,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { createRequire } from 'node:module'
 import { buildProject } from '../editor-e2e/fixture.mjs'
+import { writeLauncher } from '../launch.mjs'
 
 const REPO = path.resolve(import.meta.dirname, '../..')
 const ELECTRON = createRequire(path.join(REPO, 'package.json'))('electron')
@@ -18,11 +19,7 @@ fs.rmSync(WORK, { recursive: true, force: true })
 fs.mkdirSync(WORK, { recursive: true })
 const project = path.join(WORK, 'panes.bookproj')
 buildProject(project)
-const launcher = path.join(WORK, 'launcher.js')
-fs.writeFileSync(
-  launcher,
-  `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(WORK, 'udata'))}); require(${JSON.stringify(path.join(REPO, 'out/main/index.js'))});\n`
-)
+const launcher = writeLauncher(path.join(WORK, 'launcher.js'), path.join(WORK, 'udata'))
 const app = await electron.launch({ executablePath: ELECTRON, args: [launcher, project], timeout: 60_000 })
 const page = await app.firstWindow()
 page.setDefaultTimeout(5000)

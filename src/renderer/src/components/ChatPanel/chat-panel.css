@@ -342,6 +342,11 @@ button.chat__chip {
   min-width: 0;
 }
 
+/* The effort is one short word: the name of the model gives way to it. */
+.chat__model + .chat__model {
+  flex-shrink: 0;
+}
+
 .chat__model-btn {
   box-shadow: none;
   display: inline-flex;

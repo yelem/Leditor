@@ -30,6 +30,17 @@ export function documentToText(content: DocumentContent): string {
   return parts.join('').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu
+
+/** Words of a text. Chinese and Japanese have no spaces: every character is a word there, as in Word. */
+export function countWordsIn(text: string): number {
+  const trimmed = text.trim()
+  if (!trimmed) return 0
+  const signs = trimmed.match(CJK)?.length ?? 0
+  if (signs === 0) return trimmed.split(/\s+/).length
+  return signs + (trimmed.replace(CJK, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0)
+}
+
 /** Words and characters of one document (characters exclude block separators). */
 export function countDocument(content: DocumentContent): ProjectStats {
   let chars = 0
@@ -47,7 +58,5 @@ export function countDocument(content: DocumentContent): ProjectStats {
   }
   walk(content.content ?? [])
 
-  const trimmed = parts.join('').trim()
-  const words = trimmed.length === 0 ? 0 : trimmed.split(/\s+/).length
-  return { words, chars }
+  return { words: countWordsIn(parts.join('')), chars }
 }

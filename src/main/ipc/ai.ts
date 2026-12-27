@@ -35,7 +35,7 @@ import { isSafeProfileId } from '../services/chatgpt/store'
 /** Create a provider from the active saved profile. */
 async function activeProvider(): Promise<AiProvider> {
   const { ai } = await getSettings()
-  const profile = ai.profiles.find((p) => p.id === ai.activeProfileId)
+  const profile = ai.enabled ? ai.profiles.find((p) => p.id === ai.activeProfileId) : undefined
   if (!profile) {
     throw new Error(tMain('main.errNoActiveProfile'))
   }
@@ -111,10 +111,15 @@ const REQUEST_TIMEOUT_MS = 600_000
 /** Reply budget of one whole-reply request (lists of facts with quotes). */
 const COMPLETE_MAX_TOKENS = 16384
 
-export function registerAiIpc(): void {
-  // Active requests (for user-initiated cancellation).
-  const controllers = new Map<string, AbortController>()
+// Active requests (for user-initiated cancellation).
+const controllers = new Map<string, AbortController>()
 
+/** The assistant was turned off: whatever it was doing ends. */
+export function abortAiRequests(): void {
+  for (const c of controllers.values()) c.abort()
+}
+
+export function registerAiIpc(): void {
   /** Run a request with requestId-based cancellation and a timeout. */
   const withAbort = async <T>(
     requestId: string,

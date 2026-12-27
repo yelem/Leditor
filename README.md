@@ -180,7 +180,8 @@ Good to know:
 - All file writes are atomic, and unsaved changes are flushed before the window
   closes.
 - API keys and ChatGPT sign-in tokens are stored encrypted with the OS keychain
-  (Electron `safeStorage`) and never leave the main process.
+  (Electron `safeStorage`) and never reach the app's window: a key is sent only to
+  its own provider.
 - No telemetry and no analytics. Your text never leaves the machine, except in the
   AI requests you trigger yourself.
 - The only other network traffic is the update check against GitHub Releases on
@@ -188,7 +189,12 @@ Good to know:
   of what is new in each. Turn this off in
   **Settings → Updates**, and the app makes no requests of its own at all.
 
-### Export & interface
+### Import, export & interface
+- **Import a book** you already have: Word (.docx and the old .doc), OpenDocument,
+  RTF, EPUB, FB2, plain text in any common encoding, Markdown and HTML. Leditor finds
+  the parts and chapters, by headings or by lines like "Chapter 5", shows them before
+  anything is added, and keeps formatting, footnotes and pictures. If every chapter is
+  a file of its own, choose them all at once.
 - Export to **Word (.docx)**, **EPUB** and **FB2**: the whole project, a file per
   folder, a file per chapter, or the current chapter only.
 - Control the look of the exported text: font, size, line spacing, paragraph
@@ -196,8 +202,11 @@ Good to know:
   Save your settings as named presets.
 - The export folder is remembered for each work, so separate books in one project
   can go to separate folders.
-- Interface languages: **English, Українська, Русский**. Light and dark themes,
-  with six accent colors.
+- Interface languages: English, Deutsch, Español, Français, Italiano, Polski,
+  Português (Brasil), Русский, Українська, 日本語, 简体中文.
+- Light and dark themes, with six accent colors.
+- **No AI if you do not want it**: one switch, at the first start or later in
+  **Settings → Assistant**, removes the assistant and all its buttons.
 
 | Dark theme, language and accent color | Export to docx / EPUB / FB2 |
 | --- | --- |
@@ -226,7 +235,9 @@ npm run dev        # run in development mode
 npm run typecheck  # type checking
 npm run test:e2e   # end-to-end editor suite (see tests/editor-e2e/README.md)
 npm run test:canvas # canvas and story cards
+npm run test:import # importing books in every format
 npm run test:panes # chapters side by side, zoom, trash
+npm run test:first # first start: language, with or without the assistant
 npm run test:ui    # visual consistency audit of every dialog (see tests/ui-audit/README.md)
 ```
 
@@ -258,7 +269,7 @@ App icons are generated from code: `npm run icons` rebuilds
 - [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/) + [electron-builder](https://www.electron.build/)
 - [React](https://react.dev/) 18, TypeScript
 - [TipTap](https://tiptap.dev/) 3 (ProseMirror) for the editor
-- [docx](https://github.com/dolanmiu/docx) and [JSZip](https://stuk.github.io/jszip/) for exports
+- [docx](https://github.com/dolanmiu/docx) and [JSZip](https://stuk.github.io/jszip/) for import and export
 - `@anthropic-ai/sdk` for Claude; plain `fetch` + SSE for OpenAI-compatible providers
   and the ChatGPT plan (Responses API); [jose](https://github.com/panva/jose) to
   verify ChatGPT sign-in tokens

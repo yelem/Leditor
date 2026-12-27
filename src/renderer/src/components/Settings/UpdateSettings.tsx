@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSettings } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
 import { OWN_NOTES, WhatsNewDialog } from '@renderer/components/WhatsNew/WhatsNewDialog'
+import { Icon } from '@renderer/components/common/Icon'
+import { SUPPORT_URL } from '@renderer/lib/support'
 import type { UpdateStatus } from '@shared/update-types'
 
 /** Auto-update toggle, manual check, and live status. */
@@ -41,6 +43,7 @@ export function UpdateSettingsSection(): JSX.Element {
   const busy = status.state === 'checking' || status.state === 'downloading'
 
   return (
+    <>
     <section className="settings__section">
       <h3 className="settings__heading">{t('settings.tabUpdate')}</h3>
 
@@ -83,8 +86,16 @@ export function UpdateSettingsSection(): JSX.Element {
         )}
       </div>
 
-      {newsOpen && <WhatsNewDialog notes={OWN_NOTES} onClose={() => setNewsOpen(false)} />}
       {text && <p className="settings__note">{text}</p>}
+      {newsOpen && <WhatsNewDialog notes={OWN_NOTES} onClose={() => setNewsOpen(false)} />}
     </section>
+
+    <section className="settings__section settings__support">
+      <p className="settings__note">{t('support.note')}</p>
+      <a className="settings__minor-btn settings__minor-btn--icon" href={SUPPORT_URL} target="_blank" rel="noreferrer">
+        <Icon name="coffee" size={14} /> {t('support.button')}
+      </a>
+    </section>
+    </>
   )
 }

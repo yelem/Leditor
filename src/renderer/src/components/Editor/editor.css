@@ -132,6 +132,14 @@
   font-size: 13px;
 }
 
+.editor__start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 /* --- Formatting toolbar --- */
 .editor__toolbar-wrap {
   position: relative;
@@ -1264,6 +1272,14 @@
    out, the way word processors show it. */
 .editor__prose:not(:focus) .is-inactive-selection {
   background-color: color-mix(in srgb, var(--text) 16%, transparent);
+}
+/* Not over the match of a search: it is selected too, and its light text would
+   be lost on the grey. */
+.editor__prose:not(:focus) .is-inactive-selection:is(.pm-search--current, .pm-search--current *) {
+  background: var(--accent);
+}
+.editor__prose:not(:focus) .is-inactive-selection:has(.pm-search--current) {
+  background: none;
 }
 
 /* Alignment panel over a selected picture. */

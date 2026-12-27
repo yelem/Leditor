@@ -3,6 +3,8 @@
  */
 
 import { ipcMain } from 'electron'
+import { abortAiRequests } from './ai'
+import { setSpellLanguages } from '../services/spell-languages'
 import { IpcChannels } from '@shared/ipc-contract'
 import type { GlobalSettings } from '@shared/settings-types'
 import { getSettings, saveSettings, withSettingsLock } from '../services/settings'
@@ -12,7 +14,7 @@ import { chatGptSessions } from '../services/chatgpt/instance'
 export function registerSettingsIpc(): void {
   ipcMain.handle(IpcChannels.settingsGet, () => getSettings())
 
-  ipcMain.handle(IpcChannels.settingsSet, (_event, incoming: GlobalSettings) =>
+  ipcMain.handle(IpcChannels.settingsSet, (event, incoming: GlobalSettings) =>
     withSettingsLock(async () => {
       const current = await getSettings()
       const requested = incoming && typeof incoming === 'object' ? incoming : current
@@ -33,6 +35,8 @@ export function registerSettingsIpc(): void {
           void chatGptSessions().signOut(old.id, true).catch(() => undefined)
         }
       }
+      if (!saved.ai.enabled) abortAiRequests()
+      setSpellLanguages(event.sender.session, saved.language)
       return saved
     })
   )

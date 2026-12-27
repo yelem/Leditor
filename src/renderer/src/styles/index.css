@@ -343,7 +343,7 @@ select::picker-icon {
   box-sizing: border-box;
   min-width: anchor-size(width);
   max-width: 340px;
-  max-height: 320px;
+  max-height: 340px;
   padding: 4px;
   scrollbar-color: var(--border-strong) transparent;
   scrollbar-width: thin;

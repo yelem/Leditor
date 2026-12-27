@@ -4,7 +4,7 @@ import { useT } from '@renderer/lib/i18n'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { Icon } from '@renderer/components/common/Icon'
 import { useBookCanvas } from './book-canvas'
-import { useDismiss } from './Options'
+import { keepInside, useDismiss } from './Options'
 
 /** The name of the open canvas, with a menu of the book's canvases under it. */
 export function CanvasName({ id, title }: { id: string; title: string }): JSX.Element {
@@ -55,7 +55,7 @@ export function CanvasName({ id, title }: { id: string; title: string }): JSX.El
         </button>
       )}
       {open && (
-        <div className="cv-pop canvas__list" role="menu">
+        <div ref={keepInside} className="cv-pop canvas__list" role="menu">
           {list.map((c) => (
             <button key={c.id} type="button" role="menuitem" className={`canvas__list-item${c.id === id ? ' is-active' : ''}`} onClick={run(() => openCanvas(c.id))}>
               <Icon name="canvas" size={14} />

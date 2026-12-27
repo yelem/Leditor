@@ -1,0 +1,166 @@
+/* "Import a book": files and choices on the left, the chapters found on the
+   right. The shell and the cards come from export.css. */
+.import {
+  width: 900px;
+}
+
+/* --- No files yet --- */
+.import__start {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 20px 20px;
+}
+
+.import__drop {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.import__drop:hover:not(:disabled),
+.import__drop.is-over {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.import__drop .icon {
+  margin-bottom: 4px;
+  color: var(--text-faint);
+}
+
+.import__drop-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.import__drop-hint {
+  font-size: 13px;
+}
+
+/* --- Files --- */
+.import__files {
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.import__files.is-over {
+  border-color: var(--accent);
+}
+
+.import__file {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 38px;
+  padding: 3px 5px 3px 12px;
+}
+
+.import__file-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.import__file-name {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import__file-error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.import__wide {
+  width: 100%;
+}
+
+.import__select {
+  width: 150px;
+}
+
+/* --- Chapters --- */
+.import__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0 20px;
+}
+
+.import__tree {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.import .import__tree > * + * {
+  border-top: none;
+}
+
+.import__row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border-radius: var(--radius);
+}
+
+.import__row:hover {
+  background: var(--bg-hover);
+}
+
+.import__name {
+  flex: 0 1 auto;
+  /* The start of the text gives way first. */
+  min-width: 40%;
+  max-width: max-content;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import__snippet {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import__words {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.import__row.is-off .import__name,
+.import__row.is-off .import__words {
+  color: var(--text-faint);
+}
+
+/* Room for the scrollbar without touching the cards. */
+.import .export__col--side {
+  margin-right: -12px;
+  padding-right: 12px;
+}

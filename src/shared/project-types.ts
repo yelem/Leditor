@@ -36,6 +36,14 @@ export interface TreeNode {
   synopsis?: string
 }
 
+/** A part or a chapter of an imported book, before it has an id. */
+export interface ImportNode {
+  type: 'folder' | 'document'
+  title: string
+  children?: ImportNode[]
+  content?: DocumentContent
+}
+
 /** Writing-area settings specific to the project. */
 export interface ProjectSettings {
   fontFamily: string

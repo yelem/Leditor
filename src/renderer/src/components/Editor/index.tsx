@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Editor as TipTapEditor } from '@tiptap/react'
-import { useProject, useSettings } from '@renderer/store'
+import { useProject, useSettings, useUi } from '@renderer/store'
 import { MAX_PANES, opensBeside } from '@renderer/store/panes'
 import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { findNodeTitle } from '@renderer/lib/tree'
@@ -66,8 +66,11 @@ export function Editor(): JSX.Element {
     updateSettings,
     returnCanvasId,
     openCanvas,
-    forgetReturnCanvas
+    forgetReturnCanvas,
+    createProject,
+    openProject
   } = useProject()
+  const { openImport } = useUi()
   const { settings: globalSettings } = useSettings()
   const settings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
   const { panes, activeId } = layout
@@ -164,6 +167,17 @@ export function Editor(): JSX.Element {
     return (
       <div className="editor editor--empty">
         <p>{t('editor.emptyProject')}</p>
+        <div className="editor__start">
+          <button type="button" className="btn btn--primary" onClick={() => void createProject()}>
+            {t('toolbar.create')}
+          </button>
+          <button type="button" className="btn" onClick={() => void openProject()}>
+            {t('toolbar.open')}
+          </button>
+          <button type="button" className="btn" onClick={() => openImport()}>
+            {t('toolbar.import')}
+          </button>
+        </div>
       </div>
     )
   }

@@ -10,7 +10,7 @@ import {
 } from '@shared/card-types'
 import { imageUrl } from '@shared/image-types'
 import type { CanvasPlace } from '@shared/canvas-types'
-import { putCard, removeCard, useCards, useProject } from '@renderer/store'
+import { putCard, removeCard, useAssistant, useCards, useProject } from '@renderer/store'
 import { findNode, findNodeTitle } from '@renderer/lib/tree'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -40,6 +40,7 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
   const t = useT()
   const { projectPath, manifest, canvasId, openCanvas } = useProject()
   const work = useWork()
+  const assistant = useAssistant()
   const tree = useMemo(() => manifest?.tree ?? [], [manifest])
   const [draft, setDraft] = useState<StoryCard | null>(() => (dialog.type === 'new' ? emptyCard(dialog) : null))
   // Asked for another new card while the window is open.
@@ -140,7 +141,7 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
           {card ? (
             <CardForm key={card.id} card={card} places={places} onChange={draft ? setDraft : change} onSubmit={draft ? create : undefined} />
           ) : (
-            <div className="export__empty">{t('cards.empty')}</div>
+            <div className="export__empty">{t(assistant ? 'cards.empty' : 'cards.emptyPlain')}</div>
           )}
         </div>
       </Dialog>
@@ -213,6 +214,7 @@ interface CardListProps {
 function CardList({ work, cards, chosen, onChoose, onNew, onCollect }: CardListProps): JSX.Element {
   const t = useT()
   const { projectPath } = useProject()
+  const assistant = useAssistant()
   const [query, setQuery] = useState('')
   const q = foldText(query.trim())
   const shown = q ? cards.filter((c) => foldText([c.name, ...c.aliases].join(' ')).includes(q)) : cards
@@ -261,9 +263,11 @@ function CardList({ work, cards, chosen, onChoose, onNew, onCollect }: CardListP
         <button type="button" className="btn" onClick={onNew}>
           {t('card.new')}
         </button>
-        <button type="button" className="btn" onClick={onCollect}>
-          {t('cards.collect')}
-        </button>
+        {assistant && (
+          <button type="button" className="btn" onClick={onCollect}>
+            {t('cards.collect')}
+          </button>
+        )}
       </div>
     </div>
   )
@@ -467,7 +471,7 @@ export function Quotes<T extends { docId: string; quote: string }>({ list, onDro
                 title={title === null ? t('card.sourceGone') : t('card.openSource', { title })}
                 onClick={() => openQuote(s.docId, s.quote)}
               >
-                «{s.quote}»{title !== null && <span className="fact__chapter">{title}</span>}
+                <q>{s.quote}</q>{title !== null && <span className="fact__chapter">{title}</span>}
               </button>
               {onDrop && (
                 <button type="button" className="quote__drop" title={t('card.dropSource')} aria-label={t('card.dropSource')} onClick={() => onDrop(s)}>

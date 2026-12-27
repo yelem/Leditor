@@ -11,7 +11,7 @@ import type { UpdateStatus } from '@shared/update-types'
 const api: AppApi = {
   ping: () => ipcRenderer.invoke(IpcChannels.ping),
   project: {
-    create: () => ipcRenderer.invoke(IpcChannels.projectCreate),
+    create: (forBook) => ipcRenderer.invoke(IpcChannels.projectCreate, forBook),
     open: () => ipcRenderer.invoke(IpcChannels.projectOpen),
     openPath: (projectPath) => ipcRenderer.invoke(IpcChannels.projectOpenPath, projectPath),
     save: (projectPath, manifest) =>
@@ -20,7 +20,9 @@ const api: AppApi = {
     statsReport: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStatsReport, projectPath),
     search: (projectPath, query, caseSensitive) =>
       ipcRenderer.invoke(IpcChannels.projectSearch, projectPath, query, caseSensitive),
-    saveImage: (projectPath, data) => ipcRenderer.invoke(IpcChannels.projectSaveImage, projectPath, data)
+    saveImage: (projectPath, data) => ipcRenderer.invoke(IpcChannels.projectSaveImage, projectPath, data),
+    importBook: (projectPath, title, nodes) =>
+      ipcRenderer.invoke(IpcChannels.projectImport, projectPath, title, nodes)
   },
   document: {
     load: (projectPath, nodeId) =>

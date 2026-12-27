@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useProject, useSettings } from '@renderer/store'
-import { LANGUAGE_LABELS, type TranslationKey } from '@shared/i18n'
-import { ACCENT_COLORS, ACCENT_PALETTE, UI_LANGUAGES } from '@shared/settings-types'
+import type { TranslationKey } from '@shared/i18n'
+import { ACCENT_COLORS, ACCENT_PALETTE } from '@shared/settings-types'
 import { useT } from '@renderer/lib/i18n'
 import { NumberField, FONT_PX_PRESETS, LINE_HEIGHT_PRESETS } from '@renderer/components/common/NumberField'
 import { FontSelect } from '@renderer/components/common/FontSelect'
+import { LanguageSelect } from '@renderer/components/common/LanguageSelect'
 import { AiSettingsSection } from './AiSettings'
 import { SpellSettingsSection } from './SpellSettings'
 import { UpdateSettingsSection } from './UpdateSettings'
@@ -79,7 +80,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
 
         <div className="settings__main">
           <nav className="settings__nav">
-            {TABS.map((tabDef) => (
+            {TABS.filter(({ id }) => id !== 'ai' || settings.ai.enabled).map((tabDef) => (
               <button
                 key={tabDef.id}
                 type="button"
@@ -96,18 +97,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
               <>
                 <section className="settings__section">
                   <h3 className="settings__heading">{t('settings.language')}</h3>
-                  <div className="settings__segmented">
-                    {UI_LANGUAGES.map((lang) => (
-                      <button
-                        key={lang}
-                        type="button"
-                        className={settings.language === lang ? 'is-active' : ''}
-                        onClick={() => patch({ language: lang })}
-                      >
-                        {LANGUAGE_LABELS[lang]}
-                      </button>
-                    ))}
-                  </div>
+                  <LanguageSelect value={settings.language} onChange={(language) => patch({ language })} />
                 </section>
 
                 <section className="settings__section">
@@ -149,6 +139,21 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Elemen
                       />
                     ))}
                   </div>
+                </section>
+
+                <section className="settings__section">
+                  <h3 className="settings__heading">{t('settings.tabAi')}</h3>
+                  <p className="settings__note">{t('settings.assistantNote')}</p>
+                  <label className="settings__field settings__field--switch">
+                    <span>{t('settings.assistant')}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className="switch"
+                      checked={settings.ai.enabled}
+                      onChange={(e) => patch({ ai: { ...settings.ai, enabled: e.target.checked } })}
+                    />
+                  </label>
                 </section>
 
                 <section className="settings__section">

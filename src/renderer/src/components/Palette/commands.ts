@@ -70,7 +70,8 @@ export function useCommands(): Command[] {
   const t = useT()
   const ui = useUi()
   const project = useProject()
-  const { toggleTheme } = useSettings()
+  const { toggleTheme, settings } = useSettings()
+  const assistant = settings.ai.enabled
   const bookCanvas = useBookCanvas()
   const { manifest, activeDocId, combinedScope, boardScope, canvasId, layout } = project
   // The center shows a chapter in the editor, not one of the other views.
@@ -119,7 +120,7 @@ export function useCommands(): Command[] {
       enabled: opts.enabled ?? true
     })
 
-    return [
+    const all = [
       cmd('palette.commands', 'cmd.palette', 'navigate', () => ui.openPalette('commands'), {
         keys: { code: 'KeyP' }
       }),
@@ -228,6 +229,7 @@ export function useCommands(): Command[] {
       cmd('project.export', 'cmd.export', 'project', () => ui.openDialog('export'), {
         enabled: hasProject
       }),
+      cmd('project.import', 'cmd.import', 'project', () => ui.openImport()),
       cmd('project.backups', 'cmd.backups', 'project', () => ui.openDialog('backups'), {
         enabled: hasProject
       }),
@@ -243,5 +245,6 @@ export function useCommands(): Command[] {
         keys: { code: 'Slash' }
       })
     ]
-  }, [t, ui, project, toggleTheme, manifest, activeDocId, canvasId, layout, bookCanvas, inEditor, hasProject])
+    return assistant ? all : all.filter((c) => c.id !== 'card.collect' && c.id !== 'card.contradictions')
+  }, [assistant, t, ui, project, toggleTheme, manifest, activeDocId, canvasId, layout, bookCanvas, inEditor, hasProject])
 }

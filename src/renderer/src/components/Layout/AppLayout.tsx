@@ -9,8 +9,10 @@ import { CardsHost } from '@renderer/components/Cards/CardsHost'
 import { CommandHost } from '@renderer/components/Palette/CommandHost'
 import { DockColumn, DockEdge } from '@renderer/components/Dock/Dock'
 import { UpdateHost } from '@renderer/components/WhatsNew/UpdateHost'
+import { WelcomeHost } from '@renderer/components/Welcome/WelcomeHost'
 import { Resizer } from './Resizer'
 import { useT } from '@renderer/lib/i18n'
+import { canImport } from '@renderer/lib/import'
 import { flushAll } from '@renderer/lib/flush-registry'
 import './layout.css'
 import { Icon } from '@renderer/components/common/Icon'
@@ -27,6 +29,7 @@ export function AppLayout(): JSX.Element {
     resizeLeft,
     resizeRight,
     setFocus,
+    openImport,
     dock
   } = useUi()
   const {
@@ -74,7 +77,7 @@ export function AppLayout(): JSX.Element {
     }
   }, [])
 
-  // Dragging a *.bookproj folder onto the window opens the project.
+  // Dragging a *.bookproj folder onto the window opens the project, book files are imported.
   useEffect(() => {
     const onDragOver = (e: DragEvent): void => {
       if (e.dataTransfer?.types?.includes('Files')) e.preventDefault()
@@ -86,6 +89,13 @@ export function AppLayout(): JSX.Element {
       if (path && path.toLowerCase().endsWith('.bookproj')) {
         e.preventDefault()
         void openProjectByPath(path)
+        return
+      }
+      // Book files: the import dialog opens with them.
+      const books = Array.from(e.dataTransfer?.files ?? []).filter((f) => canImport(f.name))
+      if (books.length > 0 && !e.defaultPrevented) {
+        e.preventDefault()
+        openImport(books)
       }
     }
     window.addEventListener('dragover', onDragOver)
@@ -94,7 +104,7 @@ export function AppLayout(): JSX.Element {
       window.removeEventListener('dragover', onDragOver)
       window.removeEventListener('drop', onDrop)
     }
-  }, [openProjectByPath])
+  }, [openProjectByPath, openImport])
 
   // Interval auto-snapshot while a project is open. A failure is shown in the
   // error banner: silently skipped snapshots leave the project unprotected
@@ -125,6 +135,7 @@ export function AppLayout(): JSX.Element {
       <CommandHost />
       <CardsHost />
       <UpdateHost />
+      <WelcomeHost />
 
       {error && (
         <div className="app__error" role="alert">

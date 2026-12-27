@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as fs from 'node:fs'
+import { UI_LANGUAGES } from '@shared/settings-types'
 import { CHANGE_KINDS, compareVersions, notesBetween, parseNotes } from '@shared/whats-new'
 
 const FILE = fs.readFileSync('src/shared/whats-new.json', 'utf8')
@@ -18,8 +19,7 @@ test('the version being built has its notes, the same lines in every language', 
   for (const n of notes) {
     assert.ok(CHANGE_KINDS.some((k) => n.en[k]), `${n.version} is empty`)
     for (const k of CHANGE_KINDS) {
-      assert.equal(n.uk[k]?.length, n.en[k]?.length, `${n.version} ${k} uk`)
-      assert.equal(n.ru[k]?.length, n.en[k]?.length, `${n.version} ${k} ru`)
+      for (const lang of UI_LANGUAGES) assert.equal(n[lang]?.[k]?.length, n.en[k]?.length, `${n.version} ${k} ${lang}`)
     }
   }
 })
@@ -35,6 +35,6 @@ test('notes that are not ours are left out', () => {
   assert.deepEqual(parseNotes(null), [])
   assert.deepEqual(parseNotes('{"version":"1"}'), [])
   assert.deepEqual(parseNotes('[null, {"version":"2","en":{"added":["a",5]},"ru":{"added":"x"}}]'), [
-    { version: '2', en: { added: ['a'] }, uk: {}, ru: {} }
+    { version: '2', en: { added: ['a'] }, ru: {} }
   ])
 })

@@ -9,6 +9,7 @@ import * as path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { buildProject, idOf } from './fixture.mjs'
+import { writeLauncher } from '../launch.mjs'
 
 const H = import.meta.dirname
 const REPO = path.resolve(H, '../..')
@@ -32,10 +33,7 @@ const OUTDIR = path.join(RUN, 'export')
 fs.rmSync(RUN, { recursive: true, force: true })
 fs.mkdirSync(OUTDIR, { recursive: true })
 buildProject(PROJECT)
-fs.writeFileSync(
-  path.join(RUN, 'launcher.js'),
-  `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(UDATA)}); require(${JSON.stringify(path.join(APP, 'out/main/index.js'))});\n`
-)
+writeLauncher(path.join(RUN, 'launcher.js'), UDATA, { app: APP })
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const results = {}

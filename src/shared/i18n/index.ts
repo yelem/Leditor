@@ -1,6 +1,6 @@
 /**
- * Interface localization. The base language is English; ru/uk must cover all
- * keys (enforced by the type). Dictionaries are shared by main and renderer:
+ * Interface localization. The base language is English; the others must cover
+ * all keys (enforced by the type). Dictionaries are shared by main and renderer:
  * the renderer takes the language from the settings React context, main from
  * the settings cache.
  *
@@ -8,6 +8,14 @@
  */
 
 import type { UiLanguage } from '../settings-types'
+import { de } from './de'
+import { es } from './es'
+import { fr } from './fr'
+import { it } from './it'
+import { ja } from './ja'
+import { pl } from './pl'
+import { pt } from './pt'
+import { zh } from './zh'
 
 export const en = {
   // --- Common buttons/words ---
@@ -25,8 +33,8 @@ export const en = {
   'toolbar.project': 'Project',
   'toolbar.showLeft': 'Show contents panel',
   'toolbar.hideLeft': 'Hide contents panel',
-  'toolbar.showRight': 'Show chat panel',
-  'toolbar.hideRight': 'Hide chat panel',
+  'toolbar.showRight': 'Show the right panel',
+  'toolbar.hideRight': 'Hide the right panel',
   'toolbar.create': 'New…',
   'toolbar.open': 'Open…',
   'toolbar.closeProject': 'Close project',
@@ -326,7 +334,7 @@ export const en = {
   // --- AI settings ---
   'ai.heading': 'AI providers',
   'ai.note':
-    'Multiple profiles with quick switching. The active one is used in chat and text actions. Keys are stored encrypted and never leave the app.',
+    'Multiple profiles with quick switching. The active one is used in chat and text actions. Keys are stored encrypted and are sent only to their own provider.',
   'ai.storageUnavailable':
     '⚠ System secure storage is unavailable — cloud keys cannot be saved. Local providers (LM Studio, Ollama) work without a key.',
   'ai.noProfiles': 'No profiles yet.',
@@ -379,6 +387,44 @@ export const en = {
   'backups.error': 'Backup failed',
 
   // --- Export ---
+  'toolbar.import': 'Import a book…',
+  'cmd.import': 'Import a book…',
+  'main.untitled': 'Untitled',
+  'import.title': 'Import a book',
+  'import.drop': 'Choose files or drop them here',
+  'import.formats': 'Word (DOCX, DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown, HTML',
+  'import.several': 'If each chapter is a file of its own, choose them all.',
+  'import.reading': 'Reading…',
+  'import.files': 'Files',
+  'import.addFiles': 'Add files',
+  'import.removeFile': 'Remove',
+  'import.bookTitle': 'Title of the book',
+  'import.newBook': 'New book',
+  'import.where': 'Where',
+  'import.toCurrent': 'Into “{name}”',
+  'import.toNew': 'Into a new project',
+  'import.text': 'Text',
+  'import.split': 'Chapters',
+  'import.splitAuto': 'Automatic',
+  'import.splitLevels': 'Heading levels: {n}',
+  'import.splitNone': 'Do not split',
+  'import.encoding': 'Encoding',
+  'import.indent': 'First-line indent',
+  'import.chapters': 'What will be imported',
+  'import.nothing': 'No text to import.',
+  'import.before': 'Before the first chapter',
+  'import.chapterN': 'Chapter {n}',
+  'import.total': 'Chapters: {n}, words: {words}',
+  'import.pictures': 'Pictures: {done} of {total}',
+  'import.lostPictures': 'The book is imported. Pictures in a format that cannot be shown: {n}.',
+  'import.run': 'Import',
+  'import.running': 'Importing…',
+  'import.errUnsupported': 'This kind of file cannot be imported.',
+  'import.errDamaged': 'The file is damaged.',
+  'import.errProtected': 'The file is protected with a password or DRM.',
+  'import.errEmpty': 'There is no text in the file.',
+  'import.errTooBig': 'The file is too large.',
+  'import.errOldWord': 'Saved by Word 95 or older. Save it as DOCX in Word or LibreOffice first.',
   'export.title': 'Export',
   'export.lineSpacing': 'Line spacing',
   'export.dirForWork': 'Remembered for “{name}”',
@@ -462,7 +508,7 @@ export const en = {
 
   // --- Window shell ---
   'app.resizeLeft': 'Resize left panel',
-  'app.resizeRight': 'Resize chat panel',
+  'app.resizeRight': 'Resize right panel',
 
   // --- Main process: menus, dialogs, errors ---
   'main.menuCheckErrors': 'Check for errors',
@@ -556,7 +602,7 @@ export const en = {
   'cmd.newChapter': 'New document',
   'cmd.newFolder': 'New folder',
   'cmd.toggleLeft': 'Show/hide contents panel',
-  'cmd.toggleRight': 'Show/hide assistant panel',
+  'cmd.toggleRight': 'Show/hide right panel',
   'cmd.focusMode': 'Focus mode',
   'cmd.typewriter': 'Typewriter mode on/off',
   'cmd.pageBreaks': 'Page breaks on/off',
@@ -689,9 +735,9 @@ export const en = {
   'ai.effortThoroughHint': "Slow, double-checks edits",
   'chat.effortTitle': "Effort: {level}",
   'chat.usingPlan': "Using ChatGPT plan",
-  'main.errChatgptNotSignedIn': "This ChatGPT profile is not signed in. Open Settings → AI and choose Continue with ChatGPT.",
-  'main.errChatgptSignInAgain': "The ChatGPT session has ended. Sign in again in Settings → AI.",
-  'main.errChatgptPlanDisabled': "Use of your ChatGPT plan is not allowed for this sign-in. Allow it in Settings → AI (Continue with ChatGPT) or choose another profile.",
+  'main.errChatgptNotSignedIn': "This ChatGPT profile is not signed in. Open Settings → Assistant and choose Continue with ChatGPT.",
+  'main.errChatgptSignInAgain': "The ChatGPT session has ended. Sign in again in Settings → Assistant.",
+  'main.errChatgptPlanDisabled': "Use of your ChatGPT plan is not allowed for this sign-in. Allow it in Settings → Assistant (Continue with ChatGPT) or choose another profile.",
   'main.errChatgptDenied': "Permission was not granted in the browser.",
   'main.errChatgptCancelled': "Sign-in cancelled.",
   'main.errChatgptTimeout': "Sign-in timed out: the browser did not return within 5 minutes.",
@@ -710,11 +756,11 @@ export const en = {
   'main.errChatgptNotEligible': "Use of a ChatGPT plan is unavailable for this account, workspace or region.",
   'main.errChatgptUnavailable': "ChatGPT plan usage is temporarily unavailable. Try again later.",
   'main.errChatgptUnsupported': "This request uses something the ChatGPT plan route does not support ({param}).",
-  'main.errChatgptAuthRejected': "OpenAI did not accept this ChatGPT session ({status}). Check the account in Settings → AI.",
+  'main.errChatgptAuthRejected': "OpenAI did not accept this ChatGPT session ({status}). Check the account in Settings → Assistant.",
   'main.errChatgptForbidden': "OpenAI refused the request ({status}): {detail}",
   'main.errChatgptIncomplete': "The reply stopped before it was finished ({reason}); nothing was applied.",
   'main.errChatgptInterrupted': "The connection broke before the reply was finished; nothing was applied.",
-  'main.errChatgptNoModel': "Choose a model for this ChatGPT profile in Settings → AI.",
+  'main.errChatgptNoModel': "Choose a model for this ChatGPT profile in Settings → Assistant.",
   'main.chatgptCallbackOkTitle': "Signed in",
   'main.chatgptCallbackOkBody': "You can close this tab and return to Leditor.",
   'main.chatgptCallbackFailTitle': "Sign-in did not complete",
@@ -973,6 +1019,21 @@ export const en = {
   'collect.split': 'Take apart',
   'collect.splitHint': 'They are different: back to separate cards',
   'collect.label': 'What relation',
+  // First start, support, the assistant turned off.
+  'settings.assistant': 'Use the assistant',
+  'settings.assistantNote': 'Turned off, it leaves no trace in the app: no panel, buttons or menu items, and nothing is sent to any model. Chats and profiles are kept.',
+  'cards.emptyPlain': 'Characters, places and events of the book live here. Create the first card.',
+  'kinds.hintPlain': 'Which fields each kind of card has.',
+  'welcome.title': 'Welcome to Leditor',
+  'welcome.with': 'With the assistant',
+  'welcome.withAbout': 'Talks about your book, proofreads, collects story cards from the chapters. It starts working once you connect a model in the settings.',
+  'welcome.without': 'Without it',
+  'welcome.withoutAbout': 'No panel, buttons or menu items of the assistant anywhere.',
+  'welcome.later': 'All of this can be changed in the settings.',
+  'welcome.start': 'Start',
+  'support.note': 'Leditor is free and has no ads. If it helps you write, you can thank the author.',
+  'support.button': 'Buy me a coffee',
+  'support.short': 'Support',
 } as const
 
 export type TranslationKey = keyof typeof en
@@ -991,8 +1052,8 @@ const uk: Record<TranslationKey, string> = {
   'toolbar.project': 'Проєкт',
   'toolbar.showLeft': 'Показати панель змісту',
   'toolbar.hideLeft': 'Сховати панель змісту',
-  'toolbar.showRight': 'Показати панель чату',
-  'toolbar.hideRight': 'Сховати панель чату',
+  'toolbar.showRight': 'Показати праву панель',
+  'toolbar.hideRight': 'Сховати праву панель',
   'toolbar.create': 'Створити…',
   'toolbar.open': 'Відкрити…',
   'toolbar.closeProject': 'Закрити проєкт',
@@ -1282,7 +1343,7 @@ const uk: Record<TranslationKey, string> = {
 
   'ai.heading': 'Провайдери ШІ',
   'ai.note':
-    'Кілька профілів зі швидким перемиканням. Активний використовується в чаті та діях над текстом. Ключі зберігаються зашифровано й не залишають застосунок.',
+    'Кілька профілів зі швидким перемиканням. Активний використовується в чаті та діях над текстом. Ключі зберігаються зашифровано й надсилаються лише своєму провайдеру.',
   'ai.storageUnavailable':
     '⚠ Системне безпечне сховище недоступне — хмарні ключі зберегти не вдасться. Локальні провайдери (LM Studio, Ollama) працюють без ключа.',
   'ai.noProfiles': 'Профілів поки немає.',
@@ -1333,6 +1394,44 @@ const uk: Record<TranslationKey, string> = {
   'backups.reasonPreRestore': 'перед відновленням',
   'backups.error': 'Не вдалося створити копію',
 
+  'toolbar.import': 'Імпортувати книгу…',
+  'cmd.import': 'Імпортувати книгу…',
+  'main.untitled': 'Без назви',
+  'import.title': 'Імпорт книги',
+  'import.drop': 'Виберіть файли або перетягніть їх сюди',
+  'import.formats': 'Word (DOCX, DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown, HTML',
+  'import.several': 'Якщо кожен розділ в окремому файлі, виберіть їх усі.',
+  'import.reading': 'Читання…',
+  'import.files': 'Файли',
+  'import.addFiles': 'Додати файли',
+  'import.removeFile': 'Прибрати',
+  'import.bookTitle': 'Назва книги',
+  'import.newBook': 'Нова книга',
+  'import.where': 'Куди',
+  'import.toCurrent': 'У «{name}»',
+  'import.toNew': 'У новий проєкт',
+  'import.text': 'Текст',
+  'import.split': 'Розділи',
+  'import.splitAuto': 'Автоматично',
+  'import.splitLevels': 'Рівнів заголовків: {n}',
+  'import.splitNone': 'Не ділити',
+  'import.encoding': 'Кодування',
+  'import.indent': 'Абзацний відступ',
+  'import.chapters': 'Що буде імпортовано',
+  'import.nothing': 'Немає тексту для імпорту.',
+  'import.before': 'До першого розділу',
+  'import.chapterN': 'Розділ {n}',
+  'import.total': 'Розділів: {n}, слів: {words}',
+  'import.pictures': 'Зображення: {done} з {total}',
+  'import.lostPictures': 'Книгу імпортовано. Зображень у форматі, який неможливо показати: {n}.',
+  'import.run': 'Імпортувати',
+  'import.running': 'Імпорт…',
+  'import.errUnsupported': 'Файли такого типу не імпортуються.',
+  'import.errDamaged': 'Файл пошкоджено.',
+  'import.errProtected': 'Файл захищено паролем або DRM.',
+  'import.errEmpty': 'У файлі немає тексту.',
+  'import.errTooBig': 'Файл завеликий.',
+  'import.errOldWord': 'Збережено у Word 95 або старішому. Спершу збережіть як DOCX у Word або LibreOffice.',
   'export.title': 'Експорт',
   'export.lineSpacing': 'Міжрядковий інтервал',
   'export.dirForWork': 'Запамʼятовується для «{name}»',
@@ -1413,7 +1512,7 @@ const uk: Record<TranslationKey, string> = {
   'fonts.system': 'Системні',
 
   'app.resizeLeft': 'Змінити ширину лівої панелі',
-  'app.resizeRight': 'Змінити ширину панелі чату',
+  'app.resizeRight': 'Змінити ширину правої панелі',
 
   'main.menuCheckErrors': 'Перевірити помилки',
   'main.menuAddToDict': 'Додати до словника',
@@ -1505,7 +1604,7 @@ const uk: Record<TranslationKey, string> = {
   'cmd.newChapter': 'Новий документ',
   'cmd.newFolder': 'Нова папка',
   'cmd.toggleLeft': 'Показати/сховати панель змісту',
-  'cmd.toggleRight': 'Показати/сховати панель асистента',
+  'cmd.toggleRight': 'Показати/сховати праву панель',
   'cmd.focusMode': 'Режим фокусу',
   'cmd.typewriter': 'Режим друкарської машинки увімк./вимк.',
   'cmd.pageBreaks': 'Розбивка на сторінки увімк./вимк.',
@@ -1638,9 +1737,9 @@ const uk: Record<TranslationKey, string> = {
   'ai.effortThoroughHint': "Повільно, з перепровіркою",
   'chat.effortTitle': "Зусилля: {level}",
   'chat.usingPlan': "Використовується план ChatGPT",
-  'main.errChatgptNotSignedIn': "Профіль ChatGPT не підключено. Відкрийте Налаштування → AI і натисніть «Продовжити з ChatGPT».",
-  'main.errChatgptSignInAgain': "Сеанс ChatGPT завершився. Увійдіть знову в Налаштуваннях → AI.",
-  'main.errChatgptPlanDisabled': "Для цього входу не дозволено використання плану ChatGPT. Дозвольте його в Налаштуваннях → AI або оберіть інший профіль.",
+  'main.errChatgptNotSignedIn': "Профіль ChatGPT не підключено. Відкрийте Налаштування → Асистент і натисніть «Продовжити з ChatGPT».",
+  'main.errChatgptSignInAgain': "Сеанс ChatGPT завершився. Увійдіть знову в Налаштуваннях → Асистент.",
+  'main.errChatgptPlanDisabled': "Для цього входу не дозволено використання плану ChatGPT. Дозвольте його в Налаштуваннях → Асистент або оберіть інший профіль.",
   'main.errChatgptDenied': "Дозвіл у браузері не надано.",
   'main.errChatgptCancelled': "Вхід скасовано.",
   'main.errChatgptTimeout': "Час входу вичерпано: браузер не повернувся за 5 хвилин.",
@@ -1659,11 +1758,11 @@ const uk: Record<TranslationKey, string> = {
   'main.errChatgptNotEligible': "Використання плану ChatGPT недоступне для цього акаунта, робочого простору чи регіону.",
   'main.errChatgptUnavailable': "Використання плану ChatGPT тимчасово недоступне. Спробуйте пізніше.",
   'main.errChatgptUnsupported': "Запит використовує те, що не підтримується для плану ChatGPT ({param}).",
-  'main.errChatgptAuthRejected': "OpenAI не прийняв сеанс ChatGPT ({status}). Перевірте акаунт у Налаштуваннях → AI.",
+  'main.errChatgptAuthRejected': "OpenAI не прийняв сеанс ChatGPT ({status}). Перевірте акаунт у Налаштуваннях → Асистент.",
   'main.errChatgptForbidden': "OpenAI відхилив запит ({status}): {detail}",
   'main.errChatgptIncomplete': "Відповідь обірвалася ({reason}); нічого не застосовано.",
   'main.errChatgptInterrupted': "З'єднання обірвалося до кінця відповіді; нічого не застосовано.",
-  'main.errChatgptNoModel': "Оберіть модель для профілю ChatGPT у Налаштуваннях → AI.",
+  'main.errChatgptNoModel': "Оберіть модель для профілю ChatGPT у Налаштуваннях → Асистент.",
   'main.chatgptCallbackOkTitle': "Вхід виконано",
   'main.chatgptCallbackOkBody': "Закрийте цю вкладку й поверніться до Leditor.",
   'main.chatgptCallbackFailTitle': "Вхід не завершено",
@@ -1922,6 +2021,21 @@ const uk: Record<TranslationKey, string> = {
   'collect.split': 'Розділити',
   'collect.splitHint': 'Це різні: повернути окремі картки',
   'collect.label': 'Який зв’язок',
+  // First start, support, the assistant turned off.
+  'settings.assistant': 'Користуватися асистентом',
+  'settings.assistantNote': 'Якщо вимкнути, від нього в програмі не лишиться нічого: ні панелі, ні кнопок, ні пунктів меню, і жодній моделі нічого не надсилається. Листування та профілі зберігаються.',
+  'cards.emptyPlain': 'Тут живуть герої, місця та події книги. Створіть першу картку.',
+  'kinds.hintPlain': 'Які поля є в карток кожного типу.',
+  'welcome.title': 'Вітаємо в Leditor',
+  'welcome.with': 'З асистентом',
+  'welcome.withAbout': 'Розмовляє про вашу книгу, вичитує текст, збирає картки героїв із розділів. Запрацює, коли ви під’єднаєте модель у налаштуваннях.',
+  'welcome.without': 'Без нього',
+  'welcome.withoutAbout': 'Жодних панелей, кнопок і пунктів меню асистента.',
+  'welcome.later': 'Усе це можна змінити в налаштуваннях.',
+  'welcome.start': 'Почати',
+  'support.note': 'Leditor безкоштовний і без реклами. Якщо він допомагає вам писати, можна подякувати автору.',
+  'support.button': 'Пригостити кавою',
+  'support.short': 'Підтримати',
 }
 
 const ru: Record<TranslationKey, string> = {
@@ -1938,8 +2052,8 @@ const ru: Record<TranslationKey, string> = {
   'toolbar.project': 'Проект',
   'toolbar.showLeft': 'Показать панель содержания',
   'toolbar.hideLeft': 'Скрыть панель содержания',
-  'toolbar.showRight': 'Показать панель чата',
-  'toolbar.hideRight': 'Скрыть панель чата',
+  'toolbar.showRight': 'Показать правую панель',
+  'toolbar.hideRight': 'Скрыть правую панель',
   'toolbar.create': 'Создать…',
   'toolbar.open': 'Открыть…',
   'toolbar.closeProject': 'Закрыть проект',
@@ -2228,7 +2342,7 @@ const ru: Record<TranslationKey, string> = {
 
   'ai.heading': 'ИИ-провайдеры',
   'ai.note':
-    'Несколько профилей с быстрым переключением. Активный используется в чате и действиях над текстом. Ключи хранятся зашифрованно и не покидают приложение.',
+    'Несколько профилей с быстрым переключением. Активный используется в чате и действиях над текстом. Ключи хранятся в зашифрованном виде и отправляются только своему провайдеру.',
   'ai.storageUnavailable':
     '⚠ Системное безопасное хранилище недоступно — облачные ключи сохранить не получится. Локальные провайдеры (LM Studio, Ollama) работают без ключа.',
   'ai.noProfiles': 'Профилей пока нет.',
@@ -2279,6 +2393,44 @@ const ru: Record<TranslationKey, string> = {
   'backups.reasonPreRestore': 'перед восстановлением',
   'backups.error': 'Не удалось создать копию',
 
+  'toolbar.import': 'Импортировать книгу…',
+  'cmd.import': 'Импортировать книгу…',
+  'main.untitled': 'Без названия',
+  'import.title': 'Импорт книги',
+  'import.drop': 'Выберите файлы или перетащите их сюда',
+  'import.formats': 'Word (DOCX, DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown, HTML',
+  'import.several': 'Если каждая глава в отдельном файле, выберите их все.',
+  'import.reading': 'Чтение…',
+  'import.files': 'Файлы',
+  'import.addFiles': 'Добавить файлы',
+  'import.removeFile': 'Убрать',
+  'import.bookTitle': 'Название книги',
+  'import.newBook': 'Новая книга',
+  'import.where': 'Куда',
+  'import.toCurrent': 'В «{name}»',
+  'import.toNew': 'В новый проект',
+  'import.text': 'Текст',
+  'import.split': 'Главы',
+  'import.splitAuto': 'Автоматически',
+  'import.splitLevels': 'Уровней заголовков: {n}',
+  'import.splitNone': 'Не делить',
+  'import.encoding': 'Кодировка',
+  'import.indent': 'Абзацный отступ',
+  'import.chapters': 'Что будет импортировано',
+  'import.nothing': 'Нет текста для импорта.',
+  'import.before': 'До первой главы',
+  'import.chapterN': 'Глава {n}',
+  'import.total': 'Глав: {n}, слов: {words}',
+  'import.pictures': 'Картинки: {done} из {total}',
+  'import.lostPictures': 'Книга импортирована. Картинок в формате, который нельзя показать: {n}.',
+  'import.run': 'Импортировать',
+  'import.running': 'Импорт…',
+  'import.errUnsupported': 'Файлы такого типа не импортируются.',
+  'import.errDamaged': 'Файл повреждён.',
+  'import.errProtected': 'Файл защищён паролем или DRM.',
+  'import.errEmpty': 'В файле нет текста.',
+  'import.errTooBig': 'Файл слишком большой.',
+  'import.errOldWord': 'Сохранён в Word 95 или старше. Сначала сохраните его как DOCX в Word или LibreOffice.',
   'export.title': 'Экспорт',
   'export.lineSpacing': 'Межстрочный интервал',
   'export.dirForWork': 'Запоминается для «{name}»',
@@ -2359,7 +2511,7 @@ const ru: Record<TranslationKey, string> = {
   'fonts.system': 'Системные',
 
   'app.resizeLeft': 'Изменить ширину левой панели',
-  'app.resizeRight': 'Изменить ширину панели чата',
+  'app.resizeRight': 'Изменить ширину правой панели',
 
   'main.menuCheckErrors': 'Проверить ошибки',
   'main.menuAddToDict': 'Добавить в словарь',
@@ -2451,7 +2603,7 @@ const ru: Record<TranslationKey, string> = {
   'cmd.newChapter': 'Новый документ',
   'cmd.newFolder': 'Новая папка',
   'cmd.toggleLeft': 'Показать/скрыть панель содержания',
-  'cmd.toggleRight': 'Показать/скрыть панель ассистента',
+  'cmd.toggleRight': 'Показать/скрыть правую панель',
   'cmd.focusMode': 'Режим фокуса',
   'cmd.typewriter': 'Режим пишущей машинки вкл./выкл.',
   'cmd.pageBreaks': 'Разбивка на страницы вкл./выкл.',
@@ -2584,9 +2736,9 @@ const ru: Record<TranslationKey, string> = {
   'ai.effortThoroughHint': "Медленно, с перепроверкой",
   'chat.effortTitle': "Усилия: {level}",
   'chat.usingPlan': "Используется подписка ChatGPT",
-  'main.errChatgptNotSignedIn': "Профиль ChatGPT не подключён. Откройте Настройки → AI и нажмите «Продолжить с ChatGPT».",
-  'main.errChatgptSignInAgain': "Сеанс ChatGPT завершился. Войдите снова в Настройках → AI.",
-  'main.errChatgptPlanDisabled': "Для этого входа не разрешено использование подписки ChatGPT. Разрешите его в Настройках → AI или выберите другой профиль.",
+  'main.errChatgptNotSignedIn': "Профиль ChatGPT не подключён. Откройте Настройки → Ассистент и нажмите «Продолжить с ChatGPT».",
+  'main.errChatgptSignInAgain': "Сеанс ChatGPT завершился. Войдите снова в Настройках → Ассистент.",
+  'main.errChatgptPlanDisabled': "Для этого входа не разрешено использование подписки ChatGPT. Разрешите его в Настройках → Ассистент или выберите другой профиль.",
   'main.errChatgptDenied': "Разрешение в браузере не выдано.",
   'main.errChatgptCancelled': "Вход отменён.",
   'main.errChatgptTimeout': "Время входа истекло: браузер не вернулся за 5 минут.",
@@ -2605,11 +2757,11 @@ const ru: Record<TranslationKey, string> = {
   'main.errChatgptNotEligible': "Использование подписки ChatGPT недоступно для этого аккаунта, рабочего пространства или региона.",
   'main.errChatgptUnavailable': "Подписка ChatGPT временно недоступна. Попробуйте позже.",
   'main.errChatgptUnsupported': "Запрос использует то, что не поддерживается для подписки ChatGPT ({param}).",
-  'main.errChatgptAuthRejected': "OpenAI не принял сеанс ChatGPT ({status}). Проверьте аккаунт в Настройках → AI.",
+  'main.errChatgptAuthRejected': "OpenAI не принял сеанс ChatGPT ({status}). Проверьте аккаунт в Настройках → Ассистент.",
   'main.errChatgptForbidden': "OpenAI отклонил запрос ({status}): {detail}",
   'main.errChatgptIncomplete': "Ответ оборвался ({reason}); ничего не применено.",
   'main.errChatgptInterrupted': "Соединение оборвалось до конца ответа; ничего не применено.",
-  'main.errChatgptNoModel': "Выберите модель для профиля ChatGPT в Настройках → AI.",
+  'main.errChatgptNoModel': "Выберите модель для профиля ChatGPT в Настройках → Ассистент.",
   'main.chatgptCallbackOkTitle': "Вход выполнен",
   'main.chatgptCallbackOkBody': "Закройте эту вкладку и вернитесь в Leditor.",
   'main.chatgptCallbackFailTitle': "Вход не завершён",
@@ -2868,22 +3020,68 @@ const ru: Record<TranslationKey, string> = {
   'collect.split': 'Разделить',
   'collect.splitHint': 'Это разные: вернуть отдельные карточки',
   'collect.label': 'Какая связь',
+  // First start, support, the assistant turned off.
+  'settings.assistant': 'Пользоваться ассистентом',
+  'settings.assistantNote': 'Если выключить, от него в программе не останется ничего: ни панели, ни кнопок, ни пунктов меню, и никакой модели ничего не отправляется. Переписка и профили сохраняются.',
+  'cards.emptyPlain': 'Здесь живут герои, места и события книги. Создайте первую карточку.',
+  'kinds.hintPlain': 'Какие поля есть у карточек каждого типа.',
+  'welcome.title': 'Добро пожаловать в Leditor',
+  'welcome.with': 'С ассистентом',
+  'welcome.withAbout': 'Говорит о вашей книге, вычитывает текст, собирает карточки героев из глав. Заработает, когда вы подключите модель в настройках.',
+  'welcome.without': 'Без него',
+  'welcome.withoutAbout': 'Никаких панелей, кнопок и пунктов меню ассистента.',
+  'welcome.later': 'Всё это можно поменять в настройках.',
+  'welcome.start': 'Начать',
+  'support.note': 'Leditor бесплатный и без рекламы. Если он помогает вам писать, можно поблагодарить автора.',
+  'support.button': 'Угостить кофе',
+  'support.short': 'Поддержать',
 }
 
-const DICTS: Record<UiLanguage, Record<TranslationKey, string>> = { en, uk, ru }
+const DICTS: Record<UiLanguage, Record<TranslationKey, string>> = { en, de, es, fr, it, ja, pl, pt, ru, uk, zh }
 
 /** Language name for the switcher (always in its own language). */
 export const LANGUAGE_LABELS: Record<UiLanguage, string> = {
   en: 'English',
+  de: 'Deutsch',
+  es: 'Español',
+  fr: 'Français',
+  it: 'Italiano',
+  ja: '日本語',
+  pl: 'Polski',
+  pt: 'Português (Brasil)',
+  ru: 'Русский',
   uk: 'Українська',
-  ru: 'Русский'
+  zh: '简体中文'
 }
 
 /** Locale for date/number formatting. */
 export const LANGUAGE_LOCALES: Record<UiLanguage, string> = {
   en: 'en-US',
+  de: 'de-DE',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  it: 'it-IT',
+  ja: 'ja-JP',
+  pl: 'pl-PL',
+  pt: 'pt-BR',
+  ru: 'ru-RU',
   uk: 'uk-UA',
-  ru: 'ru-RU'
+  zh: 'zh-CN'
+}
+
+/** The lang attribute: Chromium picks the shapes of Han characters by it. */
+export const LANGUAGE_CODES: Record<UiLanguage, string> = {
+  en: 'en',
+  de: 'de',
+  es: 'es',
+  fr: 'fr',
+  it: 'it',
+  ja: 'ja',
+  pl: 'pl',
+  pt: 'pt-BR',
+  ru: 'ru',
+  uk: 'uk',
+  zh: 'zh-CN'
 }
 
 export function translate(

@@ -20,6 +20,7 @@ import {
   type Rect,
   FRAME_TITLE_HEIGHT,
   alignItems,
+  contains,
   copyItems,
   distributeItems,
   eraseStroke,
@@ -46,7 +47,7 @@ import {
 import { arrangeByLinks, changes, layItems } from '@shared/canvas-layout'
 import { type CardKind, workOf } from '@shared/card-types'
 import { MAX_IMAGE_BYTES } from '@shared/image-types'
-import { useCards, useProject, useUi } from '@renderer/store'
+import { useAssistant, useCards, useProject, useUi } from '@renderer/store'
 import { findNode, findNodeTitle, indexTree } from '@renderer/lib/tree'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { useT } from '@renderer/lib/i18n'
@@ -170,6 +171,7 @@ function CanvasStage({
   const gestureRef = useRef<Gesture | null>(null)
   const [guides, setGuides] = useState<Guide[]>([])
   const [menu, setMenu] = useState<{ at: Point; world: Point; ids: ReadonlySet<string>; opener?: Element } | null>(null)
+  const assistant = useAssistant()
   const [popup, setPopup] = useState<'card' | 'chapter' | 'settings' | null>(null)
   const [error, setError] = useState<string | null>(null)
   /** Said in the same place, but nothing went wrong. */
@@ -275,7 +277,7 @@ function CanvasStage({
   const relationsOf = (ids?: ReadonlySet<string>): 'arrange' | 'find' | null => {
     const has = (id: string): boolean => !ids || ids.has(id)
     if (items.some((i) => i.type === 'link' && 'item' in i.from && 'item' in i.to && has(i.from.item) && has(i.to.item))) return 'arrange'
-    return items.filter((i) => i.type === 'card' && has(i.id)).length > 1 ? 'find' : null
+    return assistant && items.filter((i) => i.type === 'card' && has(i.id)).length > 1 ? 'find' : null
   }
   const findRelations = (): void => openCardsDialog({ type: 'collect', task: 'relations', canvasId: id })
   const relationsEntry = (ids?: ReadonlySet<string>): MenuEntry[] => {
@@ -580,10 +582,13 @@ function CanvasStage({
   /** What an arrow drawn to a point would hold on to. */
   const anchorAt = (p: Point, except?: string): CanvasItem | null => {
     const all = live.current.items
+    // From a card in a frame: the frame around it is not what the arrow is drawn to.
+    const start = except ? byId.get(except) : undefined
     for (const frames of [false, true]) {
       for (let i = all.length - 1; i >= 0; i--) {
         const item = all[i]
         if (item.type === 'link' || item.id === except || (item.type === 'frame') !== frames) continue
+        if (frames && start && contains(item, itemBounds(start, live.current.links))) continue
         if (item.type === 'stroke' ? hitItem(item, p, slack(), live.current.links) : inRect(p, item)) return item
       }
     }
@@ -1302,10 +1307,12 @@ function CanvasStage({
         <button type="button" className="cv-btn" title={t('fmt.redo')} aria-label={t('fmt.redo')} disabled={session.future.length === 0} onClick={actions.redo}>
           <Icon name="redo" size={15} />
         </button>
-        <button type="button" className="cv-btn cv-btn--text" title={t('canvas.ai')} onClick={() => openCardsDialog({ type: 'collect', canvasId: id })}>
-          <Icon name="sparkles" size={14} />
-          {run?.state === 'running' ? t('collect.running', { done: run.done, total: run.total }) : <span className="canvas__bar-label">{t('canvas.ai')}</span>}
-        </button>
+        {assistant && (
+          <button type="button" className="cv-btn cv-btn--text" title={t('canvas.ai')} onClick={() => openCardsDialog({ type: 'collect', canvasId: id })}>
+            <Icon name="sparkles" size={14} />
+            {run?.state === 'running' ? t('collect.running', { done: run.done, total: run.total }) : <span className="canvas__bar-label">{t('canvas.ai')}</span>}
+          </button>
+        )}
         <button type="button" className="cv-btn cv-btn--text" title={t('canvas.cards')} onClick={() => openCardsDialog({ type: 'card', id: null })}>
           <Icon name="person" size={14} />
           <span className="canvas__bar-label">{t('canvas.cards')}</span>

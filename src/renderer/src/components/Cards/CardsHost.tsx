@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { type CardKind, findCardByName } from '@shared/card-types'
-import { settleCards, useCardsOf, useProject } from '@renderer/store'
+import { settleCards, useAssistant, useCardsOf, useProject } from '@renderer/store'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { useT } from '@renderer/lib/i18n'
 import { CardsWindow } from './CardsWindow'
@@ -37,6 +37,12 @@ export function CardsHost(): JSX.Element | null {
     }
   }, [projectPath, restoreCount])
 
+  // The assistant was turned off: a reading under way ends.
+  const assistant = useAssistant()
+  useEffect(() => {
+    if (!assistant) dropRun()
+  }, [assistant])
+
   // "Create a card" and "Show on the canvas" of the text's context menu.
   const act = useRef<(kind: 'create' | 'show', name: string) => void>(() => undefined)
   act.current = (kind, name) => {
@@ -56,7 +62,7 @@ export function CardsHost(): JSX.Element | null {
   }
   useEffect(() => window.api.editor.onCardAction((kind, name) => act.current(kind, name)), [])
 
-  if (!dialog || !projectPath) return null
+  if (!dialog || !projectPath || (dialog.type === 'collect' && !assistant)) return null
   if (work.all.error !== null) {
     return (
       <Dialog

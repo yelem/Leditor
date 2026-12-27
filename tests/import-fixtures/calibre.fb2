@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description>
+    <title-info>
+        <genre>antique</genre>
+        <author><first-name></first-name><last-name>Unknown</last-name></author>
+        <book-title>Unknown</book-title>
+        <lang>ru</lang>
+    </title-info>
+    <document-info>
+        <author><first-name></first-name><last-name>Unknown</last-name></author>
+        <program-used>calibre 8.16.2</program-used>
+        <date>27.12.2026</date>
+        <id>30909863-1837-4013-a518-41220220d353</id>
+        <version>1.0</version>
+    </document-info>
+    <publish-info>
+    </publish-info>
+</description>
+<body>
+<section>
+<p>Маяк на краю</p>
+<p>Часть первая</p>
+<p>Глава 1</p>
+<p>Обычный текст, <strong>жирный</strong>, <emphasis>курсив</emphasis>, подчёркнутый, <strikethrough>зачёркнутый</strikethrough> и H<sub>2</sub>O, E=mc<sup>2</sup>. Їжак ґава є.<sup>1</sup></p>
+<p>Второй абзац с "кавычками", тире — и многоточием… <a l:href="https://example.com/a?b%3d1">ссылка</a></p>
+<p>* * *</p>
+<p>После паузы строка</p>
+<empty-line/>
+<p>с переносом.</p>
+<p>Автор справа</p>
+<p>Глава 2</p>
+<p>Перед картинкой.</p>
+<p><image l:href="#img_0"/></p>
+<p>Пункт один</p>
+<p>Пункт два</p>
+<empty-line/>
+<p>Первый</p>
+<p>Второй</p>
+<empty-line/>
+<p>А1</p>
+<p>Б1</p>
+<empty-line/>
+<p>А2</p>
+<p>Б2</p>
+<empty-line/>
+<p>После таблицы.</p>
+<p>Часть вторая</p>
+<p>Глава 3</p>
+<p>Подраздел</p>
+<p>Третья глава. Конец.</p>
+<p>Вставлено.</p>
+<p>Заметки</p>
+<p>[</p>
+<p>←1</p>
+<p>]</p>
+<p> Первая сноска: пояснение.</p>
+</section>
+</body>
+<binary id="img_0" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAZAAAADICAIAAABJdyC1AAAEhUlEQVR4nO3bPW6UMRRAUYJY
+R5bAglJTsxhqiqyJFVGAUDQjwq8+v2ufU6WJMvKLr+1IeXh8en4DUPB29QcA+F2CBWQIFpAh
+WECGYAEZggVkCBaQIVhAhmABGYIFZAgWkCFYQIZgARmCBWQIFpAhWECGYAEZggVkCBaQIVhA
+hmABGYIFZAgWkCFYQIZgARmCBWQIFpAhWECGYAEZggVkCBaQIVhAhmABGYIFZAgWkCFYQIZg
+ARmCBWQIFpDxbvUHoOrLx8//8u3vP334f5+FUzw8Pj2v/gxs3qbfp2K8TrBYWajX6Rc3BItZ
+kfoZ8UKwTjc8Uj8jXsdywzpRtFP3lOs0gnWQbTp1T7kOIVhH2DhVL8nW9gRrZ4d06p5y7Uqw
+9nRsql6Srf0I1m6k6oZs7USw9iFVr5CtPfjn502olfU5gRtWnlT9EVetNMEKk6q/JltRnoRV
+amX1DuSG1SNV/5GrVosbVoxaWc+TCVaJWlnVw3kSNkjVBTwP53PDClAr68w3gjWdWlltfhCs
+0dTKmvOSYM2lVlaeG4I1lFpZf+4J1kRqNYEpDCRY49gnc5jFNII1ix0yjYmMIliD2Bszmcsc
+ggVkCNYUjvHJTGcIwRrBfpjPjCYQrPXshAqTWk6wgAzBWsyh3WJeawnWSn77i0xtIcECMgRr
+GQd1l9mtIlhAhmCt4YiuM8ElBAvIEKwFHM57MMfrCRaQIVhXcyzvxDQvJlhAhmABGYJ1KS+I
+/ZjplQQLyBAsIEOwruPtsCuTvYxgARmCBWQIFpAhWECGYF3E32X3Zr7XECwgQ7CADMECMgQL
+yBAsIEOwgAzBAjIEC8gQLCBDsIAMwQIyBAvIEKyLvP/04aofxQLmew3BAjIEC8gQLCBDsIAM
+wbqOv8vuymQvI1hAhmABGYJ1KW+H/ZjplQQLyBAsIEOwruYFsRPTvJhgARmCtYBjeQ/meD3B
+AjIEaw2Hc50JLiFYQIZgLeOI7jK7VQQLyBCslRzURaa2kGAt5re/xbzWEiwgQ7DWc2hXmNRy
+gjWCnTCfGU0gWFPYD5OZzhCCBWQI1iCO8ZnMZQ7BmsXemMZERhGsceyQOcxiGsGayD6ZwBQG
+Eqyh7Bbrzz3BmkuzrDw3BGs0zbLmvCRY02mW1eYHwQrQLOvMNw+PT8/fv2S8Lx8/r/4Ie3Ik
+VLhhldhXVvVwghWjWdbzZJ6EVZ6H/0j6i9ywquw3q3cgN6w8V60/IvRpgrUJ2folqdqAJ+Em
+7EbrcwI3rN24at2Q8p0I1p5kS6q2JFg7OzZbblW7EqwjHFIundqeYB1k42xJ1SEE60TblEun
+TiNYR4uWS6eOJVg04iVSCBaj4yVS3HDDYlC/FIrXCRZrKqZN/AXBAjL88zOQIVhAhmABGYIF
+ZAgWkCFYQIZgARmCBWQIFpAhWECGYAEZggVkCBaQIVhAhmABGYIFZAgWkCFYQIZgARmCBWQI
+FpAhWECGYAEZggVkCBaQIVhAhmABGYIFZAgWkCFYQIZgARmCBWQIFpAhWECGYAEZggVkCBaQ
+IVjAm4qvhnIXgjYIWqgAAAAASUVORK5CYII=</binary>
+</FictionBook>

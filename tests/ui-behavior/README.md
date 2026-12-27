@@ -31,9 +31,22 @@ check where the keyboard focus is).
 built app: drawing, erasing, undo, text, arrows, copying, going to a chapter and
 back, cards, and collecting them with a fake model server on localhost.
 
+# Importing books
+
+`node tests/ui-behavior/import.mjs` (after `npm run build`): the import dialog and what ends up
+in the project. `tests/import-fixtures/word.*` is one document saved by Microsoft Word
+in five formats, `calibre.*` the same converted by Calibre; the app's own exports are
+imported back and compared. Finding chapters and encodings has unit tests
+(`tests/ai-unit/import.test.ts`).
+
 # Chapters side by side
 
 `npm run test:panes` (`panes.mjs`): chapters dropped onto the text and closed, edits
 of each saved apart, zoom with the wheel and the keys, the page view and pictures
 under zoom, the trash at the bottom of the side, the "what is new" dialogs.
 Pictures of each step go to `<tmp>/leditor-ui-panes/`.
+
+`npm run test:first` (`first-start.mjs`): the questions of the first start in every
+language, asked once; the app without the assistant (no word of it in the window,
+the palette, the dialogs, the canvas and its menus) and with it again; the support
+links. Pictures go to `<tmp>/leditor-ui-first-start/`.

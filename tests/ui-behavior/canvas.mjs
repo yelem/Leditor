@@ -9,6 +9,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { createRequire } from 'node:module'
 import { buildProject } from '../editor-e2e/fixture.mjs'
+import { writeLauncher } from '../launch.mjs'
 
 const REPO = path.resolve(import.meta.dirname, '../..')
 const require = createRequire(path.join(REPO, 'package.json'))
@@ -67,11 +68,7 @@ const ONE = ['Анна вошла в комнату. Её зелёные гла�
 const TWO = ['Утром Анна открыла карие глаза и долго смотрела в потолок.']
 fs.writeFileSync(path.join(PROJECT, 'content', 'w-one.json'), JSON.stringify({ type: 'doc', content: ONE.map(para) }))
 fs.writeFileSync(path.join(PROJECT, 'content', 'w-two.json'), JSON.stringify({ type: 'doc', content: TWO.map(para) }))
-const launcher = path.join(WORK, 'launcher.js')
-fs.writeFileSync(
-  launcher,
-  `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(WORK, 'udata'))}); require(${JSON.stringify(path.join(REPO, 'out/main/index.js'))});\n`
-)
+const launcher = writeLauncher(path.join(WORK, 'launcher.js'), path.join(WORK, 'udata'))
 
 let app
 let page
@@ -450,6 +447,24 @@ await run('arrows', async ({ eq, ok }) => {
   await focusStage()
   await key('Delete')
   eq((await items()).map((i) => i.type), ['note'], 'an arrow goes with its end')
+})
+
+await run('arrow-in-frame', async ({ eq }) => {
+  await clear()
+  await tool('KeyN')
+  await click(450, 350)
+  await key('Escape')
+  await tool('KeyF')
+  await line([300, 200], [750, 520])
+  await key('Escape')
+  await tool('KeyL')
+  await line([450, 350], [680, 480])
+  const [frame, note, link] = await items()
+  eq([frame.type, note.type, link.type, link.from.item, link.to.item], ['frame', 'note', 'link', note.id, undefined], 'an arrow does not cling to the frame around its start')
+  await key('Escape')
+  await tool('KeyL')
+  await line([800, 250], [680, 480])
+  eq((await items()).at(-1).to.item, frame.id, 'from outside it does')
 })
 
 await run('frame-group-lock', async ({ eq, ok }) => {

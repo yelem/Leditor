@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notesBetween, type VersionNotes } from '@shared/whats-new'
+import { usedBefore } from '@renderer/lib/used-before'
 import type { UpdateStatus } from '@shared/update-types'
 import { OWN_NOTES, WhatsNewDialog } from './WhatsNewDialog'
 
 /** The version whose notes were shown last. */
 const SEEN_KEY = 'book-editor.seenVersion'
-
-// Read before anything is stored: a first start has nothing to compare with.
-const usedBefore = localStorage.length > 0
 
 /** What an update brings: when it is ready to install, and once it is installed. */
 export function UpdateHost(): JSX.Element | null {

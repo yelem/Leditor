@@ -424,7 +424,7 @@ function Quote({ source }: { source: { docId: string; quote: string } | null }):
       title={node ? t('card.openSource', { title: node.title }) : t('card.sourceGone')}
       onClick={() => openQuote(source.docId, source.quote)}
     >
-      «{source.quote}»{node && <span className="fact__chapter">{node.title}</span>}
+      <q>{source.quote}</q>{node && <span className="fact__chapter">{node.title}</span>}
     </button>
   )
 }

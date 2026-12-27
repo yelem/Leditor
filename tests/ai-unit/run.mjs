@@ -31,6 +31,7 @@ await build({
   outExtension: { '.js': '.mjs' },
   alias: {
     '@shared': path.join(REPO, 'src/shared'),
+    '@renderer': path.join(REPO, 'src/renderer/src'),
     electron: path.join(HERE, 'electron-stub.ts')
   },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" }

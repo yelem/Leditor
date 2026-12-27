@@ -12,6 +12,7 @@ rendered for slips that are easy to miss by eye:
 | `list` | Every select is opened: its list is drawn by the page, inside the window, in the look of the menus, and Escape closes it alone. |
 | `toggle` | Every button with `aria-expanded` is pressed twice: it opens, then closes. A menu that closes on any press outside, its own button included, opens again. |
 | `text-cut`, `select-cut` | Text clipped without an ellipsis; a select too narrow for its value. |
+| `word-cut` | The app's own words (any text of the dictionary) ending in an ellipsis: a translation longer than its place. |
 | `wrapped` | Button or tab labels breaking onto a second line. |
 | `radius` | Corner radii off the scale (4/6/8/12 px, or fully round). |
 | `clipped` | Text sliced off by an ancestor that hides its overflow (not a scrolling area). |
@@ -36,6 +37,7 @@ Screenshots of every state, and `findings.json`, go to
 
 - Only some states: `node tests/ui-audit/audit.mjs "export|settings"` (after `npm run build`).
 - One theme: `UI_THEMES=dark`.
+- Another interface language: `UI_LANG=de` (any of `src/shared/i18n`).
 - Intentional exceptions go in `ALLOW` in `audit.mjs`; keep it short.
 - To check that a check still works, reintroduce a slip:
   `AUDIT_INJECT_CSS=".export__footer .btn:first-child { height: 28px }"`.

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import { useSettings } from './settings'
 import {
   type DockLayout,
   type DockSide,
@@ -17,7 +18,8 @@ import {
   locate,
   movePanel as moveInDock,
   parseDock,
-  resizeGroups
+  resizeGroups,
+  withAssistant
 } from './dock-layout'
 
 export type { DockGroup, DockLayout, DockSide, DockTarget, PanelId } from './dock-layout'
@@ -41,7 +43,7 @@ interface UiState {
 }
 
 /** App-level dialogs (opened from the toolbar, the command palette, shortcuts). */
-export type DialogKind = 'settings' | 'backups' | 'export' | 'stats' | 'shortcuts'
+export type DialogKind = 'settings' | 'backups' | 'export' | 'stats' | 'shortcuts' | 'import'
 
 /** Command palette mode: actions, or jump to a chapter. */
 export type PaletteMode = 'commands' | 'files'
@@ -69,6 +71,9 @@ interface UiContextValue extends UiState {
   dialog: DialogKind | null
   openDialog: (kind: DialogKind) => void
   closeDialog: () => void
+  /** Open the import dialog, with files already dropped on the window if any. */
+  openImport: (files?: File[]) => void
+  importFiles: File[]
   palette: PaletteMode | null
   openPalette: (mode: PaletteMode) => void
   closePalette: () => void
@@ -154,6 +159,13 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
   const [searchFocusTick, setSearchFocusTick] = useState(0)
   const [pendingFind, setPendingFind] = useState<PendingFind | null>(null)
 
+  // The assistant's panel comes and goes with its switch in the settings.
+  const { settings, loaded } = useSettings()
+  const assistant = settings.ai.enabled
+  useEffect(() => {
+    if (loaded) setState((s) => ({ ...s, dock: withAssistant(s.dock, assistant) }))
+  }, [loaded, assistant])
+
   // Persist the layout between launches.
   useEffect(() => {
     try {
@@ -194,6 +206,12 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
     setDialog(kind)
   }, [])
   const closeDialog = useCallback(() => setDialog(null), [])
+  const [importFiles, setImportFiles] = useState<File[]>([])
+  const openImport = useCallback((files: File[] = []) => {
+    setPalette(null)
+    setImportFiles(files)
+    setDialog('import')
+  }, [])
   const openPalette = useCallback((mode: PaletteMode) => setPalette(mode), [])
   const closePalette = useCallback(() => setPalette(null), [])
 
@@ -228,6 +246,8 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       dialog,
       openDialog,
       closeDialog,
+      openImport,
+      importFiles,
       palette,
       openPalette,
       closePalette,
@@ -253,6 +273,8 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       dialog,
       openDialog,
       closeDialog,
+      openImport,
+      importFiles,
       palette,
       openPalette,
       closePalette,

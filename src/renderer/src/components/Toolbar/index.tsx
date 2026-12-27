@@ -33,7 +33,7 @@ function PanelIcon({ side }: { side: 'left' | 'right' }): JSX.Element {
  */
 export function Toolbar(): JSX.Element {
   const t = useT()
-  const { leftCollapsed, rightCollapsed, toggleLeft, toggleRight, openDialog, openPalette } = useUi()
+  const { leftCollapsed, rightCollapsed, toggleLeft, toggleRight, openDialog, openImport, openPalette } = useUi()
   const { manifest, busy, createProject, openProject, closeProject, showCombined, showBoard } =
     useProject()
 
@@ -109,6 +109,9 @@ export function Toolbar(): JSX.Element {
               </li>
               <li className="toolbar__menu-item" onClick={() => run(openProject)}>
                 {t('toolbar.open')}
+              </li>
+              <li className="toolbar__menu-item" onClick={() => run(() => openImport())}>
+                {t('toolbar.import')}
               </li>
               {manifest && (
                 <li className="toolbar__menu-item" onClick={() => run(closeProject)}>

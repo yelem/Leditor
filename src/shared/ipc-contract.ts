@@ -8,6 +8,7 @@
 
 import type {
   DocumentContent,
+  ImportNode,
   NodeType,
   OpenProjectResult,
   ProjectManifest,
@@ -60,6 +61,9 @@ export const IpcChannels = {
   documentLoad: 'document:load',
   /** Save document contents. */
   documentSave: 'document:save',
+
+  /** Add an imported book to the project. */
+  projectImport: 'project:import',
 
   /** Load a canvas. */
   canvasLoad: 'canvas:load',
@@ -220,8 +224,11 @@ export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
 
 /** Project API (create/open/save). */
 export interface ProjectApi {
-  /** Opens a dialog and creates a project. null — the user cancelled. */
-  create: () => Promise<OpenProjectResult | null>
+  /**
+   * Opens a dialog and creates a project. null — the user cancelled.
+   * `forBook`: the project is for a book about to be imported: named after it, no starter chapter.
+   */
+  create: (forBook?: string) => Promise<OpenProjectResult | null>
   /** Opens a project-folder picker. null — the user cancelled. */
   open: () => Promise<OpenProjectResult | null>
   /** Opens a project by path (last-project restore, file association). */
@@ -236,6 +243,8 @@ export interface ProjectApi {
   search: (projectPath: string, query: string, caseSensitive: boolean) => Promise<ProjectSearchResult>
   /** Store a picture (PNG or JPEG bytes); returns its src and pixel size. */
   saveImage: (projectPath: string, data: Uint8Array) => Promise<SavedImage>
+  /** Add an imported book as a new top-level folder. */
+  importBook: (projectPath: string, title: string, nodes: ImportNode[]) => Promise<ImportResult>
 }
 
 /** Document API (chapter/scene texts). */
@@ -263,6 +272,15 @@ export interface CanvasApi {
 export interface CreateNodeResult {
   manifest: ProjectManifest
   nodeId: string
+}
+
+/** Result of an import: the updated tree and what was added to it. */
+export interface ImportResult {
+  manifest: ProjectManifest
+  /** The folder of the imported book. */
+  bookId: string
+  /** Its first chapter. */
+  firstDocId: string | null
 }
 
 /** Global application settings API. */

@@ -11,6 +11,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { createRequire } from 'node:module'
 import { buildProject } from '../editor-e2e/fixture.mjs'
+import { loadI18n, writeLauncher } from '../launch.mjs'
 
 const REPO = path.resolve(import.meta.dirname, '../..')
 const require = createRequire(path.join(REPO, 'package.json'))
@@ -18,7 +19,9 @@ const ELECTRON = require('electron')
 const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null
 const THEMES = (process.env.UI_THEMES ?? 'dark,light').split(',').filter(Boolean)
 
-const WORK = path.join(os.tmpdir(), `leditor-ui-audit${process.env.UI_THEMES === undefined ? '' : `-${process.env.UI_THEMES || 'narrow'}`}`)
+// Russian unless another language is asked for: every state in any of them.
+const LANG = process.env.UI_LANG ?? 'ru'
+const WORK = path.join(os.tmpdir(), `leditor-ui-audit${process.env.UI_THEMES === undefined ? '' : `-${process.env.UI_THEMES || 'narrow'}`}${LANG === 'ru' ? '' : `-${LANG}`}`)
 const PROJECT = path.join(WORK, 'Audit.bookproj')
 fs.rmSync(WORK, { recursive: true, force: true })
 fs.mkdirSync(WORK, { recursive: true })
@@ -99,20 +102,22 @@ buildProject(PROJECT)
   }
   fs.writeFileSync(path.join(PROJECT, 'stats.json'), JSON.stringify({ version: 1, days, docs }))
 }
-fs.writeFileSync(
-  path.join(WORK, 'launcher.js'),
-  `const { app } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(WORK, 'udata'))}); require(${JSON.stringify(path.join(REPO, 'out/main/index.js'))});\n`
-)
+writeLauncher(path.join(WORK, 'launcher.js'), path.join(WORK, 'udata'))
 
-// Russian: the longest strings of the three languages.
+const i18n = await loadI18n()
+const t = i18n.makeTranslator(LANG)
+const WORDS = Object.keys(i18n.en).map((key) => t(key))
 const LABELS = {
-  settings: 'Настройки',
-  shortcuts: 'Горячие клавиши',
-  export: 'Экспорт',
-  backups: 'Резервные копии',
-  stats: 'Статистика',
-  board: 'Доска карточек',
-  combined: 'Показать одной страницей'
+  settings: t('cmd.settings'),
+  shortcuts: t('cmd.shortcuts'),
+  export: t('cmd.export'),
+  import: t('cmd.import'),
+  backups: t('cmd.backups'),
+  stats: t('cmd.stats'),
+  board: t('cmd.board'),
+  combined: t('cmd.combined'),
+  kinds: t('cmd.cardKinds'),
+  collect: t('cmd.collectCards')
 }
 
 /**
@@ -141,7 +146,7 @@ const ALLOW = [
 
 // ------------------------------------------------------------------ checks --
 // Runs in the page. `rootSel` limits the audit to the open dialog/popover.
-async function runChecks({ rootSel, allow }) {
+async function runChecks({ rootSel, allow, words }) {
   const root = (rootSel && document.querySelector(rootSel)) || document.body
   const issues = []
   const allowed = (check, el) =>
@@ -316,6 +321,10 @@ async function runChecks({ rootSel, allow }) {
       el.scrollWidth > el.clientWidth + 1
     ) {
       report('text-cut', el, `${el.scrollWidth}px of text in ${el.clientWidth}px`)
+    }
+    // Names given by the writer may end in an ellipsis; the app's own words may not.
+    if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth && words.includes(el.textContent.trim())) {
+      report('word-cut', el, `${el.scrollWidth}px of text in ${el.clientWidth}px`)
     }
   }
 
@@ -598,12 +607,17 @@ async function setWindowSize(w, h) {
   // that, then restore it.
   const maximized = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMaximized())
   for (let i = 0; i < 30 && !(await maximized()); i++) await wait(100)
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize())
-  for (let i = 0; i < 30 && (await maximized()); i++) await wait(100)
-  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h])
-  await wait(300)
-  const got = await page.evaluate(() => [innerWidth, innerHeight])
-  if (Math.abs(got[0] - w) > 2 || Math.abs(got[1] - h) > 2) throw new Error(`window is ${got}, wanted ${w}x${h}`)
+  let got
+  // On a busy machine it may still come after the wait: then once more.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize())
+    for (let i = 0; i < 30 && (await maximized()); i++) await wait(100)
+    await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h])
+    await wait(300)
+    got = await page.evaluate(() => [innerWidth, innerHeight])
+    if (Math.abs(got[0] - w) <= 2 && Math.abs(got[1] - h) <= 2) return
+  }
+  throw new Error(`window is ${got}, wanted ${w}x${h}`)
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -697,7 +711,7 @@ const STATES = [
     async (audit) => {
       for (const n of [2, 3]) {
         await page.locator('.tree__row--document').nth(n + 1).click({ button: 'right' })
-        await page.locator('.ctx__item', { hasText: /^Открыть рядом$/ }).click()
+        await page.locator('.ctx__item', { hasText: t('tree.openBeside') }).click()
         await wait(300)
         await audit(`chapters-side-by-side-${n}`, null)
       }
@@ -784,6 +798,21 @@ const STATES = [
       return topModal()
     }
   ]),
+  ['import-start', async () => (await command(LABELS.import), topModal())],
+  [
+    'import-files',
+    async () => {
+      await command(LABELS.import)
+      const at = (name) => path.join(REPO, 'tests/import-fixtures', name)
+      const bad = path.join(WORK, 'Глава с очень длинным названием файла, которое никуда не помещается.docx')
+      fs.writeFileSync(bad, 'x')
+      await page.locator('.import input[type=file]').setInputFiles([at('word.docx'), at('calibre.epub'), bad])
+      await page.waitForFunction(() => document.querySelectorAll('.import__file').length === 3)
+      await page.locator('.import__row input').nth(2).click()
+      await wait(150)
+      return topModal()
+    }
+  ],
   [
     'export-size-dropdown',
     async () => {
@@ -820,8 +849,8 @@ const STATES = [
         await wait(200)
         const name = (await page.locator('.settings__nav-item').nth(i).textContent()).trim()
         await audit(`settings/${name}`, '[data-audit-root]')
-        if (name !== 'Обновления') continue
-        await page.locator('.settings__minor-btn', { hasText: 'Что нового' }).click()
+        if (name !== t('settings.tabUpdate')) continue
+        await page.locator('.settings__minor-btn', { hasText: t('update.whatsNew') }).click()
         await audit('whats-new', '.whats-new')
         await page.keyboard.press('Escape')
         // What a check has led to, under its button.
@@ -912,7 +941,7 @@ const STATES = [
     // The profile editor for a ChatGPT plan profile (not signed in: no network).
     async () => {
       await command(LABELS.settings)
-      await page.locator('.settings__nav-item', { hasText: 'Ассистент' }).click()
+      await page.locator('.settings__nav-item', { hasText: t('settings.tabAi') }).click()
       await page.locator('.ai-list__item', { hasText: 'ChatGPT' }).locator('.ai-list__actions button').first().click()
       await page.waitForSelector('.ai-editor__account')
       await wait(150)
@@ -926,7 +955,7 @@ const STATES = [
     async () => {
       await fakeChatgptStatus(true)
       await command(LABELS.settings)
-      await page.locator('.settings__nav-item', { hasText: 'Ассистент' }).click()
+      await page.locator('.settings__nav-item', { hasText: t('settings.tabAi') }).click()
       await page.locator('.ai-list__item', { hasText: 'ChatGPT' }).locator('.ai-list__actions button').first().click()
       await page.waitForSelector('.ai-editor__sub')
       await wait(150)
@@ -1025,8 +1054,8 @@ const STATES = [
       await wait(500)
     }
   ],
-  ['card-kinds', async () => (await command('Типы карточек'), topModal())],
-  ['cards-collect', async () => (await command('Собрать карточки'), topModal())],
+  ['card-kinds', async () => (await command(LABELS.kinds), topModal())],
+  ['cards-collect', async () => (await command(LABELS.collect), topModal())],
   ['combined', async () => (await command(LABELS.combined), null)],
   [
     'dock-stacked',
@@ -1060,13 +1089,14 @@ const RUNS = [
   ...(process.env.UI_NARROW === '0' ? [] : [{ theme: 'dark', size: [1000, 680], tag: 'narrow' }])
 ]
 for (const { theme, size, tag } of RUNS) {
-  await page.evaluate(async (theme) => {
+  await page.evaluate(async ([theme, language]) => {
     const s = await window.api.settings.get()
     await window.api.settings.set({
       ...s,
       theme,
-      language: 'ru',
+      language,
       ai: {
+        enabled: true,
         activeProfileId: 'a',
         profiles: [
           { id: 'a', name: 'google/gemma-4-27b-it', kind: 'openai', baseUrl: 'http://localhost:1/v1', model: 'gemma' },
@@ -1076,7 +1106,7 @@ for (const { theme, size, tag } of RUNS) {
         effort: 'balanced'
       }
     })
-  }, theme)
+  }, [theme, LANG])
   await page.reload()
   await page.waitForSelector('.tree__label', { timeout: 30_000 })
   // After the reload: the app maximizes its window again when it is shown.
@@ -1156,7 +1186,7 @@ for (const { theme, size, tag } of RUNS) {
   }
 
   const audit = async (name, rootSel) => {
-    const out = await page.evaluate(runChecks, { rootSel, allow: ALLOW })
+    const out = await page.evaluate(runChecks, { rootSel, allow: ALLOW, words: WORDS })
     const issues = out.issues
     for (const l of out.looks) looks.push({ ...l, state: name, theme: tag })
     const shot = path.join(WORK, `${tag}-${name.replace(/[^\p{L}\p{N}-]+/gu, '_')}.png`)

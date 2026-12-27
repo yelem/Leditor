@@ -260,6 +260,15 @@ const LINE_ICON = (
   </svg>
 )
 
+/** A menu that would run out of the canvas is moved back into it. */
+export function keepInside(el: HTMLElement | null): void {
+  const area = el?.closest('.panel--center')?.getBoundingClientRect()
+  if (!el || !area) return
+  const box = el.getBoundingClientRect()
+  const over = box.right + 8 - area.right
+  if (over > 0) el.style.translate = `${-Math.min(over, box.left - area.left - 8)}px`
+}
+
 /** A button of the bar with more properties under it. */
 function Popover({
   title,
@@ -286,7 +295,7 @@ function Popover({
         <Icon name="chevronDown" size={12} />
       </button>
       {open && (
-        <div className="cv-pop" role="group" aria-label={title}>
+        <div ref={keepInside} className="cv-pop" role="group" aria-label={title}>
           {typeof children === 'function' ? children(() => setOpen(false)) : children}
         </div>
       )}

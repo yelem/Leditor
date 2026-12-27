@@ -30,7 +30,8 @@ import { readWritingLog, recordSave } from '../services/writing-log'
 import { countDocument } from '@shared/document-text'
 import type { ProjectSearchResult } from '@shared/search-types'
 import type { ProjectStatsReport } from '@shared/stats-types'
-import { IpcChannels, type CreateNodeResult } from '@shared/ipc-contract'
+import { IpcChannels, type CreateNodeResult, type ImportResult } from '@shared/ipc-contract'
+import { buildImportTree, cleanTitle } from '../domain/import-tree'
 import {
   collectDocumentIds,
   collectNodeIds,
@@ -97,12 +98,17 @@ function normalizeProjectPath(rawPath: string): { projectPath: string; title: st
 }
 
 export function registerProjectIpc(getWindow: () => BrowserWindow | null): void {
-  ipcMain.handle(IpcChannels.projectCreate, async (): Promise<OpenProjectResult | null> => {
+  ipcMain.handle(IpcChannels.projectCreate, async (_event, forBook?: unknown): Promise<OpenProjectResult | null> => {
     const win = getWindow()
+    // The name of an imported book as a file name.
+    const book =
+      typeof forBook === 'string'
+        ? forBook.replace(/[\u0000-\u001f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80).trim()
+        : ''
     const options = {
       title: tMain('main.dlgCreateProject'),
       buttonLabel: tMain('main.dlgCreate'),
-      defaultPath: `${app.getPath('documents')}/${tMain('main.dlgDefaultProjectName')}${PROJECT_EXTENSION}`,
+      defaultPath: `${app.getPath('documents')}/${book || tMain('main.dlgDefaultProjectName')}${PROJECT_EXTENSION}`,
       filters: [{ name: tMain('main.dlgProjectFilter'), extensions: ['bookproj'] }]
     }
     const result = win
@@ -116,6 +122,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       chapter: tMain('main.chapter1'),
       part: tMain('main.part1')
     })
+    if (forBook !== undefined) manifest.tree = []
     await createProject(projectPath, manifest)
     rememberProject(projectPath)
     return { projectPath, manifest }
@@ -198,6 +205,26 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
     IpcChannels.projectSaveImage,
     (_event, projectPath: string, data: unknown): Promise<SavedImage> =>
       saveImage(assertProject(projectPath), data)
+  )
+
+  ipcMain.handle(
+    IpcChannels.projectImport,
+    (_event, projectPath: string, title: unknown, nodes: unknown): Promise<ImportResult> =>
+      withLock(assertProject(projectPath), async () => {
+        const untitled = tMain('main.untitled')
+        const book = createNode('folder', cleanTitle(title, untitled))
+        const { nodes: children, contents } = buildImportTree(nodes, untitled)
+        // The texts first: a chapter in the tree always has its file. An
+        // import is not writing, so the daily log does not hear of it.
+        for (const { id, content } of contents) {
+          await writeDocument(projectPath, id, content)
+          await rememberDocumentStats(projectPath, id, content)
+        }
+        const manifest = await readManifest(projectPath)
+        const tree = insertNode(manifest.tree, { ...book, children }, null)
+        const saved = await writeManifest(projectPath, { ...manifest, tree })
+        return { manifest: saved, bookId: book.id, firstDocId: contents[0]?.id ?? null }
+      })
   )
 
   ipcMain.handle(

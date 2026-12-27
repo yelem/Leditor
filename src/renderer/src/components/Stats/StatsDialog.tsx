@@ -209,7 +209,7 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const [sort, setSortState] = useState<ChapterSort>(savedSort)
   const locale = LANGUAGE_LOCALES[settings.language]
   // Sunday-first weeks for English, Monday-first for the others.
-  const firstDay: FirstDay = settings.language === 'en' ? 0 : 1
+  const firstDay: FirstDay = ['en', 'ja', 'pt'].includes(settings.language) ? 0 : 1
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const df = useMemo(() => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }), [locale])
   const dfYear = useMemo(

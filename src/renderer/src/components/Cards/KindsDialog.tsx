@@ -6,7 +6,7 @@ import {
   CARD_KINDS,
   defaultCards
 } from '@shared/card-types'
-import { updateCards, useCards } from '@renderer/store'
+import { updateCards, useAssistant, useCards } from '@renderer/store'
 import { useState } from 'react'
 import { useT } from '@renderer/lib/i18n'
 import { Icon } from '@renderer/components/common/Icon'
@@ -18,6 +18,7 @@ import { Dialog } from './Dialog'
 export function KindsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const t = useT()
   const { kinds, cards } = useCards()
+  const assistant = useAssistant()
   const [kind, setKind] = useState<CardKind>('character')
   const { color, fields } = kinds[kind]
   const [added, setAdded] = useState<string | null>(null)
@@ -61,7 +62,7 @@ export function KindsDialog({ onClose }: { onClose: () => void }): JSX.Element {
             </label>
           ))}
         </div>
-        <p className="export__caption kinds__caption">{t('kinds.hint')}</p>
+        <p className="export__caption kinds__caption">{t(assistant ? 'kinds.hint' : 'kinds.hintPlain')}</p>
       </div>
       <div className="export__col export__col--main kinds__main">
         <section>

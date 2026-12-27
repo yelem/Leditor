@@ -36,6 +36,10 @@ import { atomicWriteJson } from './storage'
 import { withLock } from './lock'
 import { setMainLanguage } from '../i18n'
 
+let assistantOn = DEFAULT_AI_SETTINGS.enabled
+/** Whether the assistant is on, as of the last read or write of the settings. */
+export const isAssistantOn = (): boolean => assistantOn
+
 /**
  * Settings and AI-key writes run one at a time, in the order they arrive.
  * Two quick saves could otherwise land on disk in reverse, and a save that
@@ -80,7 +84,7 @@ export function normalizeAi(raw: Partial<AiSettings> | undefined): AiSettings {
   const effort = AI_EFFORTS.includes(raw?.effort as AiSettings['effort'])
     ? (raw?.effort as AiSettings['effort'])
     : DEFAULT_AI_SETTINGS.effort
-  return { activeProfileId: active, profiles, effort }
+  return { enabled: bool(raw?.enabled, DEFAULT_AI_SETTINGS.enabled), activeProfileId: active, profiles, effort }
 }
 
 /** Normalize typography settings. */
@@ -165,6 +169,8 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
     : 'en'
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
+    // Settings written before the question existed belong to someone settled in.
+    welcomed: bool(raw?.welcomed, true),
     theme: raw?.theme === 'dark' ? 'dark' : 'light',
     accent: ACCENT_COLORS.includes(raw?.accent as AccentColor) ? (raw?.accent as AccentColor) : d.accent,
     language,
@@ -201,6 +207,7 @@ export async function getSettings(): Promise<GlobalSettings> {
     const raw = await fs.readFile(settingsFilePath(), 'utf8')
     const settings = normalize(JSON.parse(raw) as Partial<GlobalSettings>)
     setMainLanguage(settings.language)
+    assistantOn = settings.ai.enabled
     return settings
   } catch {
     setMainLanguage(DEFAULT_GLOBAL_SETTINGS.language)
@@ -213,5 +220,6 @@ export async function saveSettings(settings: GlobalSettings): Promise<GlobalSett
   const normalized = normalize(settings)
   await atomicWriteJson(settingsFilePath(), normalized)
   setMainLanguage(normalized.language)
+  assistantOn = normalized.ai.enabled
   return normalized
 }

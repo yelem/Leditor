@@ -5,7 +5,8 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { IpcChannels } from '@shared/ipc-contract'
 import { PROJECT_EXTENSION } from '@shared/project-types'
 import { tMain } from './i18n'
-import { getSettings } from './services/settings'
+import { getSettings, isAssistantOn } from './services/settings'
+import { setSpellLanguages } from './services/spell-languages'
 import { registerProjectIpc } from './ipc/project'
 import { registerSettingsIpc } from './ipc/settings'
 import { registerBackupIpc, snapshotOnQuitIfNeeded } from './ipc/backup'
@@ -195,14 +196,7 @@ function createWindow(): void {
     })
   })
 
-  // Spell checking (Ukrainian + Russian + English when available).
-  try {
-    const available = win.webContents.session.availableSpellCheckerLanguages
-    const wanted = ['uk', 'ru', 'en-US'].filter((l) => available.includes(l))
-    if (wanted.length > 0) win.webContents.session.setSpellCheckerLanguages(wanted)
-  } catch {
-    /* spell checker unavailable — not critical */
-  }
+  void getSettings().then((s) => setSpellLanguages(win.webContents.session, s.language))
 
   // Context menu in editable fields: spelling suggestions, add-to-dictionary,
   // clipboard editing, then the AI check of the selection (in the editor).
@@ -246,12 +240,14 @@ function createWindow(): void {
       formControl.startsWith('select')
     if (!isFormField && params.selectionText.trim().length > 0) {
       menu.append(new MenuItem({ type: 'separator' }))
-      menu.append(
-        new MenuItem({
-          label: tMain('main.menuCheckErrors'),
-          click: () => win.webContents.send(IpcChannels.editorAiAction, 'grammar')
-        })
-      )
+      if (isAssistantOn()) {
+        menu.append(
+          new MenuItem({
+            label: tMain('main.menuCheckErrors'),
+            click: () => win.webContents.send(IpcChannels.editorAiAction, 'grammar')
+          })
+        )
+      }
       // A short selection may be a name: its story card.
       const name = params.selectionText.replace(/\s+/g, ' ').trim()
       if (name.length <= 80) {

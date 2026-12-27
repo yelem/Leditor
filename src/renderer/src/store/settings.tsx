@@ -10,6 +10,7 @@ import {
   type ReactNode
 } from 'react'
 import { type GlobalSettings, ACCENT_PALETTE, DEFAULT_GLOBAL_SETTINGS } from '@shared/settings-types'
+import { LANGUAGE_CODES } from '@shared/i18n'
 import { setRendererLanguage } from '@renderer/lib/i18n'
 
 interface SettingsContextValue {
@@ -67,7 +68,7 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
   // engine reads the attribute for hyphenation and line breaking.
   useEffect(() => {
     setRendererLanguage(settings.language)
-    document.documentElement.lang = settings.language
+    document.documentElement.lang = LANGUAGE_CODES[settings.language]
   }, [settings.language])
 
   // Only the reply to the latest save is applied: an earlier reply arriving
@@ -115,6 +116,11 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
   )
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
+}
+
+/** Whether the assistant is on: off, nothing of it is shown. */
+export function useAssistant(): boolean {
+  return useSettings().settings.ai.enabled
 }
 
 export function useSettings(): SettingsContextValue {

@@ -4,3 +4,6 @@
 # to LF — otherwise a build started from a Windows working copy cannot sign.
 *.plist text eol=lf
 *.ps1 text eol=lf
+
+# Files as other programs wrote them: byte for byte.
+tests/import-fixtures/* -text

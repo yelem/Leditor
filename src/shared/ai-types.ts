@@ -38,6 +38,8 @@ export interface AiProfile {
 
 /** The set of profiles and the active one. */
 export interface AiSettings {
+  /** Off: no trace of the assistant in the interface, and no request leaves the app. */
+  enabled: boolean
   activeProfileId: string | null
   profiles: AiProfile[]
   /** Effort for chat, rewriting and proofreading (all profiles). */
@@ -45,6 +47,7 @@ export interface AiSettings {
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
+  enabled: true,
   activeProfileId: null,
   profiles: [],
   effort: 'balanced'

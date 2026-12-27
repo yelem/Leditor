@@ -1,0 +1,86 @@
+.welcome {
+  width: 460px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.welcome .modal__title {
+  margin-bottom: 16px;
+}
+
+.welcome__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.welcome__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 16px 0 20px;
+  padding: 0;
+  border: none;
+}
+
+.welcome__choice legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.welcome__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.welcome__option.is-active {
+  border-color: var(--accent);
+}
+
+.welcome__option input {
+  flex-shrink: 0;
+  margin: 2px 0 0;
+}
+
+.welcome__option b,
+.welcome__option small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.welcome__option b {
+  font-weight: 600;
+}
+
+.welcome__option small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.welcome__actions {
+  align-items: center;
+  gap: 16px;
+}
+
+.welcome__later {
+  flex: 1 1 auto;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-faint);
+}

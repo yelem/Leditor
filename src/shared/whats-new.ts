@@ -1,4 +1,4 @@
-import type { UiLanguage } from './settings-types'
+import { UI_LANGUAGES, type UiLanguage } from './settings-types'
 
 /**
  * What changed, version by version, in every interface language: the list in
@@ -11,9 +11,8 @@ export type ChangeKind = 'added' | 'changed' | 'fixed'
 export const CHANGE_KINDS: readonly ChangeKind[] = ['added', 'changed', 'fixed']
 
 export type Changes = Partial<Record<ChangeKind, string[]>>
-export type VersionNotes = { version: string } & Record<UiLanguage, Changes>
-
-const LANGUAGES: readonly UiLanguage[] = ['en', 'uk', 'ru']
+/** A language that is missing is told in English. */
+export type VersionNotes = { version: string; en: Changes } & Partial<Record<UiLanguage, Changes>>
 
 /** Below zero when `a` is the older one. */
 export function compareVersions(a: string, b: string): number {
@@ -38,9 +37,10 @@ export function readNotes(raw: unknown): VersionNotes[] {
   const notes: VersionNotes[] = []
   for (const item of raw as Array<Record<string, unknown> | null>) {
     if (typeof item?.version !== 'string') continue
-    const entry = { version: item.version } as VersionNotes
-    for (const lang of LANGUAGES) {
-      const from = (item[lang] ?? {}) as Record<string, unknown>
+    const entry: VersionNotes = { version: item.version, en: {} }
+    for (const lang of UI_LANGUAGES) {
+      if (!item[lang]) continue
+      const from = item[lang] as Record<string, unknown>
       const changes: Changes = {}
       for (const kind of CHANGE_KINDS) {
         const list = from[kind]
