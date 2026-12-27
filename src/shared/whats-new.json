@@ -1,9 +1,67 @@
 [
   {
+    "version": "1.0.44",
+    "en": {
+      "fixed": [
+        "Clearer wording: hints, notes and messages were proofread and rewritten in all eleven languages."
+      ]
+    },
+    "de": {
+      "fixed": [
+        "Verständlichere Texte: Hinweise, Erklärungen und Meldungen wurden in allen elf Sprachen durchgesehen und überarbeitet."
+      ]
+    },
+    "es": {
+      "fixed": [
+        "Textos más claros: hemos revisado y reescrito las indicaciones, las notas y los mensajes en los once idiomas."
+      ]
+    },
+    "fr": {
+      "fixed": [
+        "Des textes plus clairs : les indications, les notes et les messages ont été relus et réécrits dans les onze langues."
+      ]
+    },
+    "it": {
+      "fixed": [
+        "Testi più chiari: suggerimenti, note e messaggi sono stati riletti e riscritti in tutte le undici lingue."
+      ]
+    },
+    "ja": {
+      "fixed": [
+        "文章を読みやすくしました：11言語すべてで、ヒント、説明、メッセージを見直し、書き直しました。"
+      ]
+    },
+    "pl": {
+      "fixed": [
+        "Czytelniejsze teksty: podpowiedzi, objaśnienia i komunikaty zostały sprawdzone i poprawione we wszystkich jedenastu językach."
+      ]
+    },
+    "pt": {
+      "fixed": [
+        "Textos mais claros: as dicas, notas e mensagens foram revisadas e reescritas nos onze idiomas."
+      ]
+    },
+    "ru": {
+      "fixed": [
+        "Тексты стали понятнее: подсказки, пояснения и сообщения вычитаны и переписаны на всех одиннадцати языках."
+      ]
+    },
+    "uk": {
+      "fixed": [
+        "Тексти стали зрозумілішими: підказки, пояснення й повідомлення вичитано та переписано всіма одинадцятьма мовами."
+      ]
+    },
+    "zh": {
+      "fixed": [
+        "文字更清晰：全部十一种语言的提示、说明和消息都经过校对和改写。"
+      ]
+    }
+  },
+  {
     "version": "1.0.43",
     "en": {
       "added": [
-        "Import of books: Word (DOCX and DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown and HTML. Chapters are found by themselves and shown before anything is added; formatting, footnotes and pictures are kept. It is in the Project menu, or drop a file on the window.",
+        "Import of books: Word (DOCX and DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown and HTML. The app finds the chapters and shows them before adding anything. Formatting, footnotes and pictures are kept. Use the Project menu or drop a file on the window.",
         "Buttons to create, open and import when no project is open.",
         "Eight more interface languages: German, Spanish, French, Italian, Japanese, Polish, Portuguese and Chinese.",
         "The app without the assistant: one switch in Settings, Appearance removes its panel, buttons and menu items."
@@ -115,7 +173,7 @@
     },
     "ru": {
       "added": [
-        "Импорт книг: Word (DOCX и DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown и HTML. Главы находятся сами, и их видно до того, как что-то добавится; оформление, сноски и картинки сохраняются. Он в меню «Проект», или перетащите файл на окно.",
+        "Импорт книг: Word (DOCX и DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown и HTML. Программа сама находит главы и показывает их перед импортом. Оформление, сноски и картинки сохраняются. Откройте меню «Проект» или перетащите файл в окно.",
         "Кнопки «Создать», «Открыть» и «Импортировать», когда ни один проект не открыт.",
         "Ещё восемь языков интерфейса: немецкий, испанский, французский, итальянский, японский, польский, португальский и китайский.",
         "Программа без ассистента: один переключатель в «Настройки», «Внешний вид» убирает его панель, кнопки и пункты меню."
@@ -124,12 +182,12 @@
         "Китайский и японский текст: каждый иероглиф считается словом, как в Word."
       ],
       "fixed": [
-        "Проверка обновлений в настройках: её состояние больше не прилипает к кнопке."
+        "Проверка обновлений в настройках: сообщение о ней больше не прилипает к кнопке."
       ]
     },
     "uk": {
       "added": [
-        "Імпорт книг: Word (DOCX і DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown і HTML. Розділи знаходяться самі, і їх видно до того, як щось буде додано; оформлення, виноски та зображення зберігаються. Він у меню «Проєкт», або перетягніть файл на вікно.",
+        "Імпорт книг: Word (DOCX і DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown і HTML. Програма сама знаходить розділи й показує їх перед імпортом. Оформлення, виноски та зображення зберігаються. Відкрийте меню «Проєкт» або перетягніть файл у вікно.",
         "Кнопки «Створити», «Відкрити» та «Імпортувати», коли жоден проєкт не відкрито.",
         "Ще вісім мов інтерфейсу: німецька, іспанська, французька, італійська, японська, польська, португальська та китайська.",
         "Програма без асистента: один перемикач у «Налаштування», «Зовнішній вигляд» прибирає його панель, кнопки та пункти меню."
@@ -138,7 +196,7 @@
         "Китайський і японський текст: кожен ієрогліф рахується як слово, як у Word."
       ],
       "fixed": [
-        "Перевірка оновлень у налаштуваннях: її стан більше не прилипає до кнопки."
+        "Перевірка оновлень у налаштуваннях: повідомлення про неї більше не прилипає до кнопки."
       ]
     },
     "zh": {
