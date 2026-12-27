@@ -265,8 +265,14 @@ npm install
 npm run dist:mac   # → dist/leditor-<version>.dmg (universal: Intel + Apple Silicon)
 ```
 
-The build is unsigned, so on first launch right-click the app and choose
-**Open** to get past Gatekeeper.
+Without a Mac: the *macOS build* workflow on GitHub Actions makes the same file
+and tests the update with it.
+
+The app is not signed with an Apple Developer ID, so macOS stops the first
+launch. Open *System Settings → Privacy & Security*, scroll down to the message
+about Leditor and choose **Open Anyway** (on macOS 14 and older, right-click the
+app and choose **Open**). Later versions are found and downloaded by the app
+itself; you drag the new one to Applications.
 
 ### Icons
 

@@ -31,7 +31,17 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(8123, '127.0.0.1', r))
 
 const start = async (app) => {
-  const e = await electron.launch({ executablePath: path.join(app, 'Contents/MacOS/Leditor'), args: [`--user-data-dir=${DATA}`], timeout: 90_000 })
+  // What is on the screen, and where the app waits, if it does not come up.
+  const late = setTimeout(() => {
+    try {
+      run('screencapture', '-x', path.join(SHOTS, 'stuck.png'))
+      run('sample', 'Leditor', '2', '-mayDie', '-file', path.join(SHOTS, 'stuck.txt'))
+    } catch (err) {
+      console.log(String(err))
+    }
+  }, 30_000)
+  const e = await electron.launch({ executablePath: path.join(app, 'Contents/MacOS/Leditor'), args: [`--user-data-dir=${DATA}`], timeout: 60_000 })
+  clearTimeout(late)
   const page = await e.firstWindow()
   page.setDefaultTimeout(60_000)
   return { e, page }
