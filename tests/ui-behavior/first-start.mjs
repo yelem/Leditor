@@ -218,6 +218,34 @@ await run('assistant-back', async ({ ok, eq }) => {
   ok(await page.locator('.panel--right .chat').isVisible(), 'the chat is shown')
 })
 
+await run('configure-ai-opens-its-tab', async ({ eq }) => {
+  const active = () => page.locator('.settings__nav-item.is-active').textContent()
+  const profiles = async (list) => {
+    await page.evaluate(async (list) => {
+      const s = await window.api.settings.get()
+      await window.api.settings.set({ ...s, ai: { ...s.ai, profiles: list, activeProfileId: list[0]?.id ?? null } })
+    }, list)
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await wait(300)
+  }
+  // With no profiles the button itself leads there.
+  await profiles([])
+  await page.locator('.chat__model-btn', { hasText: 'Configure AI' }).click()
+  eq(await active(), 'Assistant', 'from the button')
+  await page.keyboard.press('Escape')
+  // The gear still opens the first tab.
+  await page.locator('.toolbar [title="App settings"]').click()
+  eq(await active(), 'Appearance', 'from the gear')
+  await page.keyboard.press('Escape')
+  // With a profile it is the last line of the menu.
+  await profiles([{ id: 'a', name: 'A', kind: 'openai', baseUrl: 'http://127.0.0.1:9/v1', model: 'm' }])
+  await page.locator('.chat__model-btn').first().click()
+  await page.locator('.chat__model-item', { hasText: 'Configure AI' }).click()
+  eq(await active(), 'Assistant', 'from the menu of the chat')
+  await page.keyboard.press('Escape')
+})
+
 await run('support-links', async ({ eq }) => {
   const url = 'https://donatello.to/yehor_lem'
   await page.keyboard.press('Control+KeyP')

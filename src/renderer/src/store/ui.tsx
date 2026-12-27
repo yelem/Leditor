@@ -43,7 +43,8 @@ interface UiState {
 }
 
 /** App-level dialogs (opened from the toolbar, the command palette, shortcuts). */
-export type DialogKind = 'settings' | 'backups' | 'export' | 'stats' | 'shortcuts' | 'import'
+/** `settings-ai`: the settings, open at the assistant. */
+export type DialogKind = 'settings' | 'settings-ai' | 'backups' | 'export' | 'stats' | 'shortcuts' | 'import'
 
 /** Command palette mode: actions, or jump to a chapter. */
 export type PaletteMode = 'commands' | 'files'

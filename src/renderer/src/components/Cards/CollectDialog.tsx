@@ -209,7 +209,7 @@ export function CollectDialog({ initial, canvasId, onClose }: CollectDialogProps
                 className="btn btn--primary"
                 onClick={() => {
                   onClose()
-                  openDialog('settings')
+                  openDialog('settings-ai')
                 }}
               >
                 {t('chat.configureAi')}

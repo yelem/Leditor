@@ -626,7 +626,7 @@ function ModelPicker(): JSX.Element {
         title={active ? `${t('chat.model')}: ${active.name}` : t('chat.configureAi')}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => (ai.profiles.length > 0 ? setOpen((o) => !o) : openDialog('settings'))}
+        onClick={() => (ai.profiles.length > 0 ? setOpen((o) => !o) : openDialog('settings-ai'))}
       >
         <span className="chat__model-name">{active ? active.name : t('chat.configureAi')}</span>
         {ai.profiles.length > 0 && <Icon name="chevronDown" size={12} />}
@@ -658,7 +658,7 @@ function ModelPicker(): JSX.Element {
               className="chat__model-item"
               onClick={() => {
                 setOpen(false)
-                openDialog('settings')
+                openDialog('settings-ai')
               }}
             >
               {t('chat.configureAi')}

@@ -37,6 +37,7 @@ export function CommandHost(): JSX.Element {
   return (
     <>
       {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}
+      {dialog === 'settings-ai' && <SettingsDialog startAt="ai" onClose={closeDialog} />}
       {dialog === 'backups' && <BackupsDialog onClose={closeDialog} />}
       {dialog === 'export' && <ExportDialog onClose={closeDialog} />}
       {dialog === 'import' && <ImportDialog onClose={closeDialog} />}

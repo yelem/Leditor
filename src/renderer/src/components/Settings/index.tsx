@@ -26,14 +26,20 @@ const TABS: Array<{ id: TabId; labelKey: TranslationKey }> = [
 ]
 
 /** Global application settings screen (stored in userData). */
-export function SettingsDialog({ onClose }: { onClose: () => void }): JSX.Element {
+export function SettingsDialog({
+  startAt = 'appearance',
+  onClose
+}: {
+  startAt?: TabId
+  onClose: () => void
+}): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
   useFrameDim(true)
   const t = useT()
   const { settings, patch, adopt } = useSettings()
   const { manifest, updateSettings } = useProject()
   const { defaults, backup, typography, exportMeta } = settings
-  const [tab, setTab] = useState<TabId>('appearance')
+  const [tab, setTab] = useState<TabId>(startAt)
   // Short "applied" confirmation after copying the defaults into the project.
   const [applied, setApplied] = useState(false)
 
