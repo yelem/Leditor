@@ -25,9 +25,10 @@ function safeProfileId(profileId: unknown): string {
 }
 
 async function readAll(): Promise<Record<string, string>> {
-  if (!safeStorage.isEncryptionAvailable()) return {}
   try {
+    // The file first: with no keys saved the system keychain is left alone.
     const encrypted = await fs.readFile(keysFilePath())
+    if (!safeStorage.isEncryptionAvailable()) return {}
     const json = safeStorage.decryptString(encrypted)
     const parsed: unknown = JSON.parse(json)
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}

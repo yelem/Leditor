@@ -18,10 +18,10 @@ jobs:
       # The version the update test starts from.
       OLD: 1.0.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -42,7 +42,14 @@ jobs:
       - name: Update from it
         run: node tests/mac/update.mjs dist-old/mac-arm64/Leditor.app dist "$(node -p "require('./package.json').version")"
 
-      - uses: actions/upload-artifact@v4
+      - name: Build an old version to try the update by hand
+        env:
+          MAIN_VITE_MAC_FEED: https://github.com/yelem/leditor/releases/download/mac-test/
+        run: |
+          npx electron-vite build
+          npx electron-builder --mac --publish never -c.extraMetadata.version=1.0.40 -c.directories.output=dist-try
+
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: leditor-mac
@@ -51,4 +58,5 @@ jobs:
             dist/*.blockmap
             dist/latest-mac.yml
             dist/mac-test-shots
+            dist-try/*.dmg
           if-no-files-found: warn

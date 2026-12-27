@@ -429,3 +429,14 @@ test('without OS encryption nothing is written', async () => {
   await assert.rejects(sessions.signIn(PROFILE), (e: ChatGptAuthError) => e.code === 'storage_unavailable')
   assert.equal(fs.existsSync(path.join(tmp, 'auth.bin')), false)
 })
+
+test('with no sign-in saved the system keychain is not touched', async () => {
+  const touched = (): never => assert.fail('the keychain was asked')
+  const empty = new CredentialStore(path.join(tmp, 'never-saved.bin'), {
+    available: touched,
+    encrypt: touched,
+    decrypt: touched
+  })
+  assert.deepEqual(await empty.profileIds(), [])
+  assert.equal(await empty.get('11111111-1111-4111-8111-111111111111'), undefined)
+})

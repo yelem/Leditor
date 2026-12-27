@@ -75,9 +75,12 @@ export class CredentialStore {
   private async load(): Promise<StoreData> {
     if (this.cache) return this.cache
     let data: StoreData = { hostId: '', profiles: {} }
-    if (this.cipher.available()) {
+    // The file first: with nothing saved the keychain is left alone. macOS asks
+    // for a password when an updated app that is not signed reaches for it.
+    const saved = await fs.readFile(this.filePath).catch(() => null)
+    if (saved && this.cipher.available()) {
       try {
-        const parsed = JSON.parse(this.cipher.decrypt(await fs.readFile(this.filePath))) as StoreData
+        const parsed = JSON.parse(this.cipher.decrypt(saved)) as StoreData
         if (parsed && typeof parsed === 'object') {
           data = {
             hostId: typeof parsed.hostId === 'string' ? parsed.hostId : '',
@@ -90,7 +93,7 @@ export class CredentialStore {
           }
         }
       } catch {
-        /* missing or unreadable — start empty */
+        /* unreadable — start empty */
       }
     }
     this.cache = data
