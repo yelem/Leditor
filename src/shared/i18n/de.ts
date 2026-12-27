@@ -949,6 +949,6 @@ export const de: Record<TranslationKey, string> = {
   'welcome.later': 'All das lässt sich in den Einstellungen ändern.',
   'welcome.start': 'Loslegen',
   'support.note': 'Leditor ist kostenlos und werbefrei. Wenn es Ihnen beim Schreiben hilft, können Sie dem Autor danken.',
-  'support.button': 'Auf Patreon unterstützen',
+  'support.button': 'Auf Donatello unterstützen',
   'support.short': 'Unterstützen'
 }

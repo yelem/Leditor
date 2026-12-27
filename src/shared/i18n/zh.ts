@@ -949,6 +949,6 @@ export const zh: Record<TranslationKey, string> = {
   'welcome.later': '这些都可以在设置中更改。',
   'welcome.start': '开始',
   'support.note': 'Leditor 免费且没有广告。如果它对你的写作有帮助，可以向作者表示感谢。',
-  'support.button': '在 Patreon 上支持',
+  'support.button': '在 Donatello 上支持',
   'support.short': '支持'
 }

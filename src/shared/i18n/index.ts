@@ -1032,7 +1032,7 @@ export const en = {
   'welcome.later': 'All of this can be changed in the settings.',
   'welcome.start': 'Start',
   'support.note': 'Leditor is free and has no ads. If it helps you write, you can thank the author.',
-  'support.button': 'Support on Patreon',
+  'support.button': 'Support on Donatello',
   'support.short': 'Support',
 } as const
 
@@ -2034,7 +2034,7 @@ const uk: Record<TranslationKey, string> = {
   'welcome.later': 'Усе це можна змінити в налаштуваннях.',
   'welcome.start': 'Почати',
   'support.note': 'Leditor безкоштовний і без реклами. Якщо він допомагає вам писати, можна подякувати автору.',
-  'support.button': 'Підтримати на Patreon',
+  'support.button': 'Підтримати на Donatello',
   'support.short': 'Підтримати',
 }
 
@@ -3033,7 +3033,7 @@ const ru: Record<TranslationKey, string> = {
   'welcome.later': 'Всё это можно поменять в настройках.',
   'welcome.start': 'Начать',
   'support.note': 'Leditor бесплатный и без рекламы. Если он помогает вам писать, можно поблагодарить автора.',
-  'support.button': 'Поддержать на Patreon',
+  'support.button': 'Поддержать на Donatello',
   'support.short': 'Поддержать',
 }
 

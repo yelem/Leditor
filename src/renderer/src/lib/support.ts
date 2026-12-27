@@ -1,2 +1,2 @@
 /** Where the author can be thanked. */
-export const SUPPORT_URL = 'https://www.patreon.com/c/lemor103'
+export const SUPPORT_URL = 'https://donatello.to/yehor_lem'

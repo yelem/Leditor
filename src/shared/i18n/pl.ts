@@ -949,6 +949,6 @@ export const pl: Record<TranslationKey, string> = {
   'welcome.later': 'Wszystko to można zmienić w ustawieniach.',
   'welcome.start': 'Zaczynamy',
   'support.note': 'Leditor jest darmowy i bez reklam. Jeśli pomaga ci pisać, możesz podziękować autorowi.',
-  'support.button': 'Wesprzyj na Patreonie',
+  'support.button': 'Wesprzyj na Donatello',
   'support.short': 'Wesprzyj'
 }
