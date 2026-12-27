@@ -9,11 +9,16 @@ with you, proofread your prose and collect the characters from your chapters. It
 works with any AI provider you choose, including fully local ones, and everything
 else works without AI at all.
 
-![Leditor: a chapter open in the editor](docs/screenshots/writing.png)
+[![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-preview.webp)](docs/leditor-demo.mp4)
+
+**[Watch the full video with sound](docs/leditor-demo.mp4)** (75 seconds), or
+**[download Leditor for Windows](../../releases/latest)**.
+
+![Leditor: a chapter open in the editor](docs/images/writing.png)
 
 One click away from the text, the canvas of the same book:
 
-![The canvas: characters, relations, a hand-drawn map and the chapters of Part One](docs/screenshots/canvas-story-map.png)
+![The canvas: characters, relations, a hand-drawn map and the chapters of Part One](docs/images/canvas-story-map.png)
 
 ## Features
 
@@ -42,7 +47,7 @@ One click away from the text, the canvas of the same book:
 - Spell checking with the system dictionaries, and a user dictionary you can
   import and export.
 
-![Two chapters side by side, each with its own zoom](docs/screenshots/side-by-side.png)
+![Two chapters side by side, each with its own zoom](docs/images/side-by-side.png)
 
 ### Planning & progress
 - **Card board**: every chapter as an index card with its synopsis and word count.
@@ -58,7 +63,7 @@ One click away from the text, the canvas of the same book:
 
 | Card board with synopses | Statistics and writing history |
 | --- | --- |
-| ![Card board](docs/screenshots/card-board.png) | ![Statistics](docs/screenshots/writing-statistics.png) |
+| ![Card board](docs/images/card-board.png) | ![Statistics](docs/images/writing-statistics.png) |
 
 ### The canvas
 
@@ -76,7 +81,7 @@ chapter and the canvas of the book it belongs to. A book can have several canvas
 - **Go to the text and back**: open a chapter from the canvas and return in one
   click. Everything on the canvas can be undone.
 
-![Drawing a map on the canvas, dark theme, with the color picker open](docs/screenshots/canvas-drawing.png)
+![Drawing a map on the canvas, dark theme, with the color picker open](docs/images/canvas-drawing.png)
 
 A few ways to use it:
 
@@ -94,7 +99,7 @@ has, add your own, and give it a picture. Change a card in one place and it chan
 on every canvas. Facts can carry quotes from the book, with the chapter they came
 from.
 
-![The Cards window: a character with quotes from the chapters](docs/screenshots/story-cards.png)
+![The Cards window: a character with quotes from the chapters](docs/images/story-cards.png)
 
 The assistant can fill the cards from a finished draft. This is optional: cards work
 just as well by hand.
@@ -111,7 +116,7 @@ does not pass as one from your book. Your own text in a card is never replaced.
 
 | Collect the cast from the chapters | Find contradictions between chapters |
 | --- | --- |
-| ![Collected characters with quotes](docs/screenshots/collect-cast.png) | ![Contradictions with both quotes](docs/screenshots/find-contradictions.png) |
+| ![Collected characters with quotes](docs/images/collect-cast.png) | ![Contradictions with both quotes](docs/images/find-contradictions.png) |
 
 ### Fast navigation
 - **Command palette** (Ctrl+P): every action of the app, searchable, with its
@@ -121,7 +126,7 @@ does not pass as one from your book. Your own text in a card is never replaced.
   Examples: next/previous chapter (Ctrl+PgDn/PgUp), new document (Ctrl+N), focus
   mode (Ctrl+Shift+D), card board (Ctrl+Shift+K).
 
-![Command palette](docs/screenshots/command-palette.png)
+![Command palette](docs/images/command-palette.png)
 
 ### AI assistant
 - **Multiple provider profiles**: Anthropic (Claude), OpenAI/ChatGPT, DeepSeek,
@@ -145,7 +150,7 @@ does not pass as one from your book. Your own text in a card is never replaced.
   silently.
 - Streaming responses, cancellable requests, and generated chapter summaries.
 
-![AI assistant: tracked suggestions and chat](docs/screenshots/assistant-suggestions.png)
+![AI assistant: tracked suggestions and chat](docs/images/assistant-suggestions.png)
 
 #### Using your ChatGPT plan
 
@@ -195,6 +200,9 @@ Good to know:
   the parts and chapters, by headings or by lines like "Chapter 5", shows them before
   anything is added, and keeps formatting, footnotes and pictures. If every chapter is
   a file of its own, choose them all at once.
+
+  ![Importing a Word file: the chapters found in it](docs/images/import-book.png)
+
 - Export to **Word (.docx)**, **EPUB** and **FB2**: the whole project, a file per
   folder, a file per chapter, or the current chapter only.
 - Control the look of the exported text: font, size, line spacing, paragraph
@@ -206,15 +214,15 @@ Good to know:
   Português (Brasil), Русский, Українська, 日本語, 简体中文.
 - Light and dark themes, with six accent colors.
 - **No AI if you do not want it**: one switch, at the first start or later in
-  **Settings → Assistant**, removes the assistant and all its buttons.
+  **Settings → Appearance**, removes the assistant and all its buttons.
 
 | Dark theme, language and accent color | Export to docx / EPUB / FB2 |
 | --- | --- |
-| ![Dark theme and appearance settings](docs/screenshots/dark-theme.png) | ![Export dialog](docs/screenshots/export-window.png) |
+| ![Dark theme and appearance settings](docs/images/dark-theme.png) | ![Export dialog](docs/images/export-window.png) |
 
 Autosave and automatic backups (on open/close, on an interval, and manually):
 
-![Backup settings](docs/screenshots/automatic-backups.png)
+![Backup settings](docs/images/automatic-backups.png)
 
 ## Installation
 
@@ -278,6 +286,11 @@ The renderer runs sandboxed, with `contextIsolation` on and no Node integration,
 under a strict Content-Security-Policy. All disk and network access goes through
 typed IPC handled by the main process. The preload exposes one fixed set of
 channels, never a generic `ipcRenderer`.
+
+## Support
+
+Leditor is free and has no ads. If it helps you write, you can
+[support it on Donatello](https://donatello.to/yehor_lem).
 
 ## License
 
