@@ -98,7 +98,7 @@ export function WhatsNewDialog({ notes, ready, onClose }: WhatsNewDialogProps): 
         )}
         <div className="modal__actions whats-new__actions">
           <a className="whats-new__support" href={SUPPORT_URL} target="_blank" rel="noreferrer" title={t('support.button')}>
-            <Icon name="coffee" size={14} /> {t('support.short')}
+            <Icon name="heart" size={14} /> {t('support.short')}
           </a>
           {ready ? (
             <>

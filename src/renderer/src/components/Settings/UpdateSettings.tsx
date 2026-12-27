@@ -93,7 +93,7 @@ export function UpdateSettingsSection(): JSX.Element {
     <section className="settings__section settings__support">
       <p className="settings__note">{t('support.note')}</p>
       <a className="settings__minor-btn settings__minor-btn--icon" href={SUPPORT_URL} target="_blank" rel="noreferrer">
-        <Icon name="coffee" size={14} /> {t('support.button')}
+        <Icon name="heart" size={14} /> {t('support.button')}
       </a>
     </section>
     </>

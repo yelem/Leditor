@@ -949,6 +949,6 @@ export const ja: Record<TranslationKey, string> = {
   'welcome.later': 'すべて後から設定で変更できます。',
   'welcome.start': '始める',
   'support.note': 'Leditorは無料で、広告もありません。執筆の役に立ったら、作者にお礼を伝えられます。',
-  'support.button': 'コーヒーをおごる',
+  'support.button': 'Patreonで支援する',
   'support.short': '支援する'
 }

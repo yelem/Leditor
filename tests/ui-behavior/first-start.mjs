@@ -219,7 +219,7 @@ await run('assistant-back', async ({ ok, eq }) => {
 })
 
 await run('support-links', async ({ eq }) => {
-  const url = 'https://buymeacoffee.com/lemor999'
+  const url = 'https://www.patreon.com/c/lemor103'
   await page.keyboard.press('Control+KeyP')
   await page.fill('.palette__input', 'Settings')
   await wait(150)
