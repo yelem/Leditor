@@ -327,6 +327,8 @@ async function runChecks({ rootSel, allow }) {
     if (!hasText) continue
     const r = el.getBoundingClientRect()
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      // Chapters with no room side by side scroll sideways.
+      if (p.matches('.editor__panes') && p.scrollWidth > p.clientWidth) break
       const pcs = getComputedStyle(p)
       if (!/hidden|clip/.test(pcs.overflowX)) continue
       if (pcs.textOverflow === 'ellipsis') break
@@ -690,6 +692,20 @@ async function openChapter() {
 const STATES = [
   ['main', async () => null],
   [
+    'chapters-side-by-side',
+    async () => null,
+    async (audit) => {
+      for (const n of [2, 3]) {
+        await page.locator('.tree__row--document').nth(n + 1).click({ button: 'right' })
+        await page.locator('.ctx__item', { hasText: /^Открыть рядом$/ }).click()
+        await wait(300)
+        await audit(`chapters-side-by-side-${n}`, null)
+      }
+      await page.keyboard.press('Control+KeyW')
+      await page.keyboard.press('Control+KeyW')
+    }
+  ],
+  [
     'appearance-popover',
     async () => {
       await page.locator('.fmt__btn--wide').last().click()
@@ -805,14 +821,22 @@ const STATES = [
         const name = (await page.locator('.settings__nav-item').nth(i).textContent()).trim()
         await audit(`settings/${name}`, '[data-audit-root]')
         if (name !== 'Обновления') continue
+        await page.locator('.settings__minor-btn', { hasText: 'Что нового' }).click()
+        await audit('whats-new', '.whats-new')
+        await page.keyboard.press('Escape')
         // What a check has led to, under its button.
         for (const status of [
           { state: 'available', version: '9.9.9' },
-          { state: 'downloaded', version: '9.9.9' },
+          { state: 'downloaded', version: '9.9.9', notes: [] },
           { state: 'error', message: 'net::ERR_CONNECTION_TIMED_OUT https://example.com/releases/latest.yml' }
         ]) {
           await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0].webContents.send('update:status', s), status)
           await wait(100)
+          // Shown over the settings: the offer to restart.
+          if (status.state === 'downloaded') {
+            await audit('update-ready', '.whats-new')
+            await page.locator('.whats-new .modal__btn').first().click()
+          }
           await audit(`settings/${name}-${status.state}`, '[data-audit-root]')
         }
       }

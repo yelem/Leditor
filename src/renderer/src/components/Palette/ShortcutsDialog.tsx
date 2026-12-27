@@ -27,7 +27,10 @@ const EDITOR_KEYS: Array<{ key: TranslationKey; keys: Shortcut }> = [
   { key: 'fmt.alignRight', keys: { code: 'KeyR', shift: true } },
   { key: 'fmt.alignJustify', keys: { code: 'KeyJ', shift: true } },
   { key: 'fmt.undo', keys: { code: 'KeyZ' } },
-  { key: 'fmt.redo', keys: { code: 'KeyZ', shift: true } }
+  { key: 'fmt.redo', keys: { code: 'KeyZ', shift: true } },
+  { key: 'editor.zoomIn', keys: { code: 'Equal' } },
+  { key: 'editor.zoomOut', keys: { code: 'Minus' } },
+  { key: 'editor.zoomReset', keys: { code: 'Digit0' } }
 ]
 
 const GROUPS: Array<{ id: Command['group']; key: TranslationKey }> = [

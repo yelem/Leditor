@@ -20,9 +20,13 @@ One click away from the text, the canvas of the same book:
 ### Writing
 - **Project tree (binder)**: parts, chapters and scenes as folders and documents.
   Drag-and-drop reordering, multi-select, inline rename, duplicate, and a trash you
-  can restore from.
+  can restore from, always at the bottom of the side.
 - **Rich-text editor** (TipTap): headings, lists, task lists, quotes, code blocks,
   links, highlight, super/subscript, text alignment and scene breaks.
+- **Chapters side by side**: drag a chapter from the tree onto the text and it opens
+  next to the one you are writing, up to three at once. Close it like a tab
+  (Ctrl+W), or drag its header to another place.
+- **Zoom** with Ctrl and the mouse wheel. Every open chapter has its own size.
 - **Smart typography** as you type: em dashes, ellipses, and «guillemets» or
   „German“ quotes (configurable). Bold and italic survive the replacement.
 - **Typewriter mode** keeps the caret line centred. **Focus mode** hides
@@ -37,6 +41,8 @@ One click away from the text, the canvas of the same book:
 - **Copy into Word** keeps the look of the text: font, size, spacing and indents.
 - Spell checking with the system dictionaries, and a user dictionary you can
   import and export.
+
+![Two chapters side by side, each with its own zoom](docs/screenshots/side-by-side.png)
 
 ### Planning & progress
 - **Card board**: every chapter as an index card with its synopsis and word count.
@@ -178,7 +184,8 @@ Good to know:
 - No telemetry and no analytics. Your text never leaves the machine, except in the
   AI requests you trigger yourself.
 - The only other network traffic is the update check against GitHub Releases on
-  startup. Updates download and install automatically. Turn this off in
+  startup. Updates download and install automatically, and Leditor shows a summary
+  of what is new in each. Turn this off in
   **Settings → Updates**, and the app makes no requests of its own at all.
 
 ### Export & interface
@@ -219,6 +226,7 @@ npm run dev        # run in development mode
 npm run typecheck  # type checking
 npm run test:e2e   # end-to-end editor suite (see tests/editor-e2e/README.md)
 npm run test:canvas # canvas and story cards
+npm run test:panes # chapters side by side, zoom, trash
 npm run test:ui    # visual consistency audit of every dialog (see tests/ui-audit/README.md)
 ```
 

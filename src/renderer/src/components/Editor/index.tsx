@@ -1,599 +1,164 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { EditorContent, useEditor, type Editor as TipTapEditor } from '@tiptap/react'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import {
-  type DocumentContent,
-  type ProjectStats,
-  DEFAULT_PROJECT_SETTINGS,
-  createEmptyDocument
-} from '@shared/project-types'
-import { useProject, useSettings, useUi } from '@renderer/store'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { Editor as TipTapEditor } from '@tiptap/react'
+import { useProject, useSettings } from '@renderer/store'
+import { MAX_PANES, opensBeside } from '@renderer/store/panes'
+import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { findNodeTitle } from '@renderer/lib/tree'
-import { registerFlusher } from '@renderer/lib/flush-registry'
+import { CHAPTER_DRAG } from '@renderer/lib/chapter-drag'
 import { useT } from '@renderer/lib/i18n'
-import { ipcErrorText } from '@renderer/lib/ipc-error'
-import { editorExtensions } from './extensions'
-import { restoreTabHtml, wordSafeHtml, type CopyLook } from './clipboard-tabs'
-import { clipboardFragment } from './clipboard-fragment'
-import { sliceToPlainText } from './plain-text-clipboard'
+import { useDrag } from '@renderer/components/Layout/useDrag'
+import { Icon } from '@renderer/components/common/Icon'
 import { setTypographyConfig } from './typography'
-import { setPagination } from './pagination'
-import { setImageContext } from './image'
-import { resetEditorContent } from '@renderer/lib/editor-reset'
 import { FormatToolbar } from './FormatToolbar'
 import { AppearancePopover } from './AppearancePopover'
-import { FindBar } from './FindBar'
-import { SuggestionsReview } from './SuggestionsReview'
-import {
-  getSavedSelection,
-  getScrollPosition,
-  persistScrollPositions,
-  setSavedSelection,
-  setScrollPosition
-} from './scroll-memory'
-import {
-  type SuggestionItem,
-  acceptSuggestion,
-  applyReplaceSuggestion,
-  buildCharMap,
-  collectSuggestions,
-  newSid,
-  normalizeChar,
-  normalizeFragment,
-  rejectSuggestion,
-  scrollToSuggestion
-} from './suggestions'
-import { isRealEdit, sameFragment } from '@shared/grammar-filter'
+import { EditorPane } from './EditorPane'
+import { clampZoom } from './use-zoom'
 import './editor.css'
-import { Icon as UiIcon } from '@renderer/components/common/Icon'
-import { formatShortcut } from '@renderer/components/Palette/commands'
 
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+/** How a pane is shown: its zoom, and its share of the width. */
+interface PaneView {
+  zoom: number
+  size: number
+}
 
+const NEW_VIEW: PaneView = { zoom: 1, size: 1 }
+/** A pane is not made narrower than this by dragging a divider, px (as in CSS). */
+const MIN_PANE_WIDTH = 200
+
+const viewsKey = (projectPath: string): string => `book-editor.paneViews:${projectPath}`
+
+function loadViews(projectPath: string | null): Record<string, PaneView> {
+  const views: Record<string, PaneView> = {}
+  if (!projectPath) return views
+  try {
+    const raw = JSON.parse(localStorage.getItem(viewsKey(projectPath)) ?? '{}') as Record<string, Partial<PaneView>>
+    for (const [id, v] of Object.entries(raw ?? {})) {
+      views[id] = {
+        zoom: Number.isFinite(v?.zoom) ? clampZoom(v.zoom as number) : 1,
+        size: Number.isFinite(v?.size) && (v.size as number) > 0 ? (v.size as number) : 1
+      }
+    }
+  } catch {
+    /* unreadable: every pane as new */
+  }
+  return views
+}
+
+interface Drop {
+  paneId: string
+  /** `here`: takes the pane instead of opening next to it. */
+  at: 'before' | 'after' | 'here'
+}
+
+/**
+ * The text of the book: a toolbar over the open chapters. Usually one; a
+ * chapter dragged here from the tree opens side by side with it.
+ */
 export function Editor(): JSX.Element {
   const t = useT()
   const {
     projectPath,
     manifest,
-    activeDocId,
+    layout,
+    activatePane,
+    closeEditorPane,
+    openBesidePane,
     updateSettings,
-    bumpDocVersion,
     returnCanvasId,
     openCanvas,
     forgetReturnCanvas
   } = useProject()
-  const { focusMode, toggleFocus, pendingFind, setPendingFind } = useUi()
   const { settings: globalSettings } = useSettings()
-  const autosaveDelay = globalSettings.autosaveDelayMs
+  const settings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
+  const { panes, activeId } = layout
+  const split = panes.length > 1
+
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [editors, setEditors] = useState<Record<string, TipTapEditor | null>>({})
+  const onEditor = useCallback((id: string, editor: TipTapEditor | null) => {
+    setEditors((all) => (all[id] === editor ? all : { ...all, [id]: editor }))
+  }, [])
 
   // Apply smart-typography settings to the editor input rules.
-  useEffect(() => {
-    setTypographyConfig(globalSettings.typography)
-  }, [globalSettings.typography])
+  useEffect(() => setTypographyConfig(globalSettings.typography), [globalSettings.typography])
 
-  const settings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
-  const docTitle = useMemo(
-    () => (manifest && activeDocId ? findNodeTitle(manifest.tree, activeDocId) : null),
-    [manifest, activeDocId]
-  )
-
-  const [status, setStatus] = useState<SaveStatus>('idle')
-  const [docCount, setDocCount] = useState<ProjectStats>({ words: 0, chars: 0 })
-  const [projectCount, setProjectCount] = useState<ProjectStats>({ words: 0, chars: 0 })
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
-
-  // AI-suggested edits with review.
-  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([])
-  const [aiBusy, setAiBusy] = useState(false)
-  // Progress of the running grammar check (null until main reports any).
-  const [aiProgress, setAiProgress] = useState<{
-    done: number
-    total: number
-    thinking: boolean
-  } | null>(null)
-  const [aiError, setAiError] = useState<string | null>(null)
-  const [findOpen, setFindOpen] = useState(false)
-  // A project-search hit to open in the find bar (see PendingFind).
-  const [findInitial, setFindInitial] = useState<{
-    query: string
-    caseSensitive: boolean
-    index: number
-  } | null>(null)
-  const [findSeq, setFindSeq] = useState(0)
-  // Same as loadedDocIdRef, as state: a pending search hit waits for it.
-  const [loadedDocId, setLoadedDocId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!pendingFind || pendingFind.docId !== loadedDocId) return
-    setPendingFind(null)
-    setFindInitial({
-      query: pendingFind.query,
-      caseSensitive: pendingFind.caseSensitive,
-      index: pendingFind.index
+  // --- Zoom and widths ---
+  const [views, setViews] = useState(() => loadViews(projectPath))
+  const [viewsOf, setViewsOf] = useState(projectPath)
+  if (viewsOf !== projectPath) {
+    setViewsOf(projectPath)
+    setViews(loadViews(projectPath))
+  }
+  const viewOf = (id: string): PaneView => views[id] ?? NEW_VIEW
+  // Shares of the whole: below 1 in all, flex-grow would leave a part empty.
+  const total = panes.reduce((n, p) => n + viewOf(p.id).size, 0)
+  const patchViews = useCallback((patch: Record<string, Partial<PaneView>>) => {
+    setViews((all) => {
+      const next = { ...all }
+      for (const [id, v] of Object.entries(patch)) next[id] = { ...(all[id] ?? NEW_VIEW), ...v }
+      return next
     })
-    setFindSeq((n) => n + 1)
-    setFindOpen(true)
-  }, [pendingFind, loadedDocId, setPendingFind])
-  const reasonsRef = useRef<Map<string, string>>(new Map())
-
-  const scrollRef = useRef<HTMLDivElement>(null)
-  // Unsaved edits. `doc` is ProseMirror's immutable document snapshot: keeping
-  // it costs nothing per keystroke, and it is serialized only when written.
-  // The project path is captured too — switching projects must not write the
-  // old chapter into the new project's folder.
-  const pendingRef = useRef<{ path: string; docId: string; doc: PMNode } | null>(null)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const countTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pathRef = useRef(projectPath)
-  pathRef.current = projectPath
-  // The document whose contents the editor currently shows. It lags behind
-  // activeDocId while the next chapter loads; null during that gap, so neither
-  // edits nor scroll offsets get attributed to the wrong chapter.
-  const loadedDocIdRef = useRef<string | null>(null)
-
-  const refreshProjectStats = useCallback(() => {
-    const path = pathRef.current
-    if (!path) return
-    window.api.project.stats(path).then(setProjectCount).catch(() => undefined)
   }, [])
+  // A closed pane is forgotten: the next one to open starts afresh.
+  const open = panes.map((p) => p.id).join()
+  useLayoutEffect(() => {
+    setViews((all) => {
+      const kept = Object.entries(all).filter(([id]) => open.split(',').includes(id))
+      return kept.length === Object.keys(all).length ? all : Object.fromEntries(kept)
+    })
+  }, [open])
+  useEffect(() => {
+    if (projectPath) localStorage.setItem(viewsKey(projectPath), JSON.stringify(views))
+  }, [projectPath, views])
 
-  const flushSave = useCallback(async () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
+  // --- A chapter dragged over the text ---
+  const paneEls = useRef(new Map<string, HTMLElement>())
+  const [drop, setDrop] = useState<Drop | null>(null)
+  /** The open chapter being dragged by its header. */
+  const [dragged, setDragged] = useState<string | null>(null)
+
+  const dropAt = (x: number): Drop | null => {
+    for (const p of panes) {
+      const r = paneEls.current.get(p.id)?.getBoundingClientRect()
+      if (!r || x < r.left || x > r.right) continue
+      if (p.docId !== null && p.docId === dragged) return null
+      const beside = dragged ? opensBeside(layout, dragged) : panes.length < MAX_PANES && panes[0].docId !== null
+      if (!beside) return { paneId: p.id, at: 'here' }
+      return { paneId: p.id, at: x < r.left + r.width / 2 ? 'before' : 'after' }
     }
-    const pending = pendingRef.current
-    pendingRef.current = null
-    if (!pending) return
-    try {
-      await window.api.document.save(
-        pending.path,
-        pending.docId,
-        pending.doc.toJSON() as DocumentContent
-      )
-      setStatus('saved')
-      refreshProjectStats()
-      bumpDocVersion()
-    } catch {
-      // The write failed (disk/permissions/antivirus): put the edits back in
-      // the queue unless newer ones arrived meanwhile, and retry later.
-      if (!pendingRef.current) pendingRef.current = pending
-      setStatus('error')
-      if (!timerRef.current) {
-        timerRef.current = setTimeout(() => {
-          void flushSave()
-        }, 5000)
-      }
+    return null
+  }
+  const isChapter = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(CHAPTER_DRAG)
+  // Taken before the text under the pointer sees it: a chapter is not pasted.
+  const onDragOver = (e: React.DragEvent): void => {
+    if (!isChapter(e)) return
+    e.stopPropagation()
+    const next = dropAt(e.clientX)
+    if (next) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
     }
-  }, [refreshProjectStats, bumpDocVersion])
-
-  const updateDocCount = useCallback((editor: TipTapEditor) => {
-    const cc = editor.storage.characterCount as {
-      words: () => number
-      characters: () => number
-    }
-    setDocCount({ words: cc.words(), chars: cc.characters() })
-  }, [])
-
-  // The update handler lives in a ref so onUpdate always sees fresh logic.
-  const onUpdateRef = useRef<(editor: TipTapEditor) => void>(() => undefined)
-
-  const pageBreaksRef = useRef(false)
-  pageBreaksRef.current = Boolean(settings.pageBreaks)
-
-  const editor = useEditor({
-    extensions: editorExtensions,
-    content: '',
-    autofocus: false,
-    editorProps: {
-      attributes: { class: 'editor__prose', spellcheck: 'true' },
-      transformPastedHTML: (html) => restoreTabHtml(clipboardFragment(html)),
-      // A direct prop wins over tiptap's own serializer plugin.
-      clipboardTextSerializer: sliceToPlainText
-    },
-    onUpdate: ({ editor }) => onUpdateRef.current(editor),
-    // Components that show live editor state subscribe to it themselves
-    // (FormatToolbar, FindBar). Re-rendering this whole component on every
-    // keystroke was a needless cost on long chapters.
-    shouldRerenderOnTransaction: false
-  })
-
-  onUpdateRef.current = (ed: TipTapEditor) => {
-    // Word counting walks the whole chapter — do it once typing pauses.
-    if (countTimerRef.current) clearTimeout(countTimerRef.current)
-    countTimerRef.current = setTimeout(() => {
-      countTimerRef.current = null
-      if (!ed.isDestroyed) updateDocCount(ed)
-    }, 300)
-    const docId = loadedDocIdRef.current
-    const path = pathRef.current
-    if (!path || !docId) return
-    pendingRef.current = { path, docId, doc: ed.state.doc }
-    setStatus('saving')
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => {
-      void flushSave()
-    }, autosaveDelay)
+    if (next?.paneId !== drop?.paneId || next?.at !== drop?.at) setDrop(next)
+  }
+  const onDrop = (e: React.DragEvent): void => {
+    if (!isChapter(e)) return
+    e.stopPropagation()
+    e.preventDefault()
+    const target = dropAt(e.clientX)
+    const docId = e.dataTransfer.getData(CHAPTER_DRAG)
+    setDrop(null)
+    setDragged(null)
+    if (target && docId) openBesidePane(docId, target.paneId, target.at === 'before' ? 'before' : 'after')
   }
 
-  // Pictures: which project they are stored in, where their errors show.
-  // Declared before the content-loading effect, which renders them.
+  // With no room for all the panes they scroll: the active one is brought in.
   useEffect(() => {
-    setImageContext({ projectPath, editor: editor ?? null, onError: setAiError })
-    return () => setImageContext({ editor: null })
-  }, [projectPath, editor])
+    paneEls.current.get(activeId)?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }, [activeId, open])
 
-  // Copied html for Word and the like. Runs after ProseMirror's own copy/cut
-  // handler has populated clipboardData and rewrites the html flavor: the
-  // editor's paragraph look is inlined (Word otherwise adds its own spacing
-  // between paragraphs and its own font), and tabs and space runs are written
-  // in Word's markup (its importer drops them regardless of CSS).
-  const copyLookRef = useRef<CopyLook>({ fontFamily: '', fontSize: 16, lineHeight: 1.6 })
-  copyLookRef.current = {
-    fontFamily: settings.fontFamily,
-    fontSize: settings.fontSize,
-    lineHeight: settings.lineHeight
-  }
-  useEffect(() => {
-    if (!editor) return
-    const dom = editor.view.dom
-    const shapeHtml = (e: ClipboardEvent): void => {
-      const html = e.clipboardData?.getData('text/html')
-      if (!html) return
-      e.clipboardData?.setData('text/html', wordSafeHtml(html, copyLookRef.current))
-    }
-    dom.addEventListener('copy', shapeHtml)
-    dom.addEventListener('cut', shapeHtml)
-    return () => {
-      dom.removeEventListener('copy', shapeHtml)
-      dom.removeEventListener('cut', shapeHtml)
-    }
-  }, [editor])
-
-  // Load contents on document switch; save the previous one on leave.
-  useEffect(() => {
-    if (!editor) return
-    loadedDocIdRef.current = null
-    setLoadedDocId(null)
-    if (!projectPath || !activeDocId) {
-      resetEditorContent(editor, createEmptyDocument())
-      setDocCount({ words: 0, chars: 0 })
-      return
-    }
-    let cancelled = false
-    setStatus('idle')
-    window.api.document
-      .load(projectPath, activeDocId)
-      .then((doc) => {
-        if (cancelled || editor.isDestroyed) return
-        resetEditorContent(editor, doc ?? createEmptyDocument(), getSavedSelection(projectPath, activeDocId))
-        // Page view: lay out the pages now. The saved offset was taken with
-        // the page gaps in place; restored onto the text without them, the
-        // view showed another passage for a frame and then slid when the
-        // gaps arrived.
-        if (pageBreaksRef.current) setPagination(editor.view, true, true)
-        // ProseMirror renders synchronously, so the new height is already
-        // there: put the chapter back where it was left.
-        const scroll = scrollRef.current
-        if (scroll) scroll.scrollTop = getScrollPosition(projectPath, activeDocId)
-        loadedDocIdRef.current = activeDocId
-        setLoadedDocId(activeDocId)
-        updateDocCount(editor)
-        // Restore unfinished suggestions from the document.
-        setSuggestions(collectSuggestions(editor, reasonsRef.current))
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-      loadedDocIdRef.current = null
-      // Still holds this chapter's edits: the next one is not loaded yet.
-      void flushSave()
-    }
-  }, [editor, projectPath, activeDocId, flushSave, updateDocCount])
-
-  // Track the scroll offset of the chapter on screen. Ignored while a chapter
-  // is being swapped in — the browser clamps the offset to the new length and
-  // reports that as a scroll.
-  useEffect(() => {
-    const scroll = scrollRef.current
-    if (!scroll || !projectPath) return
-    const onScroll = (): void => {
-      const docId = loadedDocIdRef.current
-      if (docId) setScrollPosition(projectPath, docId, scroll.scrollTop)
-    }
-    scroll.addEventListener('scroll', onScroll, { passive: true })
-    return () => scroll.removeEventListener('scroll', onScroll)
-  }, [projectPath])
-
-  useEffect(() => registerFlusher(persistScrollPositions), [])
-
-  // Remember where the caret is in each chapter (restored on coming back).
-  useEffect(() => {
-    if (!editor || !projectPath) return
-    const remember = (): void => {
-      const docId = loadedDocIdRef.current
-      if (docId) setSavedSelection(projectPath, docId, editor.state.selection.toJSON() as never)
-    }
-    editor.on('selectionUpdate', remember)
-    return () => {
-      editor.off('selectionUpdate', remember)
-    }
-  }, [editor, projectPath])
-
-  // Pending word-count timer must not outlive the editor.
-  useEffect(
-    () => () => {
-      if (countTimerRef.current) clearTimeout(countTimerRef.current)
-    },
-    []
-  )
-
-  // Whole-project stats when a project opens.
-  useEffect(() => {
-    if (projectPath) refreshProjectStats()
-    else setProjectCount({ words: 0, chars: 0 })
-  }, [projectPath, refreshProjectStats])
-
-  // Typewriter mode: keep the caret line centered.
-  useEffect(() => {
-    if (!editor || !settings.typewriterMode) return
-    // Not for the mouse: a click or a drag would pull the text away from
-    // under the pointer (and a drag would chase the moving text). ProseMirror
-    // marks only the first moments of a drag as the pointer's, so the button
-    // is tracked too.
-    let mouseDown = false
-    const onDown = (): void => {
-      mouseDown = true
-    }
-    const onUp = (): void => {
-      mouseDown = false
-    }
-    editor.view.dom.addEventListener('mousedown', onDown)
-    window.addEventListener('mouseup', onUp, true)
-    window.addEventListener('blur', onUp)
-    const center = ({ transaction }: { transaction: Transaction }): void => {
-      if (mouseDown || transaction.getMeta('pointer')) return
-      const scroll = scrollRef.current
-      if (!scroll) return
-      const pos = editor.state.selection.head
-      const coords = editor.view.coordsAtPos(pos)
-      const rect = scroll.getBoundingClientRect()
-      const target = coords.top - rect.top - rect.height / 2 + scroll.scrollTop
-      scroll.scrollTo({ top: target })
-    }
-    editor.on('selectionUpdate', center)
-    editor.on('update', center)
-    return () => {
-      editor.view.dom.removeEventListener('mousedown', onDown)
-      window.removeEventListener('mouseup', onUp, true)
-      window.removeEventListener('blur', onUp)
-      editor.off('selectionUpdate', center)
-      editor.off('update', center)
-    }
-  }, [editor, settings.typewriterMode])
-
-  // Flush unsaved changes on unmount.
-  useEffect(() => {
-    return () => {
-      void flushSave()
-    }
-  }, [flushSave])
-
-  // Register in the shared registry: flushed before window close and backup restore.
-  useEffect(() => registerFlusher(flushSave), [flushSave])
-
-  const refreshSuggestions = useCallback(() => {
-    if (editor) setSuggestions(collectSuggestions(editor, reasonsRef.current))
-  }, [editor])
-
-  // Scroll so the current selection lands roughly at the center.
-  // Near the document end the browser clamps scrolling — standard behavior.
-  const centerSelection = useCallback(() => {
-    const scroll = scrollRef.current
-    if (!editor || !scroll) return
-    requestAnimationFrame(() => {
-      try {
-        const coords = editor.view.coordsAtPos(editor.state.selection.from)
-        const rect = scroll.getBoundingClientRect()
-        const target = coords.top - rect.top - rect.height / 2 + scroll.scrollTop
-        scroll.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
-      } catch {
-        /* the position may have disappeared — ignore */
-      }
-    })
-  }, [editor])
-
-  const applyGrammarEdits = useCallback(
-    (from: number, to: number, edits: Array<{ original: string; suggestion: string; reason: string }>) => {
-      if (!editor) return
-      const map = buildCharMap(editor, from, to)
-      // Normalized haystack 1:1 with map — tolerates quote/dash/space differences.
-      const hay = map.map((m) => normalizeChar(m.ch)).join('')
-      const used: Array<[number, number]> = []
-      const located: Array<{ from: number; to: number; original: string; suggestion: string; reason: string }> = []
-
-      // Main has filtered already; this is the last guard, and the only one
-      // that sees the document's own characters.
-      const real = edits.filter(isRealEdit)
-      for (const e of real) {
-        const needle = normalizeFragment(e.original)
-        if (!needle) continue
-        // First occurrence not overlapping already-claimed edits (order irrelevant).
-        let at = 0
-        let idx = -1
-        for (;;) {
-          const cand = hay.indexOf(needle, at)
-          if (cand === -1) break
-          const end = cand + needle.length
-          if (!used.some(([s, en]) => cand < en && end > s)) {
-            idx = cand
-            break
-          }
-          at = cand + 1
-        }
-        if (idx === -1) continue
-        const end = idx + needle.length
-        used.push([idx, end])
-        // The deletion part gets the actual document text, not the model's
-        // version — so rejecting the edit restores the original characters.
-        const realOriginal = map.slice(idx, end).map((m) => m.ch).join('')
-        // Matched fuzzily, the "fix" can turn out to be the text as it stands.
-        if (sameFragment(realOriginal, e.suggestion)) continue
-        located.push({
-          from: map[idx].pos,
-          to: map[end - 1].pos + 1,
-          original: realOriginal,
-          suggestion: e.suggestion,
-          reason: e.reason
-        })
-      }
-
-      // Apply right-to-left so positions do not shift.
-      located.sort((a, b) => b.from - a.from)
-      for (const l of located) {
-        const sid = newSid()
-        reasonsRef.current.set(sid, l.reason || t('editor.editReason'))
-        applyReplaceSuggestion(editor, l.from, l.to, l.original, l.suggestion, sid)
-      }
-      refreshSuggestions()
-      if (located.length > 0) {
-        const first = collectSuggestions(editor, reasonsRef.current)[0]
-        if (first) {
-          scrollToSuggestion(editor, first.sid)
-          centerSelection()
-        }
-      } else if (real.length === 0) {
-        setAiError(t('editor.noEdits'))
-      } else {
-        setAiError(t('editor.matchFailed'))
-      }
-    },
-    [editor, refreshSuggestions, centerSelection, t]
-  )
-
-  // The editor's current AI request — for user cancellation.
-  const aiRequestRef = useRef<string | null>(null)
-
-  const runAction = useCallback(
-    async (kind: 'grammar') => {
-      if (!editor) return
-      const { from, to, empty } = editor.state.selection
-      if (empty) {
-        setAiError(t('editor.selectFragment'))
-        return
-      }
-      const text = editor.state.doc.textBetween(from, to, '\n')
-      if (!text.trim()) return
-      const requestId = crypto.randomUUID()
-      aiRequestRef.current = requestId
-      setAiBusy(true)
-      setAiProgress(null)
-      setAiError(null)
-      try {
-        if (kind === 'grammar') {
-          const edits = await window.api.ai.grammar(requestId, text)
-          applyGrammarEdits(from, to, edits)
-        }
-      } catch (err) {
-        // A cancelled request is not shown as an error.
-        if (aiRequestRef.current === requestId) {
-          setAiError(ipcErrorText(err))
-        }
-      } finally {
-        if (aiRequestRef.current === requestId) aiRequestRef.current = null
-        setAiBusy(false)
-        setAiProgress(null)
-      }
-    },
-    [editor, applyGrammarEdits, refreshSuggestions, t]
-  )
-
-  const cancelAction = useCallback(() => {
-    const id = aiRequestRef.current
-    if (id) {
-      aiRequestRef.current = null
-      void window.api.ai.abort(id)
-    }
-  }, [])
-
-  // Progress of the editor's own grammar request only.
-  useEffect(() => {
-    return window.api.ai.onGrammarProgress((p) => {
-      if (p.requestId !== aiRequestRef.current) return
-      setAiProgress({ done: p.done, total: p.total, thinking: p.thinking })
-    })
-  }, [])
-
-  // AI actions from the context menu (right click).
-  useEffect(() => {
-    return window.api.editor.onAiAction((kind) => {
-      void runAction(kind)
-    })
-  }, [runAction])
-
-  // Ctrl+F — find/replace.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      // e.code (physical key), not e.key — independent of keyboard layout.
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyF') {
-        if (!projectPath || !activeDocId) return
-        e.preventDefault()
-        setFindOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [projectPath, activeDocId])
-
-  const onAccept = useCallback(
-    (sid: string) => {
-      if (!editor) return
-      acceptSuggestion(editor, sid)
-      reasonsRef.current.delete(sid)
-      refreshSuggestions()
-    },
-    [editor, refreshSuggestions]
-  )
-  const onReject = useCallback(
-    (sid: string) => {
-      if (!editor) return
-      rejectSuggestion(editor, sid)
-      reasonsRef.current.delete(sid)
-      refreshSuggestions()
-    },
-    [editor, refreshSuggestions]
-  )
-  const onAcceptAll = useCallback(() => {
-    if (!editor) return
-    suggestions.forEach((s) => acceptSuggestion(editor, s.sid))
-    reasonsRef.current.clear()
-    refreshSuggestions()
-  }, [editor, suggestions, refreshSuggestions])
-  const onRejectAll = useCallback(() => {
-    if (!editor) return
-    suggestions.forEach((s) => rejectSuggestion(editor, s.sid))
-    reasonsRef.current.clear()
-    refreshSuggestions()
-  }, [editor, suggestions, refreshSuggestions])
-
-  // Page view: on/off, and a recount when the text's metrics change.
-  useEffect(() => {
-    if (!editor || editor.isDestroyed) return
-    // After React has applied the new page style.
-    const id = requestAnimationFrame(() => {
-      if (!editor.isDestroyed) setPagination(editor.view, Boolean(settings.pageBreaks))
-    })
-    return () => cancelAnimationFrame(id)
-  }, [
-    editor,
-    settings.pageBreaks,
-    settings.fontFamily,
-    settings.fontSize,
-    settings.lineHeight,
-    settings.editorWidth,
-    loadedDocId
-  ])
+  // One order in the DOM whatever the order on screen: an element that is moved
+  // in the DOM loses its scroll offset.
+  const inDom = useMemo(() => [...panes].sort((a, b) => a.id.localeCompare(b.id)), [panes])
 
   if (!projectPath) {
     return (
@@ -603,27 +168,21 @@ export function Editor(): JSX.Element {
     )
   }
 
-  // A chapter that has not been edited since it was opened is on disk as it
-  // is, so it reads as saved too.
-  const statusLabel =
-    status === 'saving'
-      ? t('editor.statusSaving')
-      : status === 'error'
-        ? t('editor.statusError')
-        : t('editor.statusSaved')
-
-  const pageStyle = {
-    maxWidth: settings.editorWidth,
-    fontFamily: settings.fontFamily,
-    fontSize: settings.fontSize,
-    lineHeight: settings.lineHeight
+  const resize = (at: number, dx: number): void => {
+    const [left, right] = [panes[at - 1].id, panes[at].id]
+    const a = paneEls.current.get(left)?.offsetWidth ?? 0
+    const both = a + (paneEls.current.get(right)?.offsetWidth ?? 0)
+    if (both < MIN_PANE_WIDTH * 2) return
+    const width = Math.min(both - MIN_PANE_WIDTH, Math.max(MIN_PANE_WIDTH, a + dx))
+    const size = viewOf(left).size + viewOf(right).size
+    patchViews({ [left]: { size: (size * width) / both }, [right]: { size: size * (1 - width / both) } })
   }
 
   return (
     <div className="editor">
       <div className="editor__toolbar-wrap">
         <FormatToolbar
-          editor={editor}
+          editor={editors[activeId] ?? null}
           appearanceOpen={appearanceOpen}
           onToggleAppearance={() => setAppearanceOpen((v) => !v)}
         />
@@ -639,127 +198,109 @@ export function Editor(): JSX.Element {
       {returnCanvasId && (
         <div className="editor__return">
           <button type="button" className="editor__return-btn" onClick={() => openCanvas(returnCanvasId)}>
-            <UiIcon name="arrowLeft" size={14} />
+            <Icon name="arrowLeft" size={14} />
             {t('canvas.back', { name: findNodeTitle(manifest?.tree ?? [], returnCanvasId) ?? '' })}
           </button>
           <button type="button" className="editor__return-close" onClick={forgetReturnCanvas} aria-label={t('common.close')}>
-            <UiIcon name="x" size={13} />
-          </button>
-        </div>
-      )}
-
-      {findOpen && (
-        <FindBar
-          key={findSeq}
-          editor={editor}
-          initial={findInitial ?? undefined}
-          onNavigate={centerSelection}
-          onClose={() => {
-            setFindOpen(false)
-            setFindInitial(null)
-            editor?.commands.clearSearch()
-          }}
-        />
-      )}
-
-      {suggestions.length > 0 && (
-        <SuggestionsReview
-          items={suggestions}
-          onAccept={onAccept}
-          onReject={onReject}
-          onAcceptAll={onAcceptAll}
-          onRejectAll={onRejectAll}
-          onGoto={(sid) => {
-            if (editor) {
-              scrollToSuggestion(editor, sid)
-              centerSelection()
-            }
-          }}
-        />
-      )}
-
-      {aiError && (
-        <div className="editor__ai-error" role="alert">
-          <span>{aiError}</span>
-          <button type="button" onClick={() => setAiError(null)} aria-label={t('common.close')}>
-            <UiIcon name="x" />
+            <Icon name="x" size={13} />
           </button>
         </div>
       )}
 
       <div
-        className={`editor__scroll${settings.typewriterMode ? ' is-typewriter' : ''}`}
-        ref={scrollRef}
-        data-ready={!activeDocId || loadedDocId === activeDocId || undefined}
+        className={`editor__panes${split ? ' is-split' : ''}`}
+        onDragOverCapture={onDragOver}
+        onDropCapture={onDrop}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null)
+        }}
       >
-        {activeDocId ? (
-          <div className="editor__page" style={pageStyle}>
-            <h1 className="editor__doc-title">{docTitle ?? t('editor.document')}</h1>
-            <EditorContent editor={editor} />
-          </div>
-        ) : (
-          <div className="editor__hint">{t('editor.pickDocument')}</div>
-        )}
+        {inDom.map((pane) => {
+          const at = panes.indexOf(pane)
+          const active = pane.id === activeId
+          const title = (pane.docId && findNodeTitle(manifest?.tree ?? [], pane.docId)) || t('editor.document')
+          return (
+            <section
+              key={pane.id}
+              className={`editor__pane${active ? ' is-active' : ''}`}
+              style={{ order: at, flexGrow: (viewOf(pane.id).size / total) * 100 }}
+              aria-label={split ? title : undefined}
+              ref={(el) => {
+                if (el) paneEls.current.set(pane.id, el)
+                else paneEls.current.delete(pane.id)
+              }}
+              onMouseDownCapture={(e) => {
+                // Closing or resizing another chapter does not leave this one.
+                if (!(e.target as Element).closest('.editor__pane-close, .editor__pane-divider')) activatePane(pane.id)
+              }}
+              onFocusCapture={() => activatePane(pane.id)}
+            >
+              {at > 0 && <PaneDivider onDrag={(dx) => resize(at, dx)} />}
+              {split && (
+                <header
+                  className="editor__pane-head"
+                  title={t('editor.paneHint')}
+                  draggable
+                  onDragStart={(e) => {
+                    if (!pane.docId) return
+                    e.dataTransfer.effectAllowed = 'move'
+                    e.dataTransfer.setData(CHAPTER_DRAG, pane.docId)
+                    setDragged(pane.docId)
+                  }}
+                  onDragEnd={() => {
+                    setDragged(null)
+                    setDrop(null)
+                  }}
+                  onAuxClick={(e) => {
+                    if (e.button === 1) closeEditorPane(pane.id)
+                  }}
+                >
+                  <span className="editor__pane-title">{title}</span>
+                  <button
+                    type="button"
+                    className="editor__pane-close"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => closeEditorPane(pane.id)}
+                    title={t('editor.closePane')}
+                    aria-label={t('editor.closePane')}
+                  >
+                    <Icon name="x" size={13} />
+                  </button>
+                </header>
+              )}
+              <EditorPane
+                pane={pane}
+                active={active}
+                split={split}
+                last={at === panes.length - 1}
+                zoom={viewOf(pane.id).zoom}
+                onZoom={(zoom) => patchViews({ [pane.id]: { zoom } })}
+                onEditor={onEditor}
+              />
+              {drop?.paneId === pane.id && (
+                <div className={`editor__drop editor__drop--${drop.at}`}>
+                  <span>{t(drop.at === 'here' ? 'editor.dropHere' : 'editor.dropBeside')}</span>
+                </div>
+              )}
+            </section>
+          )
+        })}
       </div>
-
-      <footer className="editor__status">
-        <span>{t('editor.words', { n: docCount.words })}</span>
-        <span>{t('editor.chars', { n: docCount.chars })}</span>
-        <span className="editor__status-project">{t('editor.projectWords', { n: projectCount.words })}</span>
-        <span className={`editor__status-save is-${status === 'error' ? 'error' : status === 'saving' ? 'saving' : 'saved'}`}>
-          {status !== 'saving' && status !== 'error' && <UiIcon name="check" size={12} />}
-          {statusLabel}
-        </span>
-        <button
-          type="button"
-          className="editor__status-btn"
-          // A click must not leave focus (and its ring) on the button.
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={toggleFocus}
-          title={
-            focusMode
-              ? t('editor.exitFocus')
-              : `${t('editor.focusTitle')} (${formatShortcut({ code: 'KeyD', shift: true })})`
-          }
-          aria-label={focusMode ? t('editor.exitFocus') : t('editor.focusTitle')}
-        >
-          <UiIcon name={focusMode ? 'minimize' : 'maximize'} size={13} />
-        </button>
-      </footer>
-
-      {aiBusy && (
-        <div className="editor__ai-busy" role="status" aria-live="polite">
-          <span className="editor__ai-spinner" aria-hidden="true" />
-          <div className="editor__ai-text">
-            <span className="editor__ai-title">{t('editor.grammarChecking')}</span>
-            <span className="editor__ai-detail">
-              {[
-                aiProgress && aiProgress.total > 1
-                  ? t('editor.grammarChunk', {
-                      done: Math.min(aiProgress.done + 1, aiProgress.total),
-                      total: aiProgress.total
-                    })
-                  : null,
-                aiProgress?.thinking ? t('editor.grammarThinking') : null
-              ]
-                .filter((part): part is string => part !== null)
-                .map((part, i) => (i > 0 ? part[0].toLocaleLowerCase() + part.slice(1) : part))
-                .join(', ') || t('editor.grammarWaiting')}
-            </span>
-            {aiProgress && aiProgress.total > 1 && (
-              <span className="editor__ai-bar" aria-hidden="true">
-                <span
-                  className="editor__ai-bar-fill"
-                  style={{ width: `${(aiProgress.done / aiProgress.total) * 100}%` }}
-                />
-              </span>
-            )}
-          </div>
-          <button type="button" className="btn editor__ai-cancel" onClick={cancelAction}>
-            {t('common.cancel')}
-          </button>
-        </div>
-      )}
     </div>
+  )
+}
+
+/** Draggable divider at the left edge of a pane. */
+function PaneDivider({ onDrag }: { onDrag: (dx: number) => void }): JSX.Element {
+  const t = useT()
+  const startDrag = useDrag(onDrag)
+  return (
+    <div
+      className="editor__pane-divider"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t('editor.resizePanes')}
+      onMouseDown={startDrag}
+    />
   )
 }

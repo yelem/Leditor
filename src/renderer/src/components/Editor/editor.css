@@ -5,6 +5,126 @@
   height: 100%;
 }
 
+.editor__panes {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: auto;
+}
+
+/* One open chapter; a header and a divider only when there are several. */
+.editor__pane {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.is-split > .editor__pane {
+  min-width: 200px;
+  container-type: inline-size;
+}
+
+.editor__pane-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: 1px;
+  background: var(--border);
+}
+
+.editor__pane-divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+  cursor: col-resize;
+}
+
+.editor__pane-divider:hover {
+  background: var(--accent);
+}
+
+.editor__pane-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-faint);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.is-active > .editor__pane-head {
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.editor__pane-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor__pane-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.editor__pane-close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+/* Where a dragged chapter opens. */
+.editor__drop {
+  position: absolute;
+  inset: 6px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  pointer-events: none;
+}
+
+.editor__drop--before {
+  right: 50%;
+}
+
+.editor__drop--after {
+  left: 50%;
+}
+
+.editor__drop span {
+  padding: 4px 10px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
 .editor--empty {
   align-items: center;
   justify-content: center;
@@ -340,12 +460,34 @@
 .editor__page {
   box-sizing: content-box;
   margin: 0 auto;
-  padding: 56px 64px;
+  padding: calc(56px * var(--page-zoom, 1)) calc(64px * var(--page-zoom, 1));
   color: var(--text);
   background: var(--page-bg);
   border: 1px solid var(--page-border);
   border-radius: var(--radius-sm);
   box-shadow: var(--page-shadow);
+}
+
+/* Side by side the margins give their room to the text. */
+@container (max-width: 640px) {
+  .is-split .editor__scroll {
+    padding: 16px 12px 40px;
+  }
+
+  .is-split .editor__scroll.is-typewriter {
+    padding-top: 42vh;
+    padding-bottom: 42vh;
+  }
+
+  .is-split .editor__page {
+    padding: calc(32px * var(--page-zoom, 1)) calc(28px * var(--page-zoom, 1));
+  }
+}
+
+@container (max-width: 300px) {
+  .is-split .editor__page {
+    padding: calc(24px * var(--page-zoom, 1)) calc(18px * var(--page-zoom, 1));
+  }
 }
 
 /* Page view (pagination.ts): spacers push the text to the next sheet, and
@@ -597,6 +739,18 @@
   container-type: inline-size;
 }
 
+@container (max-width: 250px) {
+  .editor__status > span:first-child {
+    display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  .editor__status > span:nth-child(2) {
+    display: none;
+  }
+}
+
 @container (max-width: 470px) {
   .editor__status-project {
     display: none;
@@ -641,6 +795,13 @@
 .editor__status-btn:hover {
   color: var(--text);
   background: var(--bg-hover);
+}
+
+.editor__status-zoom {
+  width: auto;
+  margin-left: 0;
+  padding: 0 4px;
+  font-size: 12px;
 }
 
 /* In focus mode, center the column and add breathing room. */
@@ -900,6 +1061,8 @@
 
 .sg-review__head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
@@ -917,10 +1080,12 @@
 
 .sg-review__bulk {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .sg-review__bulk button {
+  white-space: nowrap;
   height: var(--control-h);
   padding: 0 12px;
   font-size: 12px;
@@ -1046,6 +1211,7 @@
 .editor__prose .img-block__frame.is-auto img {
   width: auto;
   max-width: 100%;
+  zoom: var(--page-zoom, 1);
 }
 
 .editor__prose .img-block.ProseMirror-selectednode .img-block__frame,

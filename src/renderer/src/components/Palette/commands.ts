@@ -72,7 +72,7 @@ export function useCommands(): Command[] {
   const project = useProject()
   const { toggleTheme } = useSettings()
   const bookCanvas = useBookCanvas()
-  const { manifest, activeDocId, combinedScope, boardScope, canvasId } = project
+  const { manifest, activeDocId, combinedScope, boardScope, canvasId, layout } = project
   // The center shows a chapter in the editor, not one of the other views.
   const inEditor = activeDocId !== null && !combinedScope && !boardScope && !canvasId
   const hasProject = manifest !== null
@@ -147,6 +147,13 @@ export function useCommands(): Command[] {
       cmd('chapter.prev', 'cmd.prevChapter', 'navigate', () => goRelative(-1), {
         keys: { code: 'PageUp' },
         enabled: docs.length > 0
+      }),
+
+      // Skipped with one chapter open: on macOS the keys close the window then.
+      cmd('chapter.close', 'cmd.closePane', 'navigate', () => project.closeEditorPane(layout.activeId), {
+        keys: { code: 'KeyW' },
+        enabled: inEditor && layout.panes.length > 1,
+        elsewhere: layout.panes.length < 2
       }),
 
       cmd('node.newDoc', 'cmd.newChapter', 'chapter', () => createNear('document'), {
@@ -236,5 +243,5 @@ export function useCommands(): Command[] {
         keys: { code: 'Slash' }
       })
     ]
-  }, [t, ui, project, toggleTheme, manifest, activeDocId, canvasId, bookCanvas, inEditor, hasProject])
+  }, [t, ui, project, toggleTheme, manifest, activeDocId, canvasId, layout, bookCanvas, inEditor, hasProject])
 }

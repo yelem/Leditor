@@ -44,6 +44,8 @@ interface PageBreak {
   fill: number
   /** Distance from the spacer's left edge to the sheet's outer left edge, px. */
   offsetX: number
+  /** The sheet it was measured on: several chapters can be on screen. */
+  sheet: Geometry
 }
 
 interface PaginationState {
@@ -63,8 +65,6 @@ interface Geometry {
   padBottom: number
 }
 
-let geometry: Geometry = { sheetWidth: 0, padTop: 0, padBottom: 0 }
-
 function spacerDom(b: PageBreak): HTMLElement {
   const el = document.createElement(b.inline ? 'span' : 'div')
   el.className = `pb-spacer${b.inline ? ' pb-spacer--inline' : ''}`
@@ -73,10 +73,10 @@ function spacerDom(b: PageBreak): HTMLElement {
   el.style.height = `${b.height}px`
   const gap = document.createElement('span')
   gap.className = 'pb-gap'
-  gap.style.top = `${b.fill + geometry.padBottom}px`
+  gap.style.top = `${b.fill + b.sheet.padBottom}px`
   // The band runs past the sheet's edges to cover its shadow there.
   gap.style.left = `${-b.offsetX - GAP_BLEED}px`
-  gap.style.width = `${geometry.sheetWidth + 2 * GAP_BLEED}px`
+  gap.style.width = `${b.sheet.sheetWidth + 2 * GAP_BLEED}px`
   gap.style.setProperty('--pb-bleed', `${GAP_BLEED}px`)
   el.appendChild(gap)
   return el
@@ -99,7 +99,7 @@ function buildDecorations(state: EditorState, breaks: PageBreak[]): DecorationSe
  * Measure the natural layout and find the page ends. Called with no spacers
  * in the document.
  */
-function measure(view: EditorView): { breaks: PageBreak[]; pages: number } | null {
+function measure(view: EditorView): { breaks: PageBreak[]; pages: number; geometry: Geometry } | null {
   const sheet = view.dom.closest<HTMLElement>('.editor__page')
   if (!sheet) return null
   const cs = getComputedStyle(sheet)
@@ -112,7 +112,7 @@ function measure(view: EditorView): { breaks: PageBreak[]; pages: number } | nul
   const pageHeight = Math.round(sheetWidth * PAGE_RATIO)
   const body = pageHeight - padTop - padBottom
   if (body < 100) return null
-  geometry = { sheetWidth, padTop, padBottom }
+  const geometry = { sheetWidth, padTop, padBottom }
   // Natural y is measured from the top of the first page's content area.
   const origin = sheetRect.top + borderTop + padTop
   const sheetLeft = sheetRect.left
@@ -124,7 +124,7 @@ function measure(view: EditorView): { breaks: PageBreak[]; pages: number } | nul
 
   const addBreak = (pos: number, inline: boolean, y: number, left: number): void => {
     const fill = Math.max(0, pageEnd - y)
-    breaks.push({ pos, inline, height: fill + gapTotal, fill, offsetX: left - sheetLeft })
+    breaks.push({ pos, inline, height: fill + gapTotal, fill, offsetX: left - sheetLeft, sheet: geometry })
     pageStart = y
     pageEnd = y + body
   }
@@ -188,7 +188,7 @@ function measure(view: EditorView): { breaks: PageBreak[]; pages: number } | nul
     return false
   })
 
-  return { breaks, pages: breaks.length + 1 }
+  return { breaks, pages: breaks.length + 1, geometry }
 }
 
 /** Remove the spacers, measure, put the new ones back; size the last sheet. */
@@ -216,7 +216,7 @@ export function recountPages(view: EditorView): void {
   const cs = getComputedStyle(sheet)
   const padTop = parseFloat(cs.paddingTop) || 0
   const padBottom = parseFloat(cs.paddingBottom) || 0
-  const body = Math.round(geometry.sheetWidth * PAGE_RATIO) - padTop - padBottom
+  const body = Math.round(result.geometry.sheetWidth * PAGE_RATIO) - padTop - padBottom
   const gapTotal = padBottom + PAGE_GAP + padTop
   sheet.style.minHeight = `${result.pages * body + (result.pages - 1) * gapTotal}px`
   sheet.classList.add('is-paged')

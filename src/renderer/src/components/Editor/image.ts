@@ -327,8 +327,8 @@ class PictureView implements NodeView {
     this.img.alt = String(alt ?? '')
     const frame = this.img.parentElement as HTMLElement
     // A set width is a share of the column; otherwise the picture's own
-    // width (capped at the column by CSS).
-    frame.style.width = width ? `${width}%` : naturalWidth ? `${naturalWidth}px` : ''
+    // width at the zoom of the text (capped at the column by CSS).
+    frame.style.width = width ? `${width}%` : naturalWidth ? `calc(${naturalWidth}px * var(--page-zoom, 1))` : ''
     frame.classList.toggle('is-auto', !width && !naturalWidth)
     // Known size: the box is reserved before the file loads (no jump, and
     // the page view measures the right height).

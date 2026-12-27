@@ -1090,7 +1090,7 @@ async function dockCases(mode) {
     // The groups that stay fill the side, whatever shares the others left.
     const filled = () => page.evaluate(() => {
       const last = [...document.querySelectorAll('.panel--left .dock__group')].pop().getBoundingClientRect()
-      return Math.round(document.querySelector('.panel--left').getBoundingClientRect().bottom - last.bottom)
+      return Math.round(document.querySelector('.panel--left .trash').getBoundingClientRect().top - last.bottom)
     })
     await drag('Search', '.panel--left .dock__group:last-child', 0.5)
     if ((await filled()) > 1) fails.push(`${await filled()}px of the side are empty below two groups`)

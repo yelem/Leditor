@@ -112,7 +112,7 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
     // A chapter opens ready to type, with its remembered selection shown;
     // a command gets the focus back where it was (a dialog it opens takes it
     // from there).
-    const target = mode === 'files' ? document.querySelector('.editor__prose') : prevFocusRef.current
+    const target = mode === 'files' ? document.querySelector('.editor__pane.is-active .editor__prose') : prevFocusRef.current
     if (target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true })
     item.run()
   }

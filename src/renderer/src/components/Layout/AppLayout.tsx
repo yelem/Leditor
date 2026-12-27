@@ -8,6 +8,7 @@ import { Canvas } from '@renderer/components/Canvas/Canvas'
 import { CardsHost } from '@renderer/components/Cards/CardsHost'
 import { CommandHost } from '@renderer/components/Palette/CommandHost'
 import { DockColumn, DockEdge } from '@renderer/components/Dock/Dock'
+import { UpdateHost } from '@renderer/components/WhatsNew/UpdateHost'
 import { Resizer } from './Resizer'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
@@ -123,6 +124,7 @@ export function AppLayout(): JSX.Element {
       {focusMode ? <div className="titlebar-strip" /> : <Toolbar />}
       <CommandHost />
       <CardsHost />
+      <UpdateHost />
 
       {error && (
         <div className="app__error" role="alert">

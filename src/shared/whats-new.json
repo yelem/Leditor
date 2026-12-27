@@ -1,0 +1,53 @@
+[
+  {
+    "version": "1.0.42",
+    "en": {
+      "added": [
+        "Chapters side by side: drag a chapter from the contents onto the text and it opens next to the one you are writing. Up to three at once, each closes like a tab.",
+        "Text zoom: hold Ctrl and turn the mouse wheel over a chapter. Every open chapter has its own size.",
+        "A summary of what is new, before an update is installed and after it."
+      ],
+      "changed": ["The trash is always at the bottom of the left side, whatever panel is open there."]
+    },
+    "uk": {
+      "added": [
+        "Розділи поруч: перетягніть розділ зі змісту на текст, і він відкриється поряд із тим, який ви пишете. До трьох одночасно, кожен закривається як вкладка.",
+        "Масштаб тексту: утримуйте Ctrl і крутіть коліщатко миші над розділом. У кожного відкритого розділу свій розмір.",
+        "Перелік змін перед встановленням оновлення і після нього."
+      ],
+      "changed": ["Кошик завжди в самому низу ліворуч, хоч яка панель там відкрита."]
+    },
+    "ru": {
+      "added": [
+        "Главы рядом: перетащите главу из содержания на текст, и она откроется возле той, которую вы пишете. До трёх одновременно, каждая закрывается как вкладка.",
+        "Масштаб текста: удерживайте Ctrl и крутите колёсико мыши над главой. У каждой открытой главы свой размер.",
+        "Сводка изменений перед установкой обновления и после неё."
+      ],
+      "changed": ["Корзина всегда в самом низу слева, какая бы панель там ни была открыта."]
+    }
+  },
+  {
+    "version": "1.0.41",
+    "en": {
+      "fixed": [
+        "Cards follow their book when it is moved to another folder.",
+        "White shapes and frames on the canvas are white in the dark theme too.",
+        "The time left while cards are collected is counted from the real pace."
+      ]
+    },
+    "uk": {
+      "fixed": [
+        "Картки переходять разом із книгою, коли її переміщують до іншої папки.",
+        "Білі фігури та рамки на полотні білі й у темній темі.",
+        "Час, що лишився до кінця збирання карток, рахується за справжньою швидкістю."
+      ]
+    },
+    "ru": {
+      "fixed": [
+        "Карточки переходят вместе с книгой, когда её перемещают в другую папку.",
+        "Белые фигуры и рамки на холсте белые и в тёмной теме.",
+        "Оставшееся время сбора карточек считается по настоящей скорости."
+      ]
+    }
+  }
+]

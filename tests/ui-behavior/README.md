@@ -30,3 +30,10 @@ check where the keyboard focus is).
 `npm run test:canvas` (`canvas.mjs`) drives the canvas and the story cards of the
 built app: drawing, erasing, undo, text, arrows, copying, going to a chapter and
 back, cards, and collecting them with a fake model server on localhost.
+
+# Chapters side by side
+
+`npm run test:panes` (`panes.mjs`): chapters dropped onto the text and closed, edits
+of each saved apart, zoom with the wheel and the keys, the page view and pictures
+under zoom, the trash at the bottom of the side, the "what is new" dialogs.
+Pictures of each step go to `<tmp>/leditor-ui-panes/`.

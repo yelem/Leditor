@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSettings } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
+import { OWN_NOTES, WhatsNewDialog } from '@renderer/components/WhatsNew/WhatsNewDialog'
 import type { UpdateStatus } from '@shared/update-types'
 
 /** Auto-update toggle, manual check, and live status. */
@@ -12,6 +13,7 @@ export function UpdateSettingsSection(): JSX.Element {
 
   useEffect(() => {
     window.api.update.appVersion().then(setVersion).catch(() => undefined)
+    window.api.update.current().then(setStatus).catch(() => undefined)
     return window.api.update.onStatus(setStatus)
   }, [])
 
@@ -34,6 +36,7 @@ export function UpdateSettingsSection(): JSX.Element {
     }
   }
 
+  const [newsOpen, setNewsOpen] = useState(false)
   const text = statusText()
   const busy = status.state === 'checking' || status.state === 'downloading'
 
@@ -66,6 +69,9 @@ export function UpdateSettingsSection(): JSX.Element {
         >
           {t('update.checkNow')}
         </button>
+        <button type="button" className="settings__minor-btn" onClick={() => setNewsOpen(true)}>
+          {t('update.whatsNew')}
+        </button>
         {status.state === 'downloaded' && (
           <button
             type="button"
@@ -77,6 +83,7 @@ export function UpdateSettingsSection(): JSX.Element {
         )}
       </div>
 
+      {newsOpen && <WhatsNewDialog notes={OWN_NOTES} onClose={() => setNewsOpen(false)} />}
       {text && <p className="settings__note">{text}</p>}
     </section>
   )

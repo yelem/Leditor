@@ -10,13 +10,14 @@ import { registerFlusher } from '@renderer/lib/flush-registry'
 import { useT } from '@renderer/lib/i18n'
 import { workOf } from '@shared/card-types'
 import { findOrPlace } from '@renderer/components/Cards/places'
+import { opensBeside } from '@renderer/store/panes'
+import { CHAPTER_DRAG } from '@renderer/lib/chapter-drag'
 import './file-tree.css'
-import { Icon, type IconName } from '@renderer/components/common/Icon'
+import { Icon } from '@renderer/components/common/Icon'
+import { NODE_ICONS } from './node-icons'
 
 /** The tree's place among the scroll positions of the chapters. */
 const TREE_SCROLL = '#tree'
-
-const NODE_ICONS: Record<NodeType, IconName> = { folder: 'folder', document: 'file', canvas: 'canvas' }
 
 type DropPos = 'before' | 'inside' | 'after'
 
@@ -33,7 +34,6 @@ function loadCollapsed(projectPath: string): Set<string> {
     return new Set()
   }
 }
-type PermanentTarget = { type: 'one'; id: string; title: string } | { type: 'all' }
 
 export function FileTree(): JSX.Element {
   const t = useT()
@@ -41,14 +41,13 @@ export function FileTree(): JSX.Element {
     projectPath,
     manifest,
     activeDocId,
+    layout,
     selectDocument,
+    openBesidePane,
     openCanvas,
     createTreeNode,
     renameTreeNode,
     trashNodes,
-    restoreFromTrash,
-    deleteFromTrash,
-    emptyTrash,
     moveTreeNode,
     duplicateTreeNode,
     showCombined,
@@ -56,7 +55,6 @@ export function FileTree(): JSX.Element {
   } = useProject()
 
   const tree = manifest?.tree ?? []
-  const trash = manifest?.trash ?? []
   const idx = useMemo(() => indexTree(tree), [tree])
 
   const [collapsed, setCollapsed] = useState<Set<string>>(() => (projectPath ? loadCollapsed(projectPath) : new Set()))
@@ -66,11 +64,9 @@ export function FileTree(): JSX.Element {
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ id: string; pos: DropPos } | null>(null)
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null)
-  const [confirmPermanent, setConfirmPermanent] = useState<PermanentTarget | null>(null)
   // Multi-selection: the set of selected nodes + an anchor for Shift-click ranges.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [anchorId, setAnchorId] = useState<string | null>(null)
-  const [trashOpen, setTrashOpen] = useState(false)
   // Nodes handed to the export dialog (null — dialog closed).
   const [exportIds, setExportIds] = useState<string[] | null>(null)
 
@@ -343,6 +339,7 @@ export function FileTree(): JSX.Element {
     // A private type: as text/plain, a row dropped into the editor by accident
     // would paste the node id into the chapter. The move itself uses dragId.
     e.dataTransfer.setData('application/x-leditor-node', node.id)
+    if (node.type === 'document') e.dataTransfer.setData(CHAPTER_DRAG, node.id)
   }
   const onDragOver = (e: React.DragEvent, node: TreeNode): void => {
     if (!dragId || dragId === node.id) return
@@ -463,6 +460,7 @@ export function FileTree(): JSX.Element {
     )
   }
 
+  const isOpen = (id: string): boolean => layout.panes.some((p) => p.docId === id)
   const menuNode = menu ? idx.nodeOf.get(menu.nodeId) : null
   const deleteCount = menu && selectedIds.has(menu.nodeId) ? selectedIds.size : 1
   const hasCanvas = useMemo(() => canvasesWithPath(tree).length > 0, [tree])
@@ -518,67 +516,6 @@ export function FileTree(): JSX.Element {
         <div className="tree__empty">{t('tree.notOpen')}</div>
       )}
 
-      {/* Trash: deleted nodes available for restoration. */}
-      {manifest && (
-        <div className="trash">
-          <button
-            type="button"
-            className="trash__header"
-            onClick={() => setTrashOpen((o) => !o)}
-          >
-            <Icon name={trashOpen ? 'chevronDown' : 'chevronRight'} size={12} className="trash__twisty" />
-            <Icon name="trash" size={13} className="trash__icon" />
-            <span className="trash__title">{t('tree.trash')}</span>
-            {trash.length > 0 && <span className="trash__count">{trash.length}</span>}
-          </button>
-          {trashOpen && (
-            <div className="trash__body">
-              {trash.length === 0 ? (
-                <div className="trash__empty">{t('tree.trashEmpty')}</div>
-              ) : (
-                <>
-                  <ul className="trash__list">
-                    {trash.map((item) => (
-                      <li className="trash__item" key={item.node.id}>
-                        <Icon name={NODE_ICONS[item.node.type]} size={14} className="tree__icon" />
-                        <span className="trash__label" title={item.node.title}>
-                          {item.node.title}
-                        </span>
-                        <button
-                          type="button"
-                          className="trash__act"
-                          title={t('tree.restore')}
-                          onClick={() => void restoreFromTrash(item.node.id)}
-                        >
-                          <Icon name="undo" size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="trash__act trash__act--danger"
-                          title={t('tree.deleteForever')}
-                          onClick={() =>
-                            setConfirmPermanent({ type: 'one', id: item.node.id, title: item.node.title })
-                          }
-                        >
-                          <Icon name="trash" size={13} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    className="trash__clear"
-                    onClick={() => setConfirmPermanent({ type: 'all' })}
-                  >
-                    {t('tree.emptyTrash')}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
       {menu && menuNode && (
         <ul
           ref={menuRef}
@@ -607,6 +544,17 @@ export function FileTree(): JSX.Element {
               >
                 {t('tree.newFolder')}
               </li>
+              {menuNode.type === 'document' && activeDocId && opensBeside(layout, menuNode.id) && !isOpen(menuNode.id) && (
+                <li
+                  className="ctx__item"
+                  onClick={() => {
+                    setMenu(null)
+                    openBesidePane(menuNode.id)
+                  }}
+                >
+                  {t('tree.openBeside')}
+                </li>
+              )}
               {menuNode.type === 'document' && hasCanvas && (
                 <li className="ctx__item" onClick={() => showOnCanvas(menuNode)}>
                   {t('tree.onCanvas')}
@@ -675,25 +623,6 @@ export function FileTree(): JSX.Element {
             setConfirmIds(null)
           }}
           onCancel={() => setConfirmIds(null)}
-        />
-      )}
-
-      {confirmPermanent && (
-        <ConfirmDialog
-          title={t('tree.deleteForever')}
-          message={
-            confirmPermanent.type === 'all'
-              ? t('tree.emptyTrashConfirm')
-              : t('tree.deleteForeverConfirm', { title: confirmPermanent.title })
-          }
-          confirmLabel={t('tree.deleteForever')}
-          danger
-          onConfirm={() => {
-            if (confirmPermanent.type === 'all') void emptyTrash()
-            else void deleteFromTrash(confirmPermanent.id)
-            setConfirmPermanent(null)
-          }}
-          onCancel={() => setConfirmPermanent(null)}
         />
       )}
     </div>

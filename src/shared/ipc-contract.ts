@@ -206,6 +206,8 @@ export const IpcChannels = {
 
   /** Installed app version. */
   updateAppVersion: 'update:appVersion',
+  /** The update status as it is now. */
+  updateCurrent: 'update:current',
   /** Manually trigger a check for updates (interactive: reports "up to date" too). */
   updateCheck: 'update:check',
   /** Quit and install a downloaded update. */
@@ -397,6 +399,8 @@ export interface AiApi {
 export interface UpdateApi {
   /** Installed app version (package.json version of the running build). */
   appVersion: () => Promise<string>
+  /** The status as it is now; later changes come through onStatus. */
+  current: () => Promise<UpdateStatus>
   /** Manually ask main to check for updates. Result arrives via onStatus. */
   check: () => Promise<void>
   /** Quit and install a downloaded update. */

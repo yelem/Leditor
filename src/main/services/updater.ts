@@ -8,6 +8,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { IpcChannels } from '@shared/ipc-contract'
 import type { UpdateStatus } from '@shared/update-types'
+import { notesBetween, parseNotes } from '@shared/whats-new'
 import { tMain } from '../i18n'
 
 autoUpdater.autoDownload = true
@@ -19,13 +20,19 @@ let checking = false
 // silent startup checks only surface something when there IS an update.
 let interactive = false
 
+let lastStatus: UpdateStatus = { state: 'idle' }
+
+/** For a window that opened after the status was sent. */
+export const updateStatus = (): UpdateStatus => lastStatus
+
 function broadcast(status: UpdateStatus): void {
+  lastStatus = status
   const win = getWindow()
   if (win && !win.isDestroyed()) win.webContents.send(IpcChannels.updateStatus, status)
 }
 
+/** With no window to show the update in (macOS), a system dialog asks. */
 function promptInstall(version: string): void {
-  const win = getWindow()
   const options = {
     type: 'info' as const,
     buttons: [tMain('update.restartNow'), tMain('update.later')],
@@ -34,10 +41,7 @@ function promptInstall(version: string): void {
     title: tMain('update.readyTitle'),
     message: tMain('update.readyMessage', { version })
   }
-  const promise = win
-    ? dialog.showMessageBox(win, options)
-    : dialog.showMessageBox(options)
-  void promise.then(({ response }) => {
+  void dialog.showMessageBox(options).then(({ response }) => {
     if (response === 0) autoUpdater.quitAndInstall()
   })
 }
@@ -74,8 +78,10 @@ export function initUpdater(getMainWindow: () => BrowserWindow | null): void {
 
   autoUpdater.on('update-downloaded', (info) => {
     checking = false
-    broadcast({ state: 'downloaded', version: info.version })
-    promptInstall(info.version)
+    const notes = notesBetween(parseNotes(info.releaseNotes), app.getVersion(), info.version)
+    broadcast({ state: 'downloaded', version: info.version, notes })
+    const win = getWindow()
+    if (!win || win.isDestroyed()) promptInstall(info.version)
   })
 
   autoUpdater.on('error', (err) => {

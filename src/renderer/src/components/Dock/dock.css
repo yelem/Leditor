@@ -5,6 +5,13 @@
   min-height: 0;
 }
 
+.dock__stack {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* Tabs and the panel they show; stacked groups share the side's height. */
 .dock__group {
   display: flex;

@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.41",
+  "version": "1.0.42",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -32,6 +32,7 @@
     "test:css": "node tests/ui-audit/css-lint.mjs",
     "test:behavior": "electron-vite build && node tests/ui-behavior/behavior.mjs",
     "test:canvas": "electron-vite build && node tests/ui-behavior/canvas.mjs",
+    "test:panes": "electron-vite build && node tests/ui-behavior/panes.mjs",
     "test:ai": "node tests/ai-unit/run.mjs"
   },
   "dependencies": {

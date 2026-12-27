@@ -9,6 +9,10 @@ directories:
 # every launch. The hook runs a real codesign pass with the ad-hoc identity, and
 # steps aside when CSC_LINK/CSC_NAME provide a genuine one.
 afterPack: scripts/adhoc-sign-mac.mjs
+# What is new, in every interface language: goes into latest.yml, where the
+# installed app reads it before it updates (see src/shared/whats-new.ts).
+releaseInfo:
+  releaseNotesFile: src/shared/whats-new.json
 publish:
   provider: github
   owner: yelem

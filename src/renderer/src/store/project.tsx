@@ -12,6 +12,17 @@ import type { NodeType, ProjectManifest, ProjectSettings } from '@shared/project
 import { findNode } from '@renderer/lib/tree'
 import { turnTo } from '@renderer/lib/center-transition'
 import { flushAll } from '@renderer/lib/flush-registry'
+import { dropUnwritten } from '@renderer/lib/chapter-io'
+import {
+  type PaneLayout,
+  activePane,
+  closePane,
+  dropMissing,
+  openBeside,
+  openInPanes,
+  parsePanes,
+  singlePane
+} from './panes'
 import { reloadCards, settleCards } from './cards'
 import { tGlobal } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -22,7 +33,8 @@ export type CombinedScope = { type: 'all' } | { type: 'folder'; id: string }
 interface ProjectState {
   projectPath: string | null
   manifest: ProjectManifest | null
-  activeDocId: string | null
+  /** Chapters open side by side. */
+  layout: PaneLayout
   busy: boolean
   error: string | null
   /** Active combined view (or null — the regular editor). */
@@ -40,12 +52,18 @@ interface ProjectState {
 }
 
 interface ProjectContextValue extends ProjectState {
+  /** The chapter in the active pane. */
+  activeDocId: string | null
   createProject: () => Promise<void>
   openProject: () => Promise<void>
   /** Open a project by a known path (drag-and-drop / association). */
   openProjectByPath: (path: string) => Promise<void>
   closeProject: () => void
   selectDocument: (nodeId: string) => void
+  /** Open a chapter next to a pane (the active one), side by side with it. */
+  openBesidePane: (nodeId: string, paneId?: string, side?: 'before' | 'after') => void
+  activatePane: (paneId: string) => void
+  closeEditorPane: (paneId: string) => void
   /** Open a canvas; `itemId` — brought to the middle and selected. */
   openCanvas: (nodeId: string, itemId?: string) => void
   /** Leave the canvas for the chapter that was open. */
@@ -103,12 +121,21 @@ export const NEW_NODE_TITLE = {
 
 const LAST_PROJECT_KEY = 'book-editor.lastProjectPath'
 const lastCanvasKey = (projectPath: string): string => `book-editor.lastCanvas:${projectPath}`
+const panesKey = (projectPath: string): string => `book-editor.panes:${projectPath}`
+
+function readJson(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
 const lastDocKey = (projectPath: string): string => `book-editor.lastDoc:${projectPath}`
 
 const INITIAL_STATE: ProjectState = {
   projectPath: null,
   manifest: null,
-  activeDocId: null,
+  layout: singlePane(null),
   busy: false,
   error: null,
   combinedScope: null,
@@ -145,16 +172,19 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const applyOpened = useCallback(
     (result: { projectPath: string; manifest: ProjectManifest }) => {
       localStorage.setItem(LAST_PROJECT_KEY, result.projectPath)
-      // Restore the last open chapter if it still exists.
-      const lastDoc = localStorage.getItem(lastDocKey(result.projectPath))
-      const activeDocId = lastDoc && findNode(result.manifest.tree, lastDoc) ? lastDoc : null
+      // Restore the open chapters that still exist.
+      const layout = parsePanes(
+        readJson(panesKey(result.projectPath)),
+        localStorage.getItem(lastDocKey(result.projectPath)),
+        (id) => findNode(result.manifest.tree, id) !== null
+      )
       const lastCanvas = localStorage.getItem(lastCanvasKey(result.projectPath))
       const canvasId =
         lastCanvas && findNode(result.manifest.tree, lastCanvas)?.type === 'canvas' ? lastCanvas : null
       setState({
         projectPath: result.projectPath,
         manifest: result.manifest,
-        activeDocId,
+        layout,
         busy: false,
         error: null,
         combinedScope: null,
@@ -255,13 +285,14 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       // Reset the active document and flush pending autosaves BEFORE the
       // restore — otherwise the editor's debounce timer could fire after the
       // files are replaced and overwrite the restored state with old content.
-      setState((s) => ({ ...s, activeDocId: null, canvasId: null }))
+      setState((s) => ({ ...s, layout: singlePane(null), canvasId: null }))
       await flushAll()
+      dropUnwritten()
       const manifest = await window.api.backup.restore(path, id)
       setState((s) => ({
         ...s,
         manifest,
-        activeDocId: null,
+        layout: singlePane(null),
         canvasId: null,
         returnCanvasId: null,
         restoreCount: s.restoreCount + 1
@@ -273,16 +304,48 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
 
   const selectDocument = useCallback((nodeId: string, returnTo?: string) => {
     const path = stateRef.current.projectPath
-    if (path) {
-      localStorage.setItem(lastDocKey(path), nodeId)
-      localStorage.removeItem(lastCanvasKey(path))
-    }
+    if (path) localStorage.removeItem(lastCanvasKey(path))
     // Selecting a document exits the combined view, the board and the canvas.
     const apply = (): void =>
-      setState((s) => ({ ...s, ...CENTER_CLEAR, activeDocId: nodeId, returnCanvasId: returnTo ?? null }))
+      setState((s) => ({
+        ...s,
+        ...CENTER_CLEAR,
+        layout: openInPanes(s.layout, nodeId),
+        returnCanvasId: returnTo ?? null
+      }))
     if (stateRef.current.canvasId) turnTo('text', apply)
     else apply()
   }, [])
+
+  const openBesidePane = useCallback((nodeId: string, paneId?: string, side: 'before' | 'after' = 'after') => {
+    const path = stateRef.current.projectPath
+    if (path) localStorage.removeItem(lastCanvasKey(path))
+    const apply = (): void =>
+      setState((s) => ({
+        ...s,
+        ...CENTER_CLEAR,
+        layout: openBeside(s.layout, nodeId, paneId ?? s.layout.activeId, side)
+      }))
+    if (stateRef.current.canvasId) turnTo('text', apply)
+    else apply()
+  }, [])
+
+  const activatePane = useCallback((paneId: string) => {
+    setState((s) => (s.layout.activeId === paneId ? s : { ...s, layout: { ...s.layout, activeId: paneId } }))
+  }, [])
+
+  const closeEditorPane = useCallback((paneId: string) => {
+    setState((s) => ({ ...s, layout: closePane(s.layout, paneId) }))
+  }, [])
+
+  // The open chapters come back with the project.
+  const { projectPath, layout } = state
+  useEffect(() => {
+    const doc = activePane(layout).docId
+    if (!projectPath || !doc) return
+    localStorage.setItem(lastDocKey(projectPath), doc)
+    localStorage.setItem(panesKey(projectPath), JSON.stringify(layout))
+  }, [projectPath, layout])
 
   const openCanvas = useCallback((nodeId: string, itemId?: string) => {
     const path = stateRef.current.projectPath
@@ -387,7 +450,9 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
           ...s,
           manifest,
           // A new chapter takes the place of an open canvas.
-          ...(type === 'document' ? { activeDocId: nodeId, canvasId: null, returnCanvasId: null } : {})
+          ...(type === 'document'
+            ? { layout: openInPanes(s.layout, nodeId), canvasId: null, returnCanvasId: null }
+            : {})
         }))
         if (type === 'canvas') openCanvas(nodeId)
         return nodeId
@@ -410,18 +475,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     }
   }, [])
 
-  // The active document may be in the trash now — reset it if it left the tree.
+  // An open chapter may be in the trash now: its pane closes.
   const applyTreeManifest = useCallback((manifest: ProjectManifest): void => {
     setState((s) => {
-      const activeStillExists = s.activeDocId
-        ? findNode(manifest.tree, s.activeDocId) !== null
-        : false
       const canvas = (id: string | null): string | null =>
         id && findNode(manifest.tree, id) ? id : null
       return {
         ...s,
         manifest,
-        activeDocId: activeStillExists ? s.activeDocId : null,
+        layout: dropMissing(s.layout, (id) => findNode(manifest.tree, id) !== null),
         canvasId: canvas(s.canvasId),
         returnCanvasId: canvas(s.returnCanvasId)
       }
@@ -514,11 +576,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const value = useMemo<ProjectContextValue>(
     () => ({
       ...state,
+      activeDocId: activePane(state.layout).docId,
       createProject,
       openProject,
       openProjectByPath,
       closeProject,
       selectDocument,
+      openBesidePane,
+      activatePane,
+      closeEditorPane,
       openCanvas,
       closeCanvas,
       openFromCanvas,
@@ -550,6 +616,9 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       openProjectByPath,
       closeProject,
       selectDocument,
+      openBesidePane,
+      activatePane,
+      closeEditorPane,
       openCanvas,
       closeCanvas,
       openFromCanvas,

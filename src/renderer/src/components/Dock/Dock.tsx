@@ -6,6 +6,7 @@ import type { TranslationKey } from '@shared/i18n'
 import { FileTree } from '@renderer/components/FileTree'
 import { ProjectSearch } from '@renderer/components/Search/ProjectSearch'
 import { ChatPanel } from '@renderer/components/ChatPanel'
+import { Trash } from '@renderer/components/Trash/Trash'
 import { NotesPanel } from '@renderer/components/NotesPanel'
 import { ActionsSlot } from './dock-actions'
 import './dock.css'
@@ -51,16 +52,21 @@ const MIN_GROUP_HEIGHT = 120
 /** One side: its groups, top to bottom, with dividers between them. */
 export function DockColumn({ side }: { side: DockSide }): JSX.Element {
   const { dock } = useUi()
+  // Below every panel of the left side; on the right when all of them are there.
+  const withTrash = side === (dock.left.length > 0 ? 'left' : 'right')
   // Shares of the whole: below 1 in all, flex-grow would leave a part empty.
   const total = dock[side].reduce((n, g) => n + g.size, 0)
   return (
     <div className="dock">
-      {dock[side].map((group, i) => (
-        <Fragment key={group.id}>
-          {i > 0 && <StackDivider side={side} upper={dock[side][i - 1]} />}
-          <DockGroupView side={side} group={group} share={(group.size / total) * 100} />
-        </Fragment>
-      ))}
+      <div className="dock__stack">
+        {dock[side].map((group, i) => (
+          <Fragment key={group.id}>
+            {i > 0 && <StackDivider side={side} upper={dock[side][i - 1]} />}
+            <DockGroupView side={side} group={group} share={(group.size / total) * 100} />
+          </Fragment>
+        ))}
+      </div>
+      {withTrash && <Trash />}
     </div>
   )
 }
