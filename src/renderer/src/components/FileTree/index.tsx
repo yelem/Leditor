@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { NodeType, TreeNode } from '@shared/project-types'
 import { NEW_NODE_TITLE, useProject } from '@renderer/store'
 import { canvasesWithPath, indexTree, isDescendant } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { DockActions } from '@renderer/components/Dock/dock-actions'
+import { StatsDialog } from '@renderer/components/Stats/StatsDialog'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
 import { getScrollPosition, persistScrollPositions, setScrollPosition } from '@renderer/components/Editor/scroll-memory'
 import { registerFlusher } from '@renderer/lib/flush-registry'
@@ -60,7 +62,7 @@ export function FileTree(): JSX.Element {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => (projectPath ? loadCollapsed(projectPath) : new Set()))
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
-  const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string | null } | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ id: string; pos: DropPos } | null>(null)
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null)
@@ -69,6 +71,8 @@ export function FileTree(): JSX.Element {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // Nodes handed to the export dialog (null — dialog closed).
   const [exportIds, setExportIds] = useState<string[] | null>(null)
+  // Nodes whose statistics are shown (null — dialog closed).
+  const [statsIds, setStatsIds] = useState<string[] | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -268,20 +272,20 @@ export function FileTree(): JSX.Element {
     const { parentId, index } = createTargetFor(nodeId)
     void handleCreate(parentId, type, index)
   }
-  // Deletion honors multi-selection: if the node is in a selection of >1, delete all.
+  /** What a menu entry acts on: the whole selection, when the node is in one. */
+  const targetsOf = (nodeId: string): string[] =>
+    selectedIds.has(nodeId) && selectedIds.size > 1 ? [...selectedIds] : [nodeId]
   const requestDelete = (nodeId: string): void => {
     setMenu(null)
-    const targets = selectedIds.has(nodeId) && selectedIds.size > 1 ? [...selectedIds] : [nodeId]
-    setConfirmIds(targets)
+    setConfirmIds(targetsOf(nodeId))
   }
   const handleDuplicate = (node: TreeNode): void => {
     setMenu(null)
     void duplicateTreeNode(node.id)
   }
-  // Export honors multi-selection, like deletion does.
   const requestExport = (nodeId: string): void => {
     setMenu(null)
-    setExportIds(selectedIds.has(nodeId) && selectedIds.size > 1 ? [...selectedIds] : [nodeId])
+    setExportIds(targetsOf(nodeId))
   }
 
   /** Show a chapter on the canvas it is on, or put it on the book's one. */
@@ -461,8 +465,9 @@ export function FileTree(): JSX.Element {
   }
 
   const isOpen = (id: string): boolean => layout.panes.some((p) => p.docId === id)
-  const menuNode = menu ? idx.nodeOf.get(menu.nodeId) : null
-  const deleteCount = menu && selectedIds.has(menu.nodeId) ? selectedIds.size : 1
+  const menuNode = menu?.nodeId ? idx.nodeOf.get(menu.nodeId) : null
+  const deleteCount = menuNode && selectedIds.has(menuNode.id) ? selectedIds.size : 1
+  const countOf = (label: string): string => (deleteCount > 1 ? `${label} (${deleteCount})` : label)
   const hasCanvas = useMemo(() => canvasesWithPath(tree).length > 0, [tree])
   const confirmTitle =
     confirmIds && confirmIds.length === 1 ? idx.nodeOf.get(confirmIds[0])?.title ?? '' : ''
@@ -505,6 +510,11 @@ export function FileTree(): JSX.Element {
             if (dragId) e.preventDefault()
           }}
           onDrop={onRootDrop}
+          // Beside the rows: a new chapter or folder at the end of the book.
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenu({ x: e.clientX, y: e.clientY, nodeId: null })
+          }}
         >
           {tree.some((n) => n.type !== 'canvas') ? (
             <ul className="tree__root">{tree.map((node) => renderNode(node, 0))}</ul>
@@ -516,7 +526,20 @@ export function FileTree(): JSX.Element {
         <div className="tree__empty">{t('tree.notOpen')}</div>
       )}
 
-      {menu && menuNode && (
+      {/* Outside the panel: its zoom would move a menu placed by the pointer. */}
+      {menu && menu.nodeId === null && createPortal(
+        <ul ref={menuRef} className="ctx" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          <li className="ctx__item" onClick={() => void handleCreate(null, 'document')}>
+            {t('tree.newDocument')}
+          </li>
+          <li className="ctx__item" onClick={() => void handleCreate(null, 'folder')}>
+            {t('tree.newFolder')}
+          </li>
+        </ul>,
+        document.body
+      )}
+
+      {menu && menuNode && createPortal(
         <ul
           ref={menuRef}
           className="ctx"
@@ -592,6 +615,26 @@ export function FileTree(): JSX.Element {
               <li className="ctx__sep" />
             </>
           )}
+          {deleteCount > 1 && (
+            <li
+              className="ctx__item"
+              onClick={() => {
+                setMenu(null)
+                showCombined({ type: 'picked', ids: targetsOf(menuNode.id) })
+              }}
+            >
+              {countOf(t('combined.title'))}
+            </li>
+          )}
+          <li
+            className="ctx__item"
+            onClick={() => {
+              setMenu(null)
+              setStatsIds(targetsOf(menuNode.id))
+            }}
+          >
+            {countOf(t('stats.title'))}
+          </li>
           <li className="ctx__item" onClick={() => requestExport(menuNode.id)}>
             {deleteCount > 1 ? t('tree.exportN', { n: deleteCount }) : t('tree.export')}
           </li>
@@ -599,14 +642,18 @@ export function FileTree(): JSX.Element {
           <li className="ctx__item ctx__item--danger" onClick={() => requestDelete(menuNode.id)}>
             {deleteCount > 1 ? t('tree.deleteN', { n: deleteCount }) : t('tree.delete')}
           </li>
-        </ul>
+        </ul>,
+        document.body
       )}
 
-      {exportIds && (
-        <ExportDialog selectionIds={exportIds} onClose={() => setExportIds(null)} />
+      {exportIds && createPortal(
+        <ExportDialog selectionIds={exportIds} onClose={() => setExportIds(null)} />,
+        document.body
       )}
 
-      {confirmIds && (
+      {statsIds && createPortal(<StatsDialog only={statsIds} onClose={() => setStatsIds(null)} />, document.body)}
+
+      {confirmIds && createPortal(
         <ConfirmDialog
           title={t('tree.deleteTitle')}
           message={
@@ -623,7 +670,8 @@ export function FileTree(): JSX.Element {
             setConfirmIds(null)
           }}
           onCancel={() => setConfirmIds(null)}
-        />
+        />,
+        document.body
       )}
     </div>
   )

@@ -229,64 +229,66 @@ export function NotesPanel(): JSX.Element {
         {tb('listOrdered', t('fmt.orderedList'), () => chain()?.toggleOrderedList().run(), editor?.isActive('orderedList'))}
         {tb('quote', t('fmt.quote'), () => chain()?.toggleBlockquote().run(), editor?.isActive('blockquote'))}
 
-        <button
-          type="button"
-          className={`notes__fontsize-btn${fontSizeOpen ? ' is-active' : ''}`}
-          aria-expanded={fontSizeOpen}
-          title={t('notes.fontSizeAllTooltip')}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setFontSizeOpen((v) => !v)}
-        >
-          {t('notes.fontSizeBtn')}
-        </button>
+        <div className="notes__sizes">
+          <button
+            type="button"
+            className={`notes__fontsize-btn${fontSizeOpen ? ' is-active' : ''}`}
+            aria-expanded={fontSizeOpen}
+            title={t('notes.fontSizeAllTooltip')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setFontSizeOpen((v) => !v)}
+          >
+            {t('notes.fontSizeBtn')}
+          </button>
 
-        {fontSizeOpen && (
-          <div className="notes__fontsize-pop" ref={fontSizeRef}>
-            <NumberField
-              presets={FONT_PX_PRESETS}
-              value={notesFontSize}
-              min={10}
-              max={32}
-              suffix="px"
-              onCommit={(v) => updateSettings({ notesFontSize: v })}
-            />
-          </div>
-        )}
+          {fontSizeOpen && (
+            <div className="notes__fontsize-pop" ref={fontSizeRef}>
+              <NumberField
+                presets={FONT_PX_PRESETS}
+                value={notesFontSize}
+                min={10}
+                max={32}
+                suffix="px"
+                onCommit={(v) => updateSettings({ notesFontSize: v })}
+              />
+            </div>
+          )}
 
-        <button
-          type="button"
-          className={`notes__fontsize-btn${selFontSizeOpen ? ' is-active' : ''}`}
-          aria-expanded={selFontSizeOpen}
-          title={t('notes.selectionFontSizeTooltip')}
-          disabled={!hasSelection}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setSelFontSizeOpen((v) => !v)}
-        >
-          {t('notes.selectionFontSizeBtn')}
-        </button>
+          <button
+            type="button"
+            className={`notes__fontsize-btn${selFontSizeOpen ? ' is-active' : ''}`}
+            aria-expanded={selFontSizeOpen}
+            title={t('notes.selectionFontSizeTooltip')}
+            disabled={!hasSelection}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSelFontSizeOpen((v) => !v)}
+          >
+            {t('notes.selectionFontSizeBtn')}
+          </button>
 
-        {selFontSizeOpen && (
-          <div className="notes__fontsize-pop" ref={selFontSizeRef}>
-            <NumberField
-              presets={FONT_PX_PRESETS}
-              value={selectionFontSize ? parseInt(selectionFontSize, 10) : notesFontSize}
-              min={10}
-              max={72}
-              suffix="px"
-              onCommit={(v) => editor?.chain().focus().setFontSize(`${v}px`).run()}
-            />
-            {selectionFontSize && (
-              <button
-                type="button"
-                className="settings__minor-btn"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => editor?.chain().focus().unsetFontSize().run()}
-              >
-                {t('notes.resetFontSize')}
-              </button>
-            )}
-          </div>
-        )}
+          {selFontSizeOpen && (
+            <div className="notes__fontsize-pop" ref={selFontSizeRef}>
+              <NumberField
+                presets={FONT_PX_PRESETS}
+                value={selectionFontSize ? parseInt(selectionFontSize, 10) : notesFontSize}
+                min={10}
+                max={72}
+                suffix="px"
+                onCommit={(v) => editor?.chain().focus().setFontSize(`${v}px`).run()}
+              />
+              {selectionFontSize && (
+                <button
+                  type="button"
+                  className="settings__minor-btn"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => editor?.chain().focus().unsetFontSize().run()}
+                >
+                  {t('notes.resetFontSize')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="notes__editor" style={{ '--notes-font-size': `${notesFontSize}px` } as CSSProperties}>

@@ -28,7 +28,14 @@ import { tGlobal } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 
 /** Scope of the combined single-page view. */
-export type CombinedScope = { type: 'all' } | { type: 'folder'; id: string }
+export type CombinedScope =
+  | { type: 'all' }
+  | { type: 'folder'; id: string }
+  /** Chapters and folders picked in the tree. */
+  | { type: 'picked'; ids: string[] }
+
+/** Scope of the card board. */
+export type BoardScope = Exclude<CombinedScope, { type: 'picked' }>
 
 interface ProjectState {
   projectPath: string | null
@@ -39,8 +46,8 @@ interface ProjectState {
   error: string | null
   /** Active combined view (or null — the regular editor). */
   combinedScope: CombinedScope | null
-  /** Active card board (or null). Same scopes as the combined view. */
-  boardScope: CombinedScope | null
+  /** Active card board (or null). */
+  boardScope: BoardScope | null
   /** Open canvas (or null). */
   canvasId: string | null
   /** What to show on the open canvas: an item id, once per `seq`. */
@@ -108,7 +115,7 @@ interface ProjectContextValue extends ProjectState {
   /** Close the combined view. */
   closeCombined: () => void
   /** Open the card board (everything/one folder). */
-  showBoard: (scope: CombinedScope) => void
+  showBoard: (scope: BoardScope) => void
   /** Close the card board. */
   closeBoard: () => void
   /** Set a chapter's synopsis (empty text clears it). */
@@ -398,7 +405,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     setState((s) => ({ ...s, ...CENTER_CLEAR, combinedScope: scope }))
   }, [])
 
-  const showBoard = useCallback((scope: CombinedScope) => {
+  const showBoard = useCallback((scope: BoardScope) => {
     setState((s) => ({ ...s, ...CENTER_CLEAR, boardScope: scope }))
   }, [])
 

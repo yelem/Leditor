@@ -50,8 +50,14 @@
   background: var(--bg-panel);
 }
 
-.notes__fontsize-btn {
+/* The two size buttons keep together at the right, also on a second line. */
+.notes__sizes {
+  display: flex;
+  gap: 2px;
   margin-left: auto;
+}
+
+.notes__fontsize-btn {
   padding: 0 8px;
   height: 28px;
   font-size: 12px;

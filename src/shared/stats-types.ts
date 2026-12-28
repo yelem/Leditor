@@ -8,6 +8,9 @@ export interface WritingDay {
   added: number
   /** Words removed across all saves of the day. */
   removed: number
+  /** The same in characters. Not in the days recorded before 1.0.46. */
+  addedChars?: number
+  removedChars?: number
   /** Minutes in which at least one save happened (≈ time spent writing). */
   minutes: number
 }
@@ -16,6 +19,8 @@ export interface WritingDay {
 export interface DocDay {
   added: number
   removed: number
+  addedChars?: number
+  removedChars?: number
 }
 
 /** Writing activity of one chapter. */

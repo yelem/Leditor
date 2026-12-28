@@ -20,6 +20,7 @@ import { sliceToPlainText } from './plain-text-clipboard'
 import { setPagination } from './pagination'
 import { setImageContext } from './image'
 import { resetEditorContent } from '@renderer/lib/editor-reset'
+import { DocTitle } from './DocTitle'
 import { FindBar } from './FindBar'
 import { SuggestionsReview } from './SuggestionsReview'
 import {
@@ -538,6 +539,8 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   useEffect(() => {
     if (!active) return
     return window.api.editor.onAiAction((kind) => {
+      // Called on the chapter's name: the selection in the text is not what was meant.
+      if (document.activeElement?.closest('.editor__doc-title')) return
       void runAction(kind)
     })
   }, [active, runAction])
@@ -603,7 +606,9 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     settings.fontSize,
     settings.lineHeight,
     settings.editorWidth,
-    loadedDocId
+    loadedDocId,
+    // A longer name may take another line.
+    docTitle
   ])
 
   // A chapter that has not been edited since it was opened is on disk as it
@@ -671,7 +676,12 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       >
         {chapterId ? (
           <div className="editor__page" style={pageStyle}>
-            <h1 className="editor__doc-title">{docTitle ?? t('editor.document')}</h1>
+            <DocTitle
+              key={chapterId}
+              id={chapterId}
+              title={docTitle ?? t('editor.document')}
+              onLeave={() => editor?.commands.focus('start')}
+            />
             <EditorContent editor={editor} />
           </div>
         ) : (

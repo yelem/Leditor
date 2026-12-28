@@ -1,6 +1,7 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useUi, type DockGroup, type DockSide, type PanelId } from '@renderer/store'
 import { useDrag } from '@renderer/components/Layout/useDrag'
+import { onZoomWheel, zoomKey } from '@renderer/lib/zoom-input'
 import { useT } from '@renderer/lib/i18n'
 import type { TranslationKey } from '@shared/i18n'
 import { FileTree } from '@renderer/components/FileTree'
@@ -17,6 +18,8 @@ import './dock.css'
  * group's strip or the middle of its body (one more tab there), to the top or
  * bottom of a body (a group of its own above or below), or onto an edge of the
  * window when that side is hidden or empty.
+ *
+ * Ctrl and the wheel over a panel change the size of its contents.
  */
 
 /** Private drag type: a tab dropped on the editor must not paste anything. */
@@ -108,8 +111,14 @@ const BODY_DROP_LABEL: Record<BodyDrop, TranslationKey> = {
 /** One group: tab strip with the panel's actions, and the active panel. */
 function DockGroupView({ side, group, share }: { side: DockSide; group: DockGroup; share: number }): JSX.Element {
   const t = useT()
-  const { activatePanel, movePanel, panelDrag, setPanelDrag } = useUi()
+  const { activatePanel, movePanel, panelDrag, setPanelDrag, panelZoom, zoomPanel } = useUi()
   const { tabs: ids, active } = group
+  const zoom = panelZoom[active] ?? 1
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEffect(
+    () => (bodyRef.current ? onZoomWheel(bodyRef.current, (step) => zoomPanel(active, step)) : undefined),
+    [active, zoomPanel]
+  )
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   // Insertion point while a tab hovers the strip (index among the tabs).
   const [insertAt, setInsertAt] = useState<number | null>(null)
@@ -147,29 +156,28 @@ function DockGroupView({ side, group, share }: { side: DockSide; group: DockGrou
 
   return (
     <section className="dock__group" style={{ flexGrow: share }}>
-      <div className="panel__header dock__header">
-        <div
-          ref={stripRef}
-          className="dock__tabs"
-          role="tablist"
-          onDragOver={(e) => {
-            if (!isPanelDrag(e)) return
-            e.preventDefault()
-            e.dataTransfer.dropEffect = 'move'
-            setInsertAt(indexAt(e.clientX))
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInsertAt(null)
-          }}
-          onDrop={(e) => {
-            if (!isPanelDrag(e)) return
-            e.preventDefault()
-            if (panelDrag) {
-              movePanel(panelDrag, { side, groupId: group.id, index: indexAt(e.clientX) })
-            }
-            endDrag()
-          }}
-        >
+      {/* The whole header takes a tab, not only the strip of the tabs. */}
+      <div
+        className={`panel__header dock__header${insertAt !== null ? ' is-drop' : ''}`}
+        onDragOver={(e) => {
+          if (!isPanelDrag(e)) return
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'move'
+          setInsertAt(indexAt(e.clientX))
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInsertAt(null)
+        }}
+        onDrop={(e) => {
+          if (!isPanelDrag(e)) return
+          e.preventDefault()
+          if (panelDrag) {
+            movePanel(panelDrag, { side, groupId: group.id, index: indexAt(e.clientX) })
+          }
+          endDrag()
+        }}
+      >
+        <div ref={stripRef} className="dock__tabs" role="tablist">
           {ids.map((id, i) => (
             <button
               key={id}
@@ -197,15 +205,36 @@ function DockGroupView({ side, group, share }: { side: DockSide; group: DockGrou
             </button>
           ))}
         </div>
-        <div className="dock__actions" ref={setSlot} />
+        <div className="dock__tail">
+          {zoom !== 1 && (
+            <button
+              type="button"
+              className="dock__zoom"
+              title={t('editor.zoomTitle')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => zoomPanel(active, null)}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+          )}
+          <div className="dock__actions" ref={setSlot} />
+        </div>
       </div>
       <div
+        ref={bodyRef}
         className="dock__body"
+        onKeyDown={(e) => {
+          // Not from a dialog of the panel: it is elsewhere on the page.
+          const step = e.currentTarget.contains(e.target as Node) ? zoomKey(e) : null
+          if (step === null) return
+          e.preventDefault()
+          zoomPanel(active, step === 'reset' ? null : step)
+        }}
         onDragOver={(e) => {
           if (!isPanelDrag(e)) return
           const at = bodyDropAt(e)
           setBodyDrop(at)
-          if (!at) return
+          // Taken also where it would change nothing: a "no entry" sign reads as a fault.
           e.preventDefault()
           e.dataTransfer.dropEffect = 'move'
         }}
@@ -224,7 +253,9 @@ function DockGroupView({ side, group, share }: { side: DockSide; group: DockGrou
         }}
       >
         <ActionsSlot.Provider value={slot}>
-          <PanelBody id={active} />
+          <div className="dock__content" style={{ zoom }}>
+            <PanelBody id={active} />
+          </div>
         </ActionsSlot.Provider>
         {bodyDrop && (
           <div className={`dock__drop dock__drop--${bodyDrop}`}>

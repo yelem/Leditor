@@ -434,11 +434,18 @@ function CanvasStage({
     return { x: Math.round(spot.x), y: Math.round(spot.y) }
   }
 
-  const add = (made: CanvasItem[], back = false): void => {
-    actions.apply(back ? [...made, ...actions.get()] : [...actions.get(), ...made])
+  const add = (made: CanvasItem[]): void => {
+    actions.apply([...actions.get(), ...made])
     setSelected(new Set(made.map((i) => i.id)))
     setToolState('select')
     stageRef.current?.focus({ preventScroll: true })
+  }
+
+  /** What was drawn with a tool: the tool stays for the next one, until Escape. */
+  const addDrawn = (item: CanvasItem): void => {
+    // A frame goes behind what it holds.
+    actions.apply(item.type === 'frame' ? [item, ...actions.get()] : [...actions.get(), item])
+    setSelected(new Set([item.id]))
   }
 
   const textLook = tools.text
@@ -455,7 +462,6 @@ function CanvasStage({
   const addText = (at: Point, w = 260): void => {
     const item: CanvasItem = { id: newId(), type: 'text', ...textLook, x: at.x, y: at.y, w, h: textLook.fontSize * 1.4, doc: emptyRich() }
     actions.live([...actions.get(), item])
-    setToolState('select')
     setSelected(new Set([item.id]))
     setEditing({ id: item.id, kind: 'rich' })
   }
@@ -475,7 +481,6 @@ function CanvasStage({
       doc: emptyRich()
     }
     actions.live([...actions.get(), item])
-    setToolState('select')
     setSelected(new Set([item.id]))
     setEditing({ id: item.id, kind: 'rich' })
   }
@@ -692,6 +697,16 @@ function CanvasStage({
       inkFrame.current = requestAnimationFrame(drawInk)
       return
     }
+    if (tool === 'note' || tool === 'text') {
+      // A press on one that is there already: it is typed in, not covered.
+      const there = itemAt(items, w, slack(), links, (i) => !i.locked, viewRef.current.z)
+      if (there?.type === tool) {
+        startEdit(there)
+        return
+      }
+    }
+    // What was drawn last is let go of by the next one.
+    if (tool !== 'select') setSelected(new Set())
     if (tool === 'shape' || tool === 'frame' || tool === 'text') {
       setGesture({ type: 'draw', what: tool, start: w, end: w })
       return
@@ -924,29 +939,30 @@ function CanvasStage({
         }
         const size0 = g.what === 'frame' ? { w: 480, h: 320 } : { w: 160, h: 100 }
         const box = clicked ? { x: g.start.x - size0.w / 2, y: g.start.y - size0.h / 2, ...size0 } : r
-        if (g.what === 'frame') add([{ id: newId(), type: 'frame', title: '', color: 'gray', ...box }], true)
+        if (g.what === 'frame') addDrawn({ id: newId(), type: 'frame', title: '', color: 'gray', ...box })
         else {
-          add([
-            {
-              id: newId(),
-              type: 'shape',
-              ...textLook,
-              fontSize: 16,
-              color: 'ink',
-              align: 'center',
-              ...tools.shape,
-              opacity: 1,
-              ...box,
-              doc: emptyRich()
-            }
-          ])
+          addDrawn({
+            id: newId(),
+            type: 'shape',
+            ...textLook,
+            fontSize: 16,
+            color: 'ink',
+            align: 'center',
+            ...tools.shape,
+            opacity: 1,
+            ...box,
+            doc: emptyRich()
+          })
         }
         return
       }
       case 'link': {
         const to: LinkEnd = g.target ? { item: g.target } : g.to
         if (!g.target && Math.hypot(g.to.x - g.start.x, g.to.y - g.start.y) * v.z < DRAG_START * 3) return
-        add([{ id: newId(), type: 'link', x: 0, y: 0, w: 0, h: 0, from: g.from, to, label: '', ...tools.link }])
+        const link: CanvasItem = { id: newId(), type: 'link', x: 0, y: 0, w: 0, h: 0, from: g.from, to, label: '', ...tools.link }
+        // Pulled from a selected item, without the tool.
+        if (tool === 'link') addDrawn(link)
+        else add([link])
         return
       }
       case 'end': {

@@ -252,7 +252,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         await writeDocument(projectPath, nodeId, content)
         await rememberDocumentStats(projectPath, nodeId, content)
         // Statistics must never make a save fail.
-        await recordSave(projectPath, nodeId, before?.words ?? 0, countDocument(content).words).catch(
+        await recordSave(projectPath, nodeId, before ?? { words: 0, chars: 0 }, countDocument(content)).catch(
           () => undefined
         )
       })

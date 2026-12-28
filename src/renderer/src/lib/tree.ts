@@ -61,6 +61,20 @@ export function collectDocuments(tree: TreeNode[]): Array<{ id: string; title: s
   return out
 }
 
+/** Documents among the picked nodes and inside them, each once, in tree order. */
+export function documentsIn(tree: TreeNode[], ids: ReadonlySet<string>): Array<{ id: string; title: string }> {
+  const out: Array<{ id: string; title: string }> = []
+  const walk = (nodes: TreeNode[], inside: boolean): void => {
+    for (const n of nodes) {
+      const picked = inside || ids.has(n.id)
+      if (picked && n.type === 'document') out.push({ id: n.id, title: n.title })
+      walk(n.children, picked)
+    }
+  }
+  walk(tree, false)
+  return out
+}
+
 /** Documents in tree order with the path of folders above them ("Part 1 / Act 2"). */
 export function documentsWithPath(tree: TreeNode[]): Array<{ id: string; title: string; path: string }> {
   const out: Array<{ id: string; title: string; path: string }> = []

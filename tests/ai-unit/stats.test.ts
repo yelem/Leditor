@@ -4,7 +4,10 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import {
+  charsEstimated,
   dayKey,
+  daysIn,
+  daysOfDocs,
   addDays,
   periodSummary,
   sortChapters,
@@ -13,8 +16,11 @@ import {
   YEAR_WEEKS
 } from '../../src/shared/stats-model'
 import { readWritingLog, recordSave, DOC_DAYS_KEPT } from '../../src/main/services/writing-log'
+import type { ProjectStats } from '../../src/shared/project-types'
 import type { DocActivity, WritingDay } from '../../src/shared/stats-types'
 
+/** Counts of a text whose words are five letters and a space. */
+const n = (words: number): ProjectStats => ({ words, chars: words * 6 })
 const day = (added: number, minutes = 0): WritingDay => ({ added, removed: 0, minutes })
 
 test('weekStart: Monday-first and Sunday-first weeks', () => {
@@ -102,20 +108,20 @@ test('recordSave: per-chapter activity, old logs and pruning', async () => {
     assert.deepEqual(old.docs, {})
 
     const t0 = new Date(2026, 11, 17, 10, 0, 30)
-    await recordSave(dir, 'ch1', 100, 160, t0)
-    await recordSave(dir, 'ch1', 160, 150, new Date(2026, 11, 17, 10, 0, 50)) // same minute, count changed
-    await recordSave(dir, 'ch2', 10, 10, new Date(2026, 11, 17, 10, 5, 0)) // text edit, same count
+    await recordSave(dir, 'ch1', n(100), n(160), t0)
+    await recordSave(dir, 'ch1', n(160), n(150), new Date(2026, 11, 17, 10, 0, 50)) // same minute, count changed
+    await recordSave(dir, 'ch2', n(10), n(10), new Date(2026, 11, 17, 10, 5, 0)) // text edit, same count
     const log = await readWritingLog(dir)
     assert.equal(log.days['2026-01-01'].added, 5)
-    assert.deepEqual(log.days['2026-12-17'], { added: 60, removed: 10, minutes: 2 })
-    assert.deepEqual(log.docs!.ch1.days['2026-12-17'], { added: 60, removed: 10 })
+    assert.deepEqual(log.days['2026-12-17'], { added: 60, removed: 10, minutes: 2, addedChars: 360, removedChars: 60 })
+    assert.deepEqual(log.docs!.ch1.days['2026-12-17'], { added: 60, removed: 10, addedChars: 360, removedChars: 60 })
     assert.equal(log.docs!.ch1.last, new Date(2026, 11, 17, 10, 0).toISOString())
     assert.deepEqual(log.docs!.ch2.days, {})
     assert.equal(log.docs!.ch2.last, new Date(2026, 11, 17, 10, 5).toISOString())
 
     // Days older than the kept window are dropped from the chapter.
     const later = addDays(new Date(2026, 11, 17), DOC_DAYS_KEPT + 5)
-    await recordSave(dir, 'ch1', 150, 151, new Date(later.getTime() + 3_600_000))
+    await recordSave(dir, 'ch1', n(150), n(151), new Date(later.getTime() + 3_600_000))
     const pruned = await readWritingLog(dir)
     assert.deepEqual(Object.keys(pruned.docs!.ch1.days), [dayKey(later)])
     // Whole-project days are never pruned.
@@ -129,6 +135,44 @@ test('recordSave: per-chapter activity, old logs and pruning', async () => {
     const damaged = await readWritingLog(dir)
     assert.deepEqual(Object.keys(damaged.docs!), ['y'])
     assert.deepEqual(damaged.docs!.y.days, {})
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('days of some chapters are added up, others are left out', () => {
+  const of = (days: DocActivity['days']): DocActivity => ({ last: '', days })
+  const all = {
+    a: of({ '2026-12-01': { added: 5, removed: 1 } }),
+    b: of({ '2026-12-01': { added: 2, removed: 0 }, '2026-12-02': { added: 7, removed: 3 } }),
+    c: of({ '2026-12-01': { added: 100, removed: 0 } })
+  }
+  assert.deepEqual(daysOfDocs(all, ['a', 'b', 'never written']), {
+    '2026-12-01': { added: 7, removed: 1, minutes: 0 },
+    '2026-12-02': { added: 7, removed: 3, minutes: 0 }
+  })
+})
+
+test('characters: counted by saves, estimated for the days before', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leditor-stats-'))
+  try {
+    const old = { version: 1, days: { '2026-12-16': day(100, 3), '2026-12-17': day(10, 1) }, docs: {} }
+    fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify(old))
+    // A letter more in a word: no new word, one more character.
+    await recordSave(dir, 'chars', { words: 100, chars: 500 }, { words: 100, chars: 501 }, new Date(2026, 11, 17, 12, 0))
+    await recordSave(dir, 'chars', { words: 100, chars: 501 }, { words: 99, chars: 495 }, new Date(2026, 11, 17, 12, 0, 5))
+    const log = await readWritingLog(dir)
+    assert.equal(log.days['2026-12-16'].addedChars, undefined)
+    // The 10 words of the morning at 5.01 characters, and the one counted.
+    assert.deepEqual(log.days['2026-12-17'], { added: 10, removed: 1, minutes: 2, addedChars: 51, removedChars: 6 })
+    assert.deepEqual(log.docs!.chars.days['2026-12-17'], { added: 0, removed: 1, addedChars: 1, removedChars: 6 })
+
+    const shown = daysIn(log.days, 'chars', 6)
+    assert.equal(shown['2026-12-16'].added, 600)
+    assert.equal(shown['2026-12-17'].added, 51)
+    assert.equal(daysIn(log.days, 'words', 6), log.days)
+    assert.equal(charsEstimated(log.days, '2026-12-01'), true)
+    assert.equal(charsEstimated(log.days, '2026-12-17'), false)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

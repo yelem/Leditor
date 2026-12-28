@@ -173,3 +173,33 @@ export function resizeGroups(dock: DockLayout, side: DockSide, upperId: string, 
   groups[i + 1] = { ...lower, size: total * (1 - share) }
   return { ...dock, [side]: groups }
 }
+
+// --- Size of the contents ---
+
+const MIN_PANEL_ZOOM = 0.7
+const MAX_PANEL_ZOOM = 2
+
+export type PanelZoom = Partial<Record<PanelId, number>>
+
+/** Stored sizes: only what is a size of a panel there is. */
+export function parsePanelZoom(raw: unknown): PanelZoom {
+  const out: PanelZoom = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const id of ALL_PANELS) {
+    const v = (raw as Record<string, unknown>)[id]
+    if (typeof v === 'number' && v >= MIN_PANEL_ZOOM && v <= MAX_PANEL_ZOOM && v !== 1) out[id] = v
+  }
+  return out
+}
+
+/** One panel larger or smaller by steps of 10%; null: back to its usual size. */
+export function stepPanelZoom(all: PanelZoom, id: PanelId, steps: number | null): PanelZoom {
+  const now = all[id] ?? 1
+  const next =
+    steps === null
+      ? 1
+      : Math.round(Math.min(MAX_PANEL_ZOOM, Math.max(MIN_PANEL_ZOOM, now + steps / 10)) * 10) / 10
+  if (next === now) return all
+  const { [id]: _old, ...rest } = all
+  return next === 1 ? rest : { ...rest, [id]: next }
+}

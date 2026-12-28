@@ -196,11 +196,67 @@ button.chat__chip {
   border-bottom-left-radius: var(--radius-sm);
 }
 
-/* Placeholder in a reply that has not started yet ("…", "the model is
-   thinking… N s"): service text, not the reply itself. */
+/* A reply that has not started yet: three dots, and "the model is thinking…
+   N s" when it says so. Service text, not the reply itself. */
 .chat__pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text-muted);
-  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 1.5em;
+}
+
+.chat__dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  animation: chat-dot 1.2s ease-in-out infinite;
+}
+
+.chat__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-dot {
+  30% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.3;
+  }
+}
+
+/* A word of the reply being written (Reply.tsx: FADE_MS is this time). */
+.chat__word,
+.is-writing li {
+  animation: chat-word 0.35s ease-out both;
+}
+
+@keyframes chat-word {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__word,
+  .is-writing li,
+  .chat__dots i {
+    animation: none;
+  }
 }
 
 /* Markdown in assistant replies. */

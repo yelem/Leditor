@@ -11,6 +11,33 @@ export type FirstDay = 0 | 1
 export const EMPTY_DAY: WritingDay = { added: 0, removed: 0, minutes: 0 }
 const EMPTY_DOC_DAY: DocDay = { added: 0, removed: 0 }
 
+/** What the statistics are counted in. */
+export type StatsUnit = 'words' | 'chars'
+
+/**
+ * Days with their changes in the chosen unit. Days recorded before characters
+ * were counted get an estimate: their words by `charsPerWord`.
+ */
+export function daysIn<T extends DocDay>(days: Record<string, T>, unit: StatsUnit, charsPerWord: number): Record<string, T> {
+  if (unit === 'words') return days
+  const out: Record<string, T> = {}
+  for (const [key, d] of Object.entries(days)) {
+    out[key] = {
+      ...d,
+      added: d.addedChars ?? Math.round(d.added * charsPerWord),
+      removed: d.removedChars ?? Math.round(d.removed * charsPerWord)
+    }
+  }
+  return out
+}
+
+/** Whether some day since `from` ('YYYY-MM-DD') has its words counted but not its characters. */
+export function charsEstimated(days: Record<string, DocDay>, from: string): boolean {
+  return Object.entries(days).some(
+    ([key, d]) => key >= from && d.addedChars === undefined && (d.added > 0 || d.removed > 0)
+  )
+}
+
 /** 'YYYY-MM-DD' of a local date. */
 export function dayKey(date: Date): string {
   const y = date.getFullYear()
@@ -32,7 +59,9 @@ export function weekStart(date: Date, firstDay: FirstDay): Date {
 
 /** What was written in a week or a month. */
 export interface PeriodSummary {
+  /** Words added (or characters: whatever the days are counted in). */
   words: number
+  removed: number
   minutes: number
   /** Days with new text so far. */
   activeDays: number
@@ -60,6 +89,7 @@ export function periodSummary(
   const start = kind === 'week' ? weekStart(today, firstDay) : new Date(today.getFullYear(), today.getMonth(), 1)
   const elapsedDays = Math.round((addDays(today, 0).getTime() - start.getTime()) / 86_400_000) + 1
   let words = 0
+  let removed = 0
   let minutes = 0
   let activeDays = 0
   let best: PeriodSummary['best'] = null
@@ -67,6 +97,7 @@ export function periodSummary(
     const date = addDays(start, i)
     const day = days[dayKey(date)] ?? EMPTY_DAY
     words += day.added
+    removed += day.removed
     minutes += day.minutes
     if (day.added > 0) {
       activeDays++
@@ -80,7 +111,7 @@ export function periodSummary(
     const prevLength = Math.round((start.getTime() - prevStart.getTime()) / 86_400_000)
     previous = sumAdded(days, prevStart, prevLength)
   }
-  return { words, minutes, activeDays, elapsedDays, best, previous }
+  return { words, removed, minutes, activeDays, elapsedDays, best, previous }
 }
 
 /** One day of the year heat map. */
@@ -178,4 +209,17 @@ export function sortChapters<T extends { id: string; words: number }>(
       return (Number.isNaN(d) ? 0 : d) || a.i - b.i
     })
     .map((x) => x.row)
+}
+
+/** What was written in some chapters, day by day. The time is not known per chapter. */
+export function daysOfDocs(activity: Record<string, DocActivity>, ids: string[]): Record<string, WritingDay> {
+  const out: Record<string, WritingDay> = {}
+  for (const id of ids) {
+    for (const [key, d] of Object.entries(activity[id]?.days ?? {})) {
+      const day = (out[key] ??= { ...EMPTY_DAY })
+      day.added += d.added
+      day.removed += d.removed
+    }
+  }
+  return out
 }

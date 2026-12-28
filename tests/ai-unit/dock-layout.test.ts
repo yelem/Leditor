@@ -6,7 +6,9 @@ import {
   defaultDock,
   movePanel,
   parseDock,
+  parsePanelZoom,
   resizeGroups,
+  stepPanelZoom,
   withAssistant
 } from '../../src/renderer/src/store/dock-layout'
 
@@ -93,4 +95,16 @@ test('without the assistant its panel is gone, and comes back to the right', () 
   alone = withAssistant(alone, false)
   assert.equal(show(alone).right, '')
   assert.equal(show(withAssistant(alone, true)).right, 'chat*')
+})
+
+test('the size of a panel changes by steps, within limits, and 100% is not kept', () => {
+  let zoom = stepPanelZoom({}, 'chat', 1)
+  assert.deepEqual(zoom, { chat: 1.1 })
+  zoom = stepPanelZoom(zoom, 'project', -2)
+  assert.deepEqual(zoom, { chat: 1.1, project: 0.8 })
+  assert.deepEqual(stepPanelZoom(zoom, 'chat', -1), { project: 0.8 })
+  assert.deepEqual(stepPanelZoom(zoom, 'project', null), { chat: 1.1 })
+  assert.equal(stepPanelZoom({ chat: 2 }, 'chat', 1).chat, 2)
+  assert.deepEqual(parsePanelZoom({ chat: 1.3, notes: 9, search: 'x', other: 1.2 }), { chat: 1.3 })
+  assert.deepEqual(parsePanelZoom(null), {})
 })

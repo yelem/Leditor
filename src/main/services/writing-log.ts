@@ -1,8 +1,8 @@
 /**
  * Daily writing log of a project (<project>/stats.json).
  *
- * Every chapter save reports how its word count changed; the day's added and
- * removed words accumulate, and each minute with a save counts as a minute of
+ * Every chapter save reports how its word and character counts changed; what
+ * the day added and removed accumulates, and each minute with a save counts as a minute of
  * writing. Only saves of the text count — duplicating, restoring from trash or
  * a backup is not writing. Each chapter also keeps when it was last written
  * in and its recent days, for the per-chapter list.
@@ -10,6 +10,7 @@
 
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import type { ProjectStats } from '@shared/project-types'
 import type { DocActivity, DocDay, WritingDay, WritingLog } from '@shared/stats-types'
 import { atomicWriteJson } from './storage'
 import { withLock } from './lock'
@@ -35,6 +36,26 @@ function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : 0
 }
 
+/** Characters of a day; a day recorded without them stays without. */
+function charsOf(raw: Partial<DocDay>): Pick<DocDay, 'addedChars' | 'removedChars'> {
+  if (raw.addedChars === undefined && raw.removedChars === undefined) return {}
+  return { addedChars: count(raw.addedChars), removedChars: count(raw.removedChars) }
+}
+
+/** Add a save's changes to a day. */
+function addTo(day: DocDay, before: ProjectStats, after: ProjectStats): void {
+  if (day.addedChars === undefined) {
+    // The day began before characters were counted: its words so far are taken at the chapter's average.
+    const perWord = after.words > 0 ? after.chars / after.words : 0
+    day.addedChars = Math.round(day.added * perWord)
+    day.removedChars = Math.round(day.removed * perWord)
+  }
+  day.added += Math.max(0, after.words - before.words)
+  day.removed += Math.max(0, before.words - after.words)
+  day.addedChars += Math.max(0, after.chars - before.chars)
+  day.removedChars = (day.removedChars ?? 0) + Math.max(0, before.chars - after.chars)
+}
+
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
 
 function readDocs(raw: unknown): Record<string, DocActivity> {
@@ -47,7 +68,7 @@ function readDocs(raw: unknown): Record<string, DocActivity> {
     if (v.days && typeof v.days === 'object') {
       for (const [key, d] of Object.entries(v.days as Record<string, Partial<DocDay>>)) {
         if (!DAY_KEY.test(key) || !d || typeof d !== 'object') continue
-        days[key] = { added: count(d.added), removed: count(d.removed) }
+        days[key] = { added: count(d.added), removed: count(d.removed), ...charsOf(d) }
       }
     }
     docs[id] = { last: v.last, days }
@@ -75,33 +96,36 @@ export async function readWritingLog(projectPath: string): Promise<WritingLog> {
   const days: Record<string, WritingDay> = {}
   for (const [key, value] of Object.entries(daysIn as Record<string, Partial<WritingDay>>)) {
     if (!DAY_KEY.test(key) || !value || typeof value !== 'object') continue
-    days[key] = { added: count(value.added), removed: count(value.removed), minutes: count(value.minutes) }
+    days[key] = {
+      added: count(value.added),
+      removed: count(value.removed),
+      minutes: count(value.minutes),
+      ...charsOf(value)
+    }
   }
   return { version: 1, days, docs: readDocs((raw as { docs?: unknown }).docs) }
 }
 
-/** Record a save of chapter `docId` that changed its word count from `before` to `after`. */
+/** Record a save of chapter `docId` that changed its counts from `before` to `after`. */
 export async function recordSave(
   projectPath: string,
   docId: string,
-  before: number,
-  after: number,
+  before: ProjectStats,
+  after: ProjectStats,
   now: Date = new Date()
 ): Promise<void> {
   const minute = Math.floor(now.getTime() / 60_000)
   const docKey = `${projectPath}\u0000${docId}`
   const newMinute = lastMinute.get(projectPath) !== minute
   const newDocMinute = lastDocMinute.get(docKey) !== minute
-  // Nothing to write: same count, and this minute was already counted.
-  if (before === after && !newMinute && !newDocMinute) return
+  const changed = before.words !== after.words || before.chars !== after.chars
+  // Nothing to write: same counts, and this minute was already counted.
+  if (!changed && !newMinute && !newDocMinute) return
   await withLock(`${projectPath}\u0000stats`, async () => {
     const log = await readWritingLog(projectPath)
     const key = localDay(now)
     const day = log.days[key] ?? { added: 0, removed: 0, minutes: 0 }
-    const added = Math.max(0, after - before)
-    const removed = Math.max(0, before - after)
-    day.added += added
-    day.removed += removed
+    addTo(day, before, after)
     if (newMinute) day.minutes += 1
     log.days[key] = day
 
@@ -109,10 +133,9 @@ export async function recordSave(
     const doc = docs[docId] ?? { last: '', days: {} }
     // To the minute: the list shows "5 min ago", not seconds.
     doc.last = new Date(minute * 60_000).toISOString()
-    if (added > 0 || removed > 0) {
+    if (changed) {
       const dd = doc.days[key] ?? { added: 0, removed: 0 }
-      dd.added += added
-      dd.removed += removed
+      addTo(dd, before, after)
       doc.days[key] = dd
     }
     pruneDocDays(doc.days, now)

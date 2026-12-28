@@ -767,10 +767,31 @@ const STATES = [
     }
   ],
   [
-    'stats-year',
+    'stats-chars',
+    // In characters, with the longest texts: the average, the note on the estimate.
     async () => {
       await command(LABELS.stats)
-      await page.locator('.stats__segmented button').nth(1).click()
+      await page.locator('.stats__unit button').nth(1).click()
+      await wait(150)
+      return topModal()
+    }
+  ],
+  [
+    'stats-chars-year',
+    async () => {
+      await command(LABELS.stats)
+      await page.locator('.stats__section .stats__segmented button').nth(1).click()
+      await page.evaluate(() => document.querySelector('.stats__year')?.scrollIntoView({ block: 'center' }))
+      await wait(150)
+      return topModal()
+    }
+  ],
+  [
+    'stats-year',
+    async () => {
+      await page.evaluate(() => localStorage.removeItem('leditor:stats-unit'))
+      await command(LABELS.stats)
+      await page.locator('.stats__section .stats__segmented button').nth(1).click()
       await page.evaluate(() => document.querySelector('.stats__year')?.scrollIntoView({ block: 'center' }))
       await wait(150)
       return topModal()
@@ -785,6 +806,17 @@ const STATES = [
       await page.locator('.stats__empty-toggle').click()
       await page.evaluate(() => document.querySelector('.stats__folder-row')?.scrollIntoView({ block: 'center' }))
       await wait(150)
+      return topModal()
+    }
+  ],
+  [
+    'stats-picked',
+    // Statistics of the chapters picked in the tree.
+    async () => {
+      await page.locator('.tree__row--document').nth(3).click({ modifiers: ['Control'] })
+      await page.locator('.tree__row--document').nth(3).click({ button: 'right' })
+      await page.locator('.ctx__item', { hasText: `${t('stats.title')} (2)` }).click()
+      await wait(250)
       return topModal()
     }
   ],
@@ -1065,6 +1097,34 @@ const STATES = [
   ['card-kinds', async () => (await command(LABELS.kinds), topModal())],
   ['cards-collect', async () => (await command(LABELS.collect), topModal())],
   ['combined', async () => (await command(LABELS.combined), null)],
+  [
+    'combined-find',
+    async () => {
+      await command(LABELS.combined)
+      await page.keyboard.press('Control+KeyF')
+      await page.keyboard.type('абзац')
+      await wait(400)
+      return null
+    }
+  ],
+  [
+    'panels-zoomed',
+    async () => null,
+    async (audit) => {
+      const zoom = async (delta) => {
+        for (const side of ['left', 'right']) {
+          await page.locator(`.panel--${side} .dock__body`).hover()
+          await page.keyboard.down('Control')
+          for (let i = 0; i < 3; i++) await page.mouse.wheel(0, delta)
+          await page.keyboard.up('Control')
+        }
+        await wait(200)
+      }
+      await zoom(-100)
+      await audit('panels-zoomed', null)
+      await zoom(100)
+    }
+  ],
   [
     'dock-stacked',
     // The assistant put below the project tree, then back among the tabs.

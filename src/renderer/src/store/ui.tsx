@@ -19,6 +19,8 @@ import {
   movePanel as moveInDock,
   parseDock,
   resizeGroups,
+  parsePanelZoom,
+  stepPanelZoom,
   withAssistant
 } from './dock-layout'
 
@@ -40,6 +42,8 @@ interface UiState {
   leftCollapsed: boolean
   rightCollapsed: boolean
   dock: DockLayout
+  /** Size of the panels' contents, where it is not 1. */
+  panelZoom: Partial<Record<PanelId, number>>
 }
 
 /** App-level dialogs (opened from the toolbar, the command palette, shortcuts). */
@@ -84,6 +88,8 @@ interface UiContextValue extends UiState {
   movePanel: (id: PanelId, target: DockTarget) => void
   /** Divide the height of two stacked groups: `share` (0–1) goes to the upper. */
   resizeStack: (side: DockSide, upperId: string, share: number) => void
+  /** Change the size of a panel's contents by steps of 10%; null puts it back. */
+  zoomPanel: (id: PanelId, steps: number | null) => void
   /** The panel tab being dragged (edge drop zones show while it is set). */
   panelDrag: PanelId | null
   setPanelDrag: (id: PanelId | null) => void
@@ -104,7 +110,8 @@ const DEFAULT_STATE: UiState = {
   rightWidth: PANEL_LIMITS.right.default,
   leftCollapsed: false,
   rightCollapsed: false,
-  dock: defaultDock()
+  dock: defaultDock(),
+  panelZoom: {}
 }
 
 /** The stored layout, or the default one. */
@@ -141,7 +148,8 @@ function loadState(): UiState {
       ),
       leftCollapsed: Boolean(parsed.leftCollapsed),
       rightCollapsed: Boolean(parsed.rightCollapsed),
-      dock: loadDock(parsed.dock)
+      dock: loadDock(parsed.dock),
+      panelZoom: parsePanelZoom(parsed.panelZoom)
     }
   } catch {
     return DEFAULT_STATE
@@ -228,6 +236,13 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
     setState((s) => ({ ...s, dock: resizeGroups(s.dock, side, upperId, share) }))
   }, [])
 
+  const zoomPanel = useCallback((id: PanelId, steps: number | null) => {
+    setState((s) => {
+      const panelZoom = stepPanelZoom(s.panelZoom, id, steps)
+      return panelZoom === s.panelZoom ? s : { ...s, panelZoom }
+    })
+  }, [])
+
   const showSearch = useCallback(() => {
     setFocusMode(false)
     activatePanel('search')
@@ -255,6 +270,7 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       activatePanel,
       movePanel,
       resizeStack,
+      zoomPanel,
       panelDrag,
       setPanelDrag,
       showSearch,
@@ -282,6 +298,7 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       activatePanel,
       movePanel,
       resizeStack,
+      zoomPanel,
       panelDrag,
       showSearch,
       searchFocusTick,

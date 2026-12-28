@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
+import { onZoomWheel, zoomKey } from '@renderer/lib/zoom-input'
 import { setPagination } from './pagination'
 
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 3
-const STEP = 0.1
-/** Wheel travel (px) of one step: a mouse notch is more, a touchpad adds up. */
-const WHEEL_STEP = 40
+export const ZOOM_STEP = 0.1
 
 export const clampZoom = (z: number): number =>
   Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) * 100) / 100
@@ -73,36 +72,16 @@ export function useZoom({ editor, scrollRef, zoom, onZoom, active, pages }: Zoom
   useEffect(() => {
     const scroll = scrollRef.current
     if (!scroll) return
-    let travel = 0
-    const onWheel = (e: WheelEvent): void => {
-      if (!e.ctrlKey && !e.metaKey) return
-      e.preventDefault()
-      if (Math.sign(e.deltaY) !== Math.sign(travel)) travel = 0
-      travel += e.deltaY
-      if (Math.abs(travel) < WHEEL_STEP) return
-      const step = travel < 0 ? STEP : -STEP
-      travel = 0
-      change(target.current + step, { x: e.clientX, y: e.clientY })
-    }
-    // Not passive: the page itself must not take the wheel.
-    scroll.addEventListener('wheel', onWheel, { passive: false })
-    return () => scroll.removeEventListener('wheel', onWheel)
+    return onZoomWheel(scroll, (step, e) => change(target.current + step * ZOOM_STEP, { x: e.clientX, y: e.clientY }))
   }, [scrollRef, change])
 
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent): void => {
-      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey) return
-      const step =
-        e.code === 'Equal' || e.code === 'NumpadAdd'
-          ? STEP
-          : e.code === 'Minus' || e.code === 'NumpadSubtract'
-            ? -STEP
-            : null
-      const reset = !e.shiftKey && (e.code === 'Digit0' || e.code === 'Numpad0')
-      if (step === null && !reset) return
+      const step = e.defaultPrevented ? null : zoomKey(e)
+      if (step === null) return
       e.preventDefault()
-      change(step === null ? 1 : target.current + step)
+      change(step === 'reset' ? 1 : target.current + step * ZOOM_STEP)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

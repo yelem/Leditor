@@ -356,6 +356,8 @@ await run('select-move-resize', async ({ eq, ok }) => {
   await line([300, 200], [460, 300])
   let [r] = await items()
   eq([r.type, Math.round(r.w), Math.round(r.h)], ['shape', 160, 100], 'a rectangle as drawn')
+  // The tool stays for the next one; Escape gives it back, with the shape still selected.
+  await key('Escape')
   eq(await page.locator('.canvas__handle').count(), 8, 'handles of a selected shape')
   // A selected shape is taken anywhere in its box.
   await line([350, 260], [430, 340])
@@ -372,6 +374,40 @@ await run('select-move-resize', async ({ eq, ok }) => {
   for (let i = 0; i < 4; i++) await key('Control+KeyZ')
   ;[n] = await items()
   eq([n.x, n.y, n.w], [r.x, r.y, r.w], 'each step undone')
+})
+
+// Several of a kind are put one after another, without going back to the tool.
+await run('tool-stays', async ({ eq, ok }) => {
+  const active = () => page.locator('.cv-tool[aria-pressed=true]').getAttribute('aria-label')
+  await clear()
+  await tool('KeyN')
+  const note = await active()
+  await click(300, 200)
+  await page.keyboard.type('A')
+  await click(600, 200)
+  await page.keyboard.type('B')
+  eq(await active(), note, 'the tool after two notes')
+  // A press on a note there is: it is typed in, no other one covers it.
+  await click(300, 230)
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('C')
+  let list = await items()
+  const text = (i) => i.doc.content.map((p) => (p.content ?? []).map((n) => n.text).join('')).join('|')
+  eq(list.map(text), ['AC', 'B'], 'two notes and what is in them')
+  await key('Escape')
+  eq(await active(), note, 'Escape ends the typing first')
+  await tool('KeyR')
+  await line([300, 400], [400, 500])
+  // The color of the last one is the color of the next.
+  await page.locator('.canvas__options .cv-opt > .cv-btn').nth(1).click()
+  await page.locator('.cv-color').nth(4).click()
+  await line([500, 400], [600, 500])
+  list = (await items()).filter((i) => i.type === 'shape')
+  eq(list.length, 2, 'shapes')
+  eq(list[0].stroke, list[1].stroke, 'their color')
+  await key('Escape')
+  ok((await active()) !== note, 'and then puts the tool away')
+  eq(await page.locator('.canvas__handle').count(), 8, 'the last one can be moved at once')
 })
 
 await run('text', async ({ eq, ok }) => {
@@ -476,6 +512,7 @@ await run('frame-group-lock', async ({ eq, ok }) => {
   await line([300, 200], [750, 520])
   let list = await items()
   eq(list.map((i) => i.type), ['frame', 'note'], 'a frame is behind what it holds')
+  await key('Escape')
   const [f0, n0] = list
   await line([310, 200], [360, 240])
   let [f1, n1] = await items()

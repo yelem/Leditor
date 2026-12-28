@@ -1,5 +1,217 @@
 [
   {
+    "version": "1.0.46",
+    "en": {
+      "added": [
+        "Combined view of chosen chapters: select them in the contents and right-click.",
+        "Find and replace in the combined view, in all its chapters at once. Replacements can be undone while the view is open.",
+        "Text map beside the combined view: shows where you are and takes you anywhere with a click.",
+        "Statistics of chosen chapters, also by right-click. All statistics can be shown in words or in characters.",
+        "The chapter’s name can be edited right above its text.",
+        "Zoom for the side panels and the combined view: Ctrl and the mouse wheel.",
+        "Right-click on an empty place in the contents creates a document or a folder."
+      ],
+      "changed": [
+        "The assistant’s replies appear smoothly, word by word.",
+        "A panel tab can be dropped anywhere on the header of another panel.",
+        "Canvas: the chosen tool stays on after each shape or note. Esc puts it away."
+      ],
+      "fixed": [
+        "The find bar no longer runs over the edge in a narrow window."
+      ]
+    },
+    "de": {
+      "added": [
+        "Gesamtansicht ausgewählter Kapitel: im Inhalt markieren und mit der rechten Maustaste klicken.",
+        "Suchen und Ersetzen in der Gesamtansicht, in allen geöffneten Kapiteln zugleich. Solange die Ansicht offen ist, lässt sich das Ersetzen rückgängig machen.",
+        "Textübersicht neben der Gesamtansicht: Sie zeigt, wo Sie gerade sind, und ein Klick bringt Sie an jede Stelle.",
+        "Statistik für ausgewählte Kapitel, ebenfalls per Rechtsklick. Die gesamte Statistik gibt es in Wörtern oder in Zeichen.",
+        "Der Kapitelname lässt sich direkt über dem Text ändern.",
+        "Zoom für die Seitenleisten und die Gesamtansicht: Strg und Mausrad.",
+        "Ein Rechtsklick auf eine leere Stelle im Inhalt legt ein Dokument oder einen Ordner an."
+      ],
+      "changed": [
+        "Die Antworten des Assistenten erscheinen fließend, Wort für Wort.",
+        "Ein Tab lässt sich überall auf der Kopfzeile einer anderen Leiste ablegen.",
+        "Leinwand: Das gewählte Werkzeug bleibt nach jeder Form oder Notiz aktiv. Mit Esc legen Sie es weg."
+      ],
+      "fixed": [
+        "Die Suchleiste ragt in schmalen Fenstern nicht mehr über den Rand."
+      ]
+    },
+    "es": {
+      "added": [
+        "Vista conjunta de los capítulos que elijas: selecciónalos en el contenido y haz clic derecho.",
+        "Buscar y reemplazar en la vista conjunta, en todos sus capítulos a la vez. Mientras la vista está abierta, puedes deshacer los reemplazos.",
+        "Mapa del texto junto a la vista conjunta: muestra dónde estás y con un clic te lleva a cualquier parte.",
+        "Estadísticas de los capítulos elegidos, también con clic derecho. Todas las estadísticas se pueden ver en palabras o en caracteres.",
+        "El nombre del capítulo se puede cambiar directamente encima del texto.",
+        "Zoom en los paneles laterales y en la vista conjunta: Ctrl y la rueda del ratón.",
+        "Un clic derecho en un lugar vacío del contenido crea un documento o una carpeta."
+      ],
+      "changed": [
+        "Las respuestas del asistente aparecen con suavidad, palabra por palabra.",
+        "La pestaña de un panel se puede soltar en cualquier parte del encabezado de otro panel.",
+        "Lienzo: la herramienta elegida sigue activa después de cada forma o nota. Con Esc la dejas."
+      ],
+      "fixed": [
+        "La barra de búsqueda ya no se sale del borde en ventanas estrechas."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Vue sur une seule page des chapitres choisis : sélectionnez-les dans le sommaire et faites un clic droit.",
+        "Rechercher et remplacer dans cette vue, dans tous ses chapitres à la fois. Tant que la vue est ouverte, les remplacements peuvent être annulés.",
+        "Plan du texte à côté de cette vue : il montre où vous êtes, et un clic vous mène n’importe où.",
+        "Statistiques des chapitres choisis, aussi par clic droit. Toutes les statistiques s’affichent en mots ou en caractères.",
+        "Le nom du chapitre se modifie directement au-dessus du texte.",
+        "Zoom des panneaux latéraux et de la vue sur une seule page : Ctrl et la molette de la souris.",
+        "Un clic droit sur un espace vide du sommaire crée un document ou un dossier."
+      ],
+      "changed": [
+        "Les réponses de l’assistant apparaissent en douceur, mot après mot.",
+        "L’onglet d’un panneau peut être déposé n’importe où sur l’en-tête d’un autre panneau.",
+        "Canevas : l’outil choisi reste actif après chaque forme ou note. Échap permet de le quitter."
+      ],
+      "fixed": [
+        "La barre de recherche ne dépasse plus du bord dans une fenêtre étroite."
+      ]
+    },
+    "it": {
+      "added": [
+        "Vista complessiva dei capitoli scelti: selezionali nei contenuti e fai clic destro.",
+        "Trova e sostituisci nella vista complessiva, in tutti i suoi capitoli insieme. Finché la vista è aperta, le sostituzioni si possono annullare.",
+        "Mappa del testo accanto alla vista complessiva: mostra dove sei e con un clic ti porta ovunque.",
+        "Statistiche dei capitoli scelti, sempre con il clic destro. Tutte le statistiche si possono vedere in parole o in caratteri.",
+        "Il nome del capitolo si modifica direttamente sopra il testo.",
+        "Zoom per i pannelli laterali e la vista complessiva: Ctrl e la rotellina del mouse.",
+        "Un clic destro in un punto vuoto dei contenuti crea un documento o una cartella."
+      ],
+      "changed": [
+        "Le risposte dell’assistente compaiono in modo fluido, parola per parola.",
+        "La scheda di un pannello si può rilasciare in qualsiasi punto dell’intestazione di un altro pannello.",
+        "Lavagna: lo strumento scelto resta attivo dopo ogni forma o nota. Con Esc lo metti via."
+      ],
+      "fixed": [
+        "La barra di ricerca non esce più dal bordo nelle finestre strette."
+      ]
+    },
+    "ja": {
+      "added": [
+        "選んだ章だけをまとめて表示：目次で章を選択し、右クリックします。",
+        "まとめて表示の中で、すべての章を一度に検索・置換できます。表示を閉じるまでは置換を元に戻せます。",
+        "まとめて表示の横にテキストの縮小表示：現在の位置がわかり、クリックで好きな場所に移動できます。",
+        "選んだ章の統計も右クリックから。統計はすべて単語数でも文字数でも表示できます。",
+        "章の名前を本文のすぐ上で変更できます。",
+        "サイドパネルとまとめて表示の拡大・縮小：Ctrlキーとマウスホイール。",
+        "目次の空いている場所を右クリックして、文書やフォルダーを作成できます。"
+      ],
+      "changed": [
+        "アシスタントの返答が、少しずつなめらかに表示されるようになりました。",
+        "パネルのタブを、別のパネルの見出しのどこにでもドロップできます。",
+        "キャンバス：図形やメモを置いた後も、選んだツールがそのまま使えます。Escキーで解除します。"
+      ],
+      "fixed": [
+        "狭いウィンドウで検索バーがはみ出さなくなりました。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Widok całości dla wybranych rozdziałów: zaznacz je w spisie i kliknij prawym przyciskiem.",
+        "Znajdowanie i zamiana w widoku całości, we wszystkich jego rozdziałach naraz. Dopóki widok jest otwarty, zamiany można cofnąć.",
+        "Mapa tekstu obok widoku całości: pokazuje, gdzie jesteś, a kliknięcie przenosi w dowolne miejsce.",
+        "Statystyki wybranych rozdziałów, też pod prawym przyciskiem. Wszystkie statystyki można oglądać w słowach lub w znakach.",
+        "Nazwę rozdziału można zmienić bezpośrednio nad tekstem.",
+        "Powiększanie paneli bocznych i widoku całości: Ctrl i kółko myszy.",
+        "Kliknięcie prawym przyciskiem w pustym miejscu spisu tworzy dokument lub folder."
+      ],
+      "changed": [
+        "Odpowiedzi asystenta pojawiają się płynnie, słowo po słowie.",
+        "Kartę panelu można upuścić w dowolnym miejscu nagłówka innego panelu.",
+        "Kanwa: wybrane narzędzie pozostaje aktywne po każdym kształcie lub notatce. Klawisz Esc je odkłada."
+      ],
+      "fixed": [
+        "Pasek wyszukiwania nie wychodzi już poza krawędź w wąskim oknie."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Exibição combinada dos capítulos escolhidos: selecione-os no conteúdo e clique com o botão direito.",
+        "Localizar e substituir na exibição combinada, em todos os capítulos dela de uma vez. Enquanto ela estiver aberta, dá para desfazer as substituições.",
+        "Mapa do texto ao lado da exibição combinada: mostra onde você está e, com um clique, leva a qualquer ponto.",
+        "Estatísticas dos capítulos escolhidos, também com o botão direito. Todas as estatísticas podem ser vistas em palavras ou em caracteres.",
+        "O nome do capítulo pode ser alterado logo acima do texto.",
+        "Zoom nos painéis laterais e na exibição combinada: Ctrl e a roda do mouse.",
+        "Clicar com o botão direito em um espaço vazio do conteúdo cria um documento ou uma pasta."
+      ],
+      "changed": [
+        "As respostas do assistente aparecem de forma suave, palavra por palavra.",
+        "A aba de um painel pode ser solta em qualquer ponto do cabeçalho de outro painel.",
+        "Quadro: a ferramenta escolhida continua ativa depois de cada forma ou nota. A tecla Esc a dispensa."
+      ],
+      "fixed": [
+        "A barra de busca não passa mais da borda em janelas estreitas."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Сведённый просмотр выбранных глав: выделите их в содержании и щёлкните правой кнопкой.",
+        "Поиск и замена в сведённом просмотре, сразу по всем открытым главам. Пока просмотр открыт, замены можно отменить.",
+        "Карта текста сбоку от сведённого просмотра: видно, где вы сейчас, а щелчок переносит в любое место.",
+        "Статистика выбранных глав, тоже по правой кнопке. Всю статистику можно смотреть в словах или в знаках.",
+        "Название главы можно менять прямо над текстом.",
+        "Масштаб боковых панелей и сведённого просмотра: Ctrl и колесо мыши.",
+        "Щелчок правой кнопкой по пустому месту в содержании создаёт документ или папку."
+      ],
+      "changed": [
+        "Ответы ассистента появляются плавно, слово за словом.",
+        "Вкладку панели можно бросить в любое место шапки другой панели.",
+        "Холст: выбранный инструмент остаётся после каждой фигуры или заметки. Убрать его можно клавишей Esc."
+      ],
+      "fixed": [
+        "Строка поиска больше не вылезает за край в узком окне."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Зведений перегляд вибраних розділів: виділіть їх у змісті й клацніть правою кнопкою.",
+        "Пошук і заміна у зведеному перегляді, одразу в усіх відкритих розділах. Поки перегляд відкрито, заміни можна скасувати.",
+        "Карта тексту збоку від зведеного перегляду: видно, де ви зараз, а клацання переносить у будь-яке місце.",
+        "Статистика вибраних розділів, теж правою кнопкою. Усю статистику можна дивитися у словах або у знаках.",
+        "Назву розділу можна змінювати просто над текстом.",
+        "Масштаб бічних панелей і зведеного перегляду: Ctrl і коліщатко миші.",
+        "Клацання правою кнопкою по порожньому місцю у змісті створює документ або папку."
+      ],
+      "changed": [
+        "Відповіді асистента з’являються плавно, слово за словом.",
+        "Вкладку панелі можна кинути в будь-яке місце заголовка іншої панелі.",
+        "Полотно: вибраний інструмент залишається після кожної фігури чи нотатки. Прибрати його можна клавішею Esc."
+      ],
+      "fixed": [
+        "Рядок пошуку більше не виходить за край у вузькому вікні."
+      ]
+    },
+    "zh": {
+      "added": [
+        "合并查看选中的章节：在目录中选中它们，然后单击右键。",
+        "在合并视图中查找和替换，一次处理其中的所有章节。视图关闭之前，替换都可以撤销。",
+        "合并视图旁的文本缩略图：显示您当前的位置，单击即可跳到任意位置。",
+        "选中章节的统计，同样通过右键打开。所有统计都可以按字数或字符显示。",
+        "可以直接在正文上方修改章节名称。",
+        "侧边面板和合并视图支持缩放：按住 Ctrl 并滚动鼠标滚轮。",
+        "在目录的空白处单击右键，即可新建文档或文件夹。"
+      ],
+      "changed": [
+        "助手的回复现在会逐词平滑显示。",
+        "面板标签可以拖放到另一个面板标题栏的任意位置。",
+        "画布：每次画完图形或便签后，所选工具保持不变，按 Esc 退出。"
+      ],
+      "fixed": [
+        "在较窄的窗口中，查找栏不再超出边缘。"
+      ]
+    }
+  },
+  {
     "version": "1.0.45",
     "en": {
       "added": [

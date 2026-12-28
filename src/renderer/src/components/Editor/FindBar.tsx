@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { searchKey } from './search-extension'
-import { useT } from '@renderer/lib/i18n'
-import { Icon } from '@renderer/components/common/Icon'
+import { FindFields } from './FindFields'
 
 interface FindBarProps {
   editor: Editor | null
@@ -15,16 +14,8 @@ interface FindBarProps {
 
 /** Find & replace bar (Ctrl+F). */
 export function FindBar({ editor, onClose, onNavigate, initial }: FindBarProps): JSX.Element {
-  const t = useT()
   const [query, setQuery] = useState(initial?.query ?? '')
-  const [replace, setReplace] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(initial?.caseSensitive ?? false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [])
 
   // A search handed over from the project search: run it and go to the hit.
   useEffect(() => {
@@ -65,95 +56,21 @@ export function FindBar({ editor, onClose, onNavigate, initial }: FindBarProps):
   }
 
   return (
-    <div className="find">
-      <div className="find__row">
-        <input
-          ref={inputRef}
-          className="find__input"
-          placeholder={t('find.placeholder')}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            applySearch(e.target.value, caseSensitive)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              if (e.shiftKey) prev()
-              else next()
-            } else if (e.key === 'Escape') {
-              e.preventDefault()
-              onClose()
-            }
-          }}
-        />
-        <span className="find__count">
-          {query ? (total > 0 ? `${current}/${total}` : t('find.none')) : ''}
-        </span>
-        <button
-          type="button"
-          className="find__nav"
-          title={t('find.prev')}
-          disabled={total === 0}
-          onClick={prev}
-        >
-          ▲
-        </button>
-        <button
-          type="button"
-          className="find__nav"
-          title={t('find.next')}
-          disabled={total === 0}
-          onClick={next}
-        >
-          ▼
-        </button>
-        <label className="find__cs" title={t('find.caseSensitive')}>
-          <input
-            type="checkbox"
-            checked={caseSensitive}
-            onChange={(e) => {
-              setCaseSensitive(e.target.checked)
-              applySearch(query, e.target.checked)
-            }}
-          />
-          Aa
-        </label>
-        <button type="button" className="find__close" title={t('find.close')} onClick={onClose}>
-          <Icon name="x" />
-        </button>
-      </div>
-
-      <div className="find__row">
-        <input
-          className="find__input"
-          placeholder={t('find.replacePlaceholder')}
-          value={replace}
-          onChange={(e) => setReplace(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              onClose()
-            }
-          }}
-        />
-        <button
-          type="button"
-          className="find__btn"
-          disabled={total === 0}
-          onClick={() => editor?.chain().replaceCurrent(replace).run()}
-        >
-          {t('find.replace')}
-        </button>
-        <button
-          type="button"
-          className="find__btn"
-          disabled={total === 0}
-          onClick={() => editor?.chain().replaceAll(replace).run()}
-        >
-          {t('find.replaceAll')}
-        </button>
-      </div>
-    </div>
+    <FindFields
+      query={query}
+      caseSensitive={caseSensitive}
+      onSearch={(q, cs) => {
+        setQuery(q)
+        setCaseSensitive(cs)
+        applySearch(q, cs)
+      }}
+      total={total}
+      current={current}
+      onNext={next}
+      onPrev={prev}
+      onReplace={(replacement) => editor?.chain().replaceCurrent(replacement).run()}
+      onReplaceAll={(replacement) => editor?.chain().replaceAll(replacement).run()}
+      onClose={onClose}
+    />
   )
 }

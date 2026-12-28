@@ -44,6 +44,11 @@ body.is-resizing-rows .dock__divider {
   gap: 8px;
 }
 
+/* A dragged tab is over it. */
+.dock__header.is-drop {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 .dock__tabs {
   display: flex;
   align-items: center;
@@ -95,11 +100,35 @@ body.is-resizing-rows .dock__divider {
 }
 
 .dock__tab.is-insert-before::before {
-  left: -2px;
+  left: 0;
 }
 
 .dock__tab.is-insert-after::after {
-  right: -2px;
+  right: 0;
+}
+
+.dock__tail {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The size of the panel's contents, when it is not the usual one. */
+.dock__zoom {
+  height: 24px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.dock__zoom:hover {
+  color: var(--text);
+  background: var(--bg-hover);
 }
 
 .dock__actions {
@@ -117,6 +146,10 @@ body.is-resizing-rows .dock__divider {
   position: relative;
   flex: 1;
   min-height: 0;
+}
+
+.dock__content {
+  height: 100%;
 }
 
 /* A tab hovering this body: where it lands on drop. */

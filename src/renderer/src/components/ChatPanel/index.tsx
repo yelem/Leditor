@@ -1,6 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import ReactMarkdown from 'react-markdown'
 import { type AiChatMessage, type AiEffort, AI_EFFORTS } from '@shared/ai-types'
 import { pickedDocumentIds } from '@shared/context-selection'
 import type { TranslationKey } from '@shared/i18n'
@@ -28,6 +27,8 @@ import { Icon } from '@renderer/components/common/Icon'
 import { ContextDialog } from './ContextDialog'
 import { clearChat, sendMessage, setDraft, stopReply, useChat } from './chat-store'
 import { useChatContext } from './use-chat-context'
+import { Reply } from './Reply'
+import { useFollow } from './use-follow'
 
 // Cap on the history that is sent: a long chat must not hit the model's
 // context limit. Everything is stored; the model gets the tail within budget.
@@ -56,36 +57,28 @@ function trimHistory(history: AiChatMessage[]): AiChatMessage[] {
 }
 
 /**
- * One message bubble. Memoized: while a new reply is streaming, completed
- * messages do not re-render — otherwise ReactMarkdown would re-parse the
- * whole history's markup on every streamed frame.
+ * One message bubble. Memoized: while a new reply is being written, the other
+ * messages do not re-render, which would parse their markup again every frame.
  */
 const MessageBubble = memo(function MessageBubble({
   role,
   content,
   streaming,
-  placeholder
+  status,
+  onGrow
 }: {
   role: AiChatMessage['role']
   content: string
   streaming: boolean
-  /** Shown instead of an empty reply while it is still being generated. */
-  placeholder: string
+  /** Shown while there is no reply yet. */
+  status: string | null
+  onGrow: () => void
 }): JSX.Element {
   return (
     <div className={`chat__msg chat__msg--${role}`}>
       <div className="chat__bubble">
         {role === 'assistant' ? (
-          streaming ? (
-            // While streaming — plain text (no Markdown parsing every frame).
-            content || <span className="chat__pending">{placeholder}</span>
-          ) : content ? (
-            <div className="chat__md">
-              <ReactMarkdown>{content}</ReactMarkdown>
-            </div>
-          ) : (
-            ''
-          )
+          <Reply content={content} streaming={streaming} status={status} onGrow={onGrow} />
         ) : (
           content
         )}
@@ -237,11 +230,15 @@ export function ChatPanel(): JSX.Element {
     return () => window.clearInterval(timer)
   }, [thinkingSince])
 
-  // Auto-scroll to the bottom on new messages.
-  useEffect(() => {
-    const el = listRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [messages])
+  // A conversation opens at its end; a message sent brings the end into view.
+  const { follow, toEnd } = useFollow(listRef)
+  const conversation = `${projectPath}\n${workId}`
+  const seen = useRef({ conversation: '', count: 0 })
+  useLayoutEffect(() => {
+    const { conversation: was, count } = seen.current
+    seen.current = { conversation, count: messages.length }
+    if (was !== conversation || count !== messages.length) toEnd(was !== conversation || count === 0)
+  }, [conversation, messages.length, toEnd])
 
   const send = (): void => {
     const text = input.trim()
@@ -405,15 +402,14 @@ export function ChatPanel(): JSX.Element {
         ) : (
           messages.map((m, i) => (
             <MessageBubble
-              key={i}
+              key={`${conversation}\n${i}`}
               role={m.role}
               content={m.content}
               streaming={streaming && i === messages.length - 1}
-              placeholder={
-                thinkingSince != null && i === messages.length - 1
-                  ? t('chat.thinking', { s: thinkingSec })
-                  : '…'
+              status={
+                thinkingSince != null && i === messages.length - 1 ? t('chat.thinking', { s: thinkingSec }) : null
               }
+              onGrow={follow}
             />
           ))
         )}

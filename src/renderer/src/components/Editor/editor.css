@@ -555,6 +555,30 @@
   margin: 0 0 0.8em;
 }
 
+/* The name of the open chapter is a field of its own (DocTitle.tsx). */
+.editor__doc-title[contenteditable] {
+  --title-line: transparent;
+
+  /* As wide as the name, with a line under it: nothing goes over the page's edges or the text. */
+  width: fit-content;
+  min-width: 1em;
+  max-width: 100%;
+  outline: none;
+  cursor: text;
+  background: linear-gradient(var(--title-line), var(--title-line)) no-repeat;
+  /* Under the letters, whatever the line spacing. */
+  background-position: 0 calc(100% - max(0px, (1lh - 1.45em) / 2));
+  background-size: 100% 2px;
+}
+
+.editor__doc-title[contenteditable]:hover {
+  --title-line: var(--border-strong);
+}
+
+.editor__doc-title[contenteditable]:focus {
+  --title-line: var(--accent);
+}
+
 /* ProseMirror prose styles. */
 .editor__prose {
   outline: none;
@@ -862,6 +886,7 @@
 
 .find__input {
   flex: 1;
+  min-width: 0;
   height: var(--control-h);
   padding: 0 9px;
   font-size: 13px;
@@ -886,6 +911,7 @@
 .find__nav,
 .find__close,
 .find__btn {
+  flex: 0 0 auto;
   height: var(--control-h);
   padding: 0 10px;
   font-size: 12px;
@@ -893,6 +919,7 @@
   background: var(--btn-bg);
   border: 1px solid transparent;
   border-radius: var(--radius);
+  white-space: nowrap;
   box-shadow: var(--btn-shadow);
 }
 
@@ -914,12 +941,26 @@
 }
 
 .find__cs {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 12px;
   color: var(--text-muted);
   cursor: pointer;
+}
+
+/* What was replaced in the combined view, and the way back. */
+.find__done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.find__done.is-error {
+  color: var(--danger);
 }
 
 /* AI processing indicator: a floating card in the app's elevated style. */

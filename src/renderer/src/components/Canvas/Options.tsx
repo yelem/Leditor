@@ -516,7 +516,11 @@ export function Options(props: OptionsProps): JSX.Element | null {
         return { ...both, fillRequired: a.fillRequired || b.fillRequired }
       })
     : lookOfTool(tool, tools)
-  const set = (patch: Look): void => (picked ? onLook(patch) : changeTool(tool, changeTools, patch))
+  const set = (patch: Look): void => {
+    if (picked) onLook(patch)
+    // With a tool in hand, what it has just drawn is selected: the next one is to look the same.
+    changeTool(tool, changeTools, patch)
+  }
   const once = (patch: Look): void => {
     set(patch)
     if (picked) onEnd()

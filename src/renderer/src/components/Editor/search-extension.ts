@@ -5,9 +5,11 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 
 export const searchKey = new PluginKey('book-search')
 
-interface Match {
+export interface Match {
   from: number
   to: number
+  /** Its start in the text of the document, all text nodes joined. */
+  at: number
 }
 
 interface SearchState {
@@ -38,7 +40,7 @@ declare module '@tiptap/core' {
  * edit while a search is active, so it works per text node (one string and
  * two numbers each) rather than per character.
  */
-function computeMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
+export function computeMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
   if (!query) return []
   const texts: string[] = []
   const nodePos: number[] = [] // document position of each text node
@@ -75,7 +77,7 @@ function computeMatches(doc: PMNode, query: string, caseSensitive: boolean): Mat
   const matches: Match[] = []
   let idx = hay.indexOf(needle)
   while (idx !== -1) {
-    matches.push({ from: toPos(idx), to: toPos(idx + needle.length - 1) + 1 })
+    matches.push({ from: toPos(idx), to: toPos(idx + needle.length - 1) + 1, at: idx })
     idx = hay.indexOf(needle, idx + needle.length)
   }
   return matches

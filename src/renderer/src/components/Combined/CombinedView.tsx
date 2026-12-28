@@ -1,27 +1,138 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createDocument, getSchema } from '@tiptap/core'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { generateHTML } from '@tiptap/html'
 import { setImageContext } from '@renderer/components/Editor/image'
-import { createEmptyDocument } from '@shared/project-types'
+import { createEmptyDocument, type DocumentContent, type ProjectStats } from '@shared/project-types'
+import { countDocument } from '@shared/document-text'
 import { useProject } from '@renderer/store'
-import { collectDocuments, findNode } from '@renderer/lib/tree'
+import { collectDocuments, documentsIn, findNode } from '@renderer/lib/tree'
+import { readChapter } from '@renderer/lib/chapter-io'
+import { onZoomWheel, zoomKey } from '@renderer/lib/zoom-input'
+import { ZOOM_STEP, clampZoom } from '../Editor/use-zoom'
 import { editorExtensions } from '../Editor/extensions'
 import { useT } from '@renderer/lib/i18n'
+import { FindFields } from '../Editor/FindFields'
+import { formatShortcut } from '@renderer/components/Palette/commands'
+import { TextMap } from './TextMap'
+import { useCombinedFind } from './use-find'
 import './combined.css'
 import { Icon } from '@renderer/components/common/Icon'
 
-/** Combined view of all chapters (or one folder) as a single page. Read-only. */
+const ZOOM_KEY = 'book-editor.combinedZoom'
+const MAP_KEY = 'book-editor.combinedMap'
+
+/**
+ * Zoom of the pages: Ctrl and the wheel, or the keys. The paragraph under the
+ * pointer (in the middle, for the keys) stays where it is.
+ */
+function usePageZoom(scrollRef: React.RefObject<HTMLDivElement>): { zoom: number; to: (zoom: number) => void } {
+  const [zoom, setZoom] = useState(() => clampZoom(Number(localStorage.getItem(ZOOM_KEY)) || 1))
+  const target = useRef(zoom)
+  const held = useRef<{ el: Element; share: number; y: number } | null>(null)
+
+  const to = useCallback(
+    (next: number, y?: number) => {
+      const scroll = scrollRef.current
+      const value = clampZoom(next)
+      if (!scroll || value === target.current) return
+      if (!held.current) {
+        const area = scroll.getBoundingClientRect()
+        const at = y ?? (area.top + area.bottom) / 2
+        const blocks = [...scroll.querySelectorAll('.editor__doc-title, .editor__prose > *')]
+        const el = blocks.find((b) => b.getBoundingClientRect().bottom >= at)
+        const r = el?.getBoundingClientRect()
+        if (el && r) held.current = { el, share: (at - r.top) / (r.height || 1), y: at }
+      }
+      target.current = value
+      localStorage.setItem(ZOOM_KEY, String(value))
+      setZoom(value)
+    },
+    [scrollRef]
+  )
+
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current
+    const h = held.current
+    held.current = null
+    if (!scroll || !h) return
+    const r = h.el.getBoundingClientRect()
+    scroll.scrollTop += r.top + r.height * h.share - h.y
+  }, [scrollRef, zoom])
+
+  useEffect(() => {
+    const scroll = scrollRef.current
+    const off = scroll && onZoomWheel(scroll, (step, e) => to(target.current + step * ZOOM_STEP, e.clientY))
+    const onKey = (e: KeyboardEvent): void => {
+      const step = e.defaultPrevented ? null : zoomKey(e)
+      if (step === null) return
+      e.preventDefault()
+      to(step === 'reset' ? 1 : target.current + step * ZOOM_STEP)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      off?.()
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [scrollRef, to])
+
+  return { zoom, to }
+}
+
+interface Shown {
+  id: string
+  title: string
+  html: string
+  count: ProjectStats
+  /** The text as the editor has it, for find and replace; null when it cannot be read. */
+  doc: PMNode | null
+}
+
+const schema = getSchema(editorExtensions)
+
+function parse(content: DocumentContent): PMNode | null {
+  try {
+    return createDocument(content, schema)
+  } catch {
+    return null
+  }
+}
+
+function render(content: DocumentContent): string {
+  try {
+    return generateHTML(content, editorExtensions)
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Combined view of all chapters, one folder or the picked ones as a single
+ * page. Not typed in, but words can be found and replaced in all of them.
+ */
 export function CombinedView(): JSX.Element {
   const t = useT()
-  const { projectPath, manifest, combinedScope, closeCombined } = useProject()
-  const [items, setItems] = useState<Array<{ id: string; title: string; html: string }>>([])
+  const { projectPath, manifest, combinedScope, closeCombined, bumpDocVersion } = useProject()
+  const [reload, setReload] = useState(0)
+  const [items, setItems] = useState<Shown[]>([])
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const { zoom, to: zoomTo } = usePageZoom(scrollRef)
+  const [withMap, setWithMap] = useState(() => localStorage.getItem(MAP_KEY) !== 'off')
+  const toggleMap = (): void => {
+    localStorage.setItem(MAP_KEY, withMap ? 'off' : 'on')
+    setWithMap(!withMap)
+  }
 
   const settings = manifest?.settings
 
   const scopeTitle = useMemo(() => {
     if (!manifest || !combinedScope) return ''
     if (combinedScope.type === 'folder') return findNode(manifest.tree, combinedScope.id)?.title ?? ''
+    if (combinedScope.type === 'picked') {
+      return t('stats.chapters', { n: documentsIn(manifest.tree, new Set(combinedScope.ids)).length })
+    }
     return manifest.title
-  }, [manifest, combinedScope])
+  }, [manifest, combinedScope, t])
 
   useEffect(() => {
     if (!projectPath || !manifest || !combinedScope) return
@@ -30,7 +141,9 @@ export function CombinedView(): JSX.Element {
     const docs =
       combinedScope.type === 'all'
         ? collectDocuments(manifest.tree)
-        : (() => {
+        : combinedScope.type === 'picked'
+          ? documentsIn(manifest.tree, new Set(combinedScope.ids))
+          : (() => {
             const node = findNode(manifest.tree, combinedScope.id)
             return node ? collectDocuments(node.children) : []
           })()
@@ -38,14 +151,14 @@ export function CombinedView(): JSX.Element {
     let cancelled = false
     Promise.all(
       docs.map(async (d) => {
-        const content = (await window.api.document.load(projectPath, d.id)) ?? createEmptyDocument()
-        let html = ''
-        try {
-          html = generateHTML(content, editorExtensions)
-        } catch {
-          html = ''
+        const content = (await readChapter(projectPath, d.id)) ?? createEmptyDocument()
+        return {
+          id: d.id,
+          title: d.title,
+          html: render(content),
+          count: countDocument(content),
+          doc: parse(content)
         }
-        return { id: d.id, title: d.title, html }
       })
     ).then((res) => {
       if (!cancelled) setItems(res)
@@ -53,16 +166,60 @@ export function CombinedView(): JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [projectPath, manifest, combinedScope])
+  }, [projectPath, manifest, combinedScope, reload])
+
+  const find = useCombinedFind({
+    projectPath,
+    chapters: items,
+    scrollRef,
+    read: async (id) => parse((projectPath && (await readChapter(projectPath, id))) || createEmptyDocument()),
+    onChanged: (docs) => {
+      setItems((list) =>
+        list.map((it) => {
+          const doc = docs.get(it.id)
+          if (!doc) return it
+          const content = doc.toJSON() as DocumentContent
+          return { ...it, doc, html: render(content), count: countDocument(content) }
+        })
+      )
+      bumpDocVersion()
+    },
+    onStale: () => setReload((n) => n + 1)
+  })
+  const findRef = useRef(find)
+  findRef.current = find
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+      if (e.code === 'KeyF') {
+        e.preventDefault()
+        findRef.current.show()
+        // Open already: back to the field.
+        const input = document.querySelector<HTMLInputElement>('.combined .find__input')
+        input?.focus()
+        input?.select()
+      } else if (e.code === 'KeyZ' && findRef.current.last) {
+        // In a field, or in the notes beside, it undoes the typing.
+        const el = document.activeElement
+        if (el instanceof HTMLElement && (el.isContentEditable || el.matches('input, textarea'))) return
+        e.preventDefault()
+        findRef.current.undo()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const pageStyle = settings
-    ? {
-        maxWidth: settings.editorWidth,
+    ? ({
+        maxWidth: settings.editorWidth * zoom,
         fontFamily: settings.fontFamily,
-        fontSize: settings.fontSize,
-        lineHeight: settings.lineHeight
-      }
+        fontSize: settings.fontSize * zoom,
+        lineHeight: settings.lineHeight,
+        '--page-zoom': zoom
+      } as CSSProperties)
     : {}
+  const total = (of: keyof ProjectStats): number => items.reduce((n, it) => n + it.count[of], 0)
 
   return (
     <div className="combined">
@@ -72,26 +229,91 @@ export function CombinedView(): JSX.Element {
           <Icon name="chevronRight" size={12} className="combined__crumb-sep" />
           <span className="combined__crumb-current">{scopeTitle}</span>
         </span>
-        <button type="button" className="combined__close" onClick={closeCombined}>
+        <button
+          type="button"
+          className={`combined__tool${find.open ? ' is-active' : ''}`}
+          aria-pressed={find.open}
+          aria-label={t('search.tab')}
+          title={`${t('search.tab')} (${formatShortcut({ code: 'KeyF' })})`}
+          onClick={find.open ? find.hide : find.show}
+        >
+          <Icon name="search" />
+        </button>
+        <button
+          type="button"
+          className={`combined__tool combined__map-btn${withMap ? ' is-active' : ''}`}
+          aria-pressed={withMap}
+          aria-label={t('combined.map')}
+          title={t('combined.map')}
+          onClick={toggleMap}
+        >
+          <Icon name="textMap" />
+        </button>
+        <button type="button" className="combined__close" aria-label={t('combined.close')} onClick={closeCombined}>
           <Icon name="x" size={13} />
-          {t('combined.close')}
+          <span className="combined__close-label">{t('combined.close')}</span>
         </button>
       </div>
-      <div className="combined__scroll">
-        {items.length === 0 ? (
-          <div className="combined__empty">{t('combined.empty')}</div>
-        ) : (
-          // One continuous page with all chapters in a row.
-          <article className="editor__page combined__page" style={pageStyle}>
-            {items.map((it, i) => (
-              <section key={it.id} className={`combined__chapter${i > 0 ? ' is-next' : ''}`}>
-                <h1 className="editor__doc-title">{it.title}</h1>
-                <div className="editor__prose" dangerouslySetInnerHTML={{ __html: it.html }} />
-              </section>
-            ))}
-          </article>
-        )}
+      {find.open && (
+        <FindFields
+          query={find.query}
+          caseSensitive={find.caseSensitive}
+          onSearch={find.search}
+          total={find.total}
+          current={find.current}
+          onNext={() => find.go(1)}
+          onPrev={() => find.go(-1)}
+          onReplace={(replacement) => find.replace(replacement, false)}
+          onReplaceAll={(replacement) => find.replace(replacement, true)}
+          onClose={find.hide}
+          busy={find.busy}
+        >
+          {find.saveFailed && (
+            <div className="find__done is-error" role="alert">
+              {t('editor.statusError')}
+            </div>
+          )}
+          {find.last && (
+            <div className="find__done" role="status">
+              {t('find.replaced', { n: find.last.count, docs: find.last.chapters })}
+              <button type="button" className="find__btn" disabled={find.busy} onClick={find.undo}>
+                {t('fmt.undo')}
+              </button>
+            </div>
+          )}
+        </FindFields>
+      )}
+      <div className="combined__body">
+        <div className={`combined__scroll${withMap && items.length > 0 ? ' has-map' : ''}`} ref={scrollRef}>
+          {items.length === 0 ? (
+            <div className="combined__empty">{t('combined.empty')}</div>
+          ) : (
+            // One continuous page with all chapters in a row.
+            <article className="editor__page combined__page" style={pageStyle}>
+              {items.map((it, i) => (
+                <section key={it.id} className={`combined__chapter${i > 0 ? ' is-next' : ''}`}>
+                  <h1 className="editor__doc-title">{it.title}</h1>
+                  <div className="editor__prose" dangerouslySetInnerHTML={{ __html: it.html }} />
+                </section>
+              ))}
+            </article>
+          )}
+        </div>
+        {withMap && items.length > 0 && <TextMap scrollRef={scrollRef} content={items} marks={find.marks} current={find.currentMark} />}
       </div>
+      <footer className="editor__status">
+        <span>{t('editor.words', { n: total('words') })}</span>
+        <span>{t('editor.chars', { n: total('chars') })}</span>
+        <button
+          type="button"
+          className="editor__status-btn editor__status-zoom combined__zoom"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => zoomTo(1)}
+          title={t('editor.zoomTitle')}
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+      </footer>
     </div>
   )
 }

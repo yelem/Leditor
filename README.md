@@ -42,8 +42,9 @@ One click away from the text, the canvas of the same book:
 - **Search the whole project** (Ctrl+Shift+F): every match in every chapter, with
   context. Click a match to open it in place.
 - **Per-chapter notes** in a side panel, with their own mini rich-text editor.
-- **Combined view**: read the whole book, or one folder, as a single continuous
-  page.
+- **Combined view**: read the whole book, one folder or the chapters you pick as a
+  single continuous page, with a map of the text beside it. Find & replace works in
+  all of its chapters at once.
 - **Copy into Word** keeps the look of the text: font, size, spacing and indents.
 - Spell checking with the system dictionaries, and a user dictionary you can
   import and export.
@@ -57,7 +58,7 @@ One click away from the text, the canvas of the same book:
   and plot lines. See [The canvas](#the-canvas).
 - **Story cards**: characters, places, things and events, with the fields you
   choose. See [Story cards](#story-cards).
-- **Statistics**: words and characters per project and per chapter, author's
+- **Statistics**: words or characters per project, per chapter or for picked chapters, author's
   sheets, and estimated reading time. A daily writing history shows words added
   and removed, minutes spent writing, and your streak of writing days, as a chart
   or a table.

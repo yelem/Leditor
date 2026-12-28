@@ -1,0 +1,60 @@
+.text-map {
+  position: relative;
+  flex: 0 0 116px;
+  cursor: default;
+  user-select: none;
+  touch-action: none;
+  background: var(--canvas-bg);
+  border-left: 1px solid var(--border);
+}
+
+.text-map__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The part of the text that is on the screen. */
+.text-map__frame {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.text-map:hover .text-map__frame {
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.text-map.is-held .text-map__frame {
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.text-map__tip {
+  position: absolute;
+  right: calc(100% + 8px);
+  z-index: 2;
+  max-width: 260px;
+  padding: 4px 8px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transform: translateY(-50%);
+}
+
+/* Side by side with another chapter the text needs the width more. */
+@container combined (max-width: 560px) {
+  .text-map {
+    display: none;
+  }
+}

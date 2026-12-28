@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { DocActivity, ProjectStatsReport, WritingDay } from '@shared/stats-types'
+import type { DocActivity, DocDay, ProjectStatsReport, WritingDay } from '@shared/stats-types'
 import type { TreeNode } from '@shared/project-types'
 import { LANGUAGE_LOCALES, type TranslationKey } from '@shared/i18n'
 import {
   CHAPTER_SORTS,
   EMPTY_DAY,
+  addDays,
+  charsEstimated,
   dayKey,
+  daysIn,
   docDay,
+  daysOfDocs,
   isChapterSort,
   periodSummary,
   sortChapters,
   yearGrid,
   type ChapterSort,
   type FirstDay,
-  type PeriodSummary
+  type PeriodSummary,
+  type StatsUnit
 } from '@shared/stats-model'
 import { useProject, useSettings } from '@renderer/store'
-import { collectDocuments, documentsWithPath } from '@renderer/lib/tree'
+import { collectDocuments, documentsIn, documentsWithPath } from '@renderer/lib/tree'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { useT } from '@renderer/lib/i18n'
 import './stats.css'
@@ -36,6 +41,11 @@ const MIN_BAR = 0.02
 /** Where the chosen order of the chapter list is remembered. */
 const SORT_KEY = 'leditor:stats-sort'
 
+/** Where the chosen unit, words or characters, is remembered. */
+const UNIT_KEY = 'leditor:stats-unit'
+/** Characters per word when there is no text to take the average of. */
+const CHARS_PER_WORD = 6
+
 const SORT_LABELS: Record<ChapterSort, TranslationKey> = {
   recent: 'stats.sortRecent',
   tree: 'stats.sortTree',
@@ -50,6 +60,14 @@ function savedSort(): ChapterSort {
     return isChapterSort(v) ? v : 'recent'
   } catch {
     return 'recent'
+  }
+}
+
+function savedUnit(): StatsUnit {
+  try {
+    return localStorage.getItem(UNIT_KEY) === 'chars' ? 'chars' : 'words'
+  } catch {
+    return 'words'
   }
 }
 
@@ -78,12 +96,13 @@ function streak(days: Record<string, WritingDay>): number {
   }
 }
 
-/** A line of the words-per-chapter list: a folder or a chapter, at its depth in the tree. */
+/** A line of the chapter list: a folder or a chapter, at its depth in the tree. */
 interface ChapterRow {
   id: string
   kind: 'folder' | 'document'
   title: string
   depth: number
+  /** Its size in the chosen unit. */
   words: number
   /** Folders above the chapter, shown in the flat (sorted) list. */
   path?: string
@@ -153,7 +172,9 @@ function flatRows(
 function PeriodCard({
   title,
   summary,
+  unitLabel,
   previousLabel,
+  withTime,
   nf,
   df,
   hours,
@@ -161,6 +182,8 @@ function PeriodCard({
 }: {
   title: string
   summary: PeriodSummary
+  unitLabel: string
+  withTime: boolean
   previousLabel: string
   nf: Intl.NumberFormat
   df: Intl.DateTimeFormat
@@ -178,7 +201,7 @@ function PeriodCard({
       <div className="stats__tile-label">{title}</div>
       <div className="stats__period-head">
         <span className="stats__tile-value">{nf.format(summary.words)}</span>
-        <span className="stats__tile-note">{t('stats.periodWords')}</span>
+        <span className="stats__tile-note">{unitLabel}</span>
       </div>
       {line(
         t('stats.activeDays'),
@@ -188,14 +211,24 @@ function PeriodCard({
         t('stats.bestDay'),
         summary.best ? `${df.format(summary.best.date)}, ${nf.format(summary.best.added)}` : '—'
       )}
-      {line(t('stats.time'), summary.minutes > 0 ? hours(summary.minutes) : '—')}
+      {withTime && line(t('stats.time'), summary.minutes > 0 ? hours(summary.minutes) : '—')}
       {line(previousLabel, nf.format(summary.previous))}
     </div>
   )
 }
 
-/** Project statistics: totals, the week and month, the daily chart and year map, words per chapter. */
-export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
+interface StatsDialogProps {
+  /** Only these chapters (and those in these folders); all of the project when omitted. */
+  only?: string[]
+  onClose: () => void
+}
+
+/**
+ * Statistics of the project, or of chapters picked in it: totals, the week and
+ * month, the daily chart and year map, words per chapter. The time spent and
+ * the year are known for the project only.
+ */
+export function StatsDialog({ only, onClose }: StatsDialogProps): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
   useFrameDim(true)
   const t = useT()
@@ -207,6 +240,8 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const [view, setView] = useState<ChartView>('month')
   const [showEmpty, setShowEmpty] = useState(false)
   const [sort, setSortState] = useState<ChapterSort>(savedSort)
+  const [unit, setUnitState] = useState<StatsUnit>(savedUnit)
+  const chars = unit === 'chars'
   const locale = LANGUAGE_LOCALES[settings.language]
   // Sunday-first weeks for English, Monday-first for the others.
   const firstDay: FirstDay = ['en', 'ja', 'pt'].includes(settings.language) ? 0 : 1
@@ -227,6 +262,15 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
       localStorage.setItem(SORT_KEY, value)
     } catch {
       // Not remembered: the list is still sorted for now.
+    }
+  }
+
+  const setUnit = (value: StatsUnit): void => {
+    setUnitState(value)
+    try {
+      localStorage.setItem(UNIT_KEY, value)
+    } catch {
+      // Not remembered: shown in it for now.
     }
   }
 
@@ -258,19 +302,11 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const now = new Date()
   const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const tree = manifest?.tree ?? []
-  const docs = useMemo(() => collectDocuments(manifest?.tree ?? []), [manifest])
+  const docs = useMemo(
+    () => (only ? documentsIn(manifest?.tree ?? [], new Set(only)) : collectDocuments(manifest?.tree ?? [])),
+    [manifest, only]
+  )
   const perDoc = report?.perDoc ?? {}
-  const activity: Record<string, DocActivity> = report?.docs ?? {}
-  // Words per chapter. Chapters without a word are folded away: a long tail
-  // of empty drafts pushed the chapter being written far down the list.
-  const wordsOf = (id: string): number => perDoc[id]?.words ?? 0
-  const listed =
-    sort === 'tree'
-      ? chapterRows(tree, wordsOf, activeDocId, showEmpty)
-      : flatRows(tree, wordsOf, activeDocId, showEmpty)
-  const chapterList = sortChapters(listed.rows, sort, activity)
-  const emptyTotal = showEmpty ? docs.filter((d) => wordsOf(d.id) === 0).length : listed.hidden
-  const days = report?.days ?? {}
   const totals = docs.reduce(
     (acc, d) => ({
       words: acc.words + (perDoc[d.id]?.words ?? 0),
@@ -278,13 +314,33 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
     }),
     { words: 0, chars: 0 }
   )
+  const perWord = totals.words > 0 ? totals.chars / totals.words : CHARS_PER_WORD
+  const recorded = report?.docs ?? {}
+  const activity: Record<string, DocActivity> = Object.fromEntries(
+    Object.entries(recorded).map(([id, a]) => [id, { ...a, days: daysIn(a.days, unit, perWord) }])
+  )
+  // Size of each chapter. Chapters without a word are folded away: a long tail
+  // of empty drafts pushed the chapter being written far down the list.
+  const wordsOf = (id: string): number => perDoc[id]?.[unit] ?? 0
+  const listed = only
+    ? { rows: docs.map((d): ChapterRow => ({ ...d, kind: 'document', depth: 0, words: wordsOf(d.id) })), hidden: 0 }
+    : sort === 'tree'
+      ? chapterRows(tree, wordsOf, activeDocId, showEmpty)
+      : flatRows(tree, wordsOf, activeDocId, showEmpty)
+  const chapterList = sortChapters(listed.rows, sort, activity)
+  const emptyTotal = only ? 0 : showEmpty ? docs.filter((d) => wordsOf(d.id) === 0).length : listed.hidden
+  const days = only ? daysOfDocs(activity, docs.map((d) => d.id)) : daysIn(report?.days ?? {}, unit, perWord)
+  // As far back as something is shown: the previous month, or the year.
+  const shownFrom = dayKey(addDays(todayDate, view === 'year' ? -371 : -62))
+  const sources = only ? docs.map((d) => recorded[d.id]?.days ?? {}) : [report?.days ?? {}]
+  const estimated = chars && sources.some((s) => charsEstimated(s, shownFrom))
   const series = lastDays(days, DAYS)
   const today = series[series.length - 1].day
   const active = series.filter((s) => s.day.added > 0)
   const avg = active.length > 0 ? Math.round(active.reduce((a, s) => a + s.day.added, 0) / active.length) : 0
   const minutes = series.reduce((a, s) => a + s.day.minutes, 0)
   const max = Math.max(1, ...series.map((s) => s.day.added))
-  const maxDocWords = Math.max(1, ...docs.map((d) => perDoc[d.id]?.words ?? 0))
+  const maxDocWords = Math.max(1, ...docs.map((d) => wordsOf(d.id)))
   const week = periodSummary(days, 'week', todayDate, firstDay)
   const month = periodSummary(days, 'month', todayDate, firstDay)
   const year = view === 'year' ? yearGrid(days, todayDate, firstDay) : null
@@ -307,9 +363,10 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
     return at.getFullYear() === now.getFullYear() ? df.format(at) : dfYear.format(at)
   }
 
-  /** "+340" for words added today; "−20" if only removed; empty otherwise. */
-  const todayCell = (id: string): { text: string; cls: string } => {
-    const d = docDay(activity[id], todayDate)
+  const addedText = (n: number): string => t(chars ? 'stats.charsAdded' : 'stats.wordsAdded', { n: nf.format(n) })
+
+  /** "+340" for words added; "−20" if only removed; empty otherwise. */
+  const addedCell = (d: DocDay): { text: string; cls: string } => {
     if (d.added > 0) return { text: `+${nf.format(d.added)}`, cls: 'stats__today is-up' }
     if (d.removed > 0) return { text: `−${nf.format(d.removed)}`, cls: 'stats__today' }
     return { text: '', cls: 'stats__today' }
@@ -342,12 +399,116 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const heatCell = year && heatHover ? year.weeks.flat().find((c) => c.key === heatHover) : undefined
   const views: Array<[ChartView, string]> = [
     ['month', t('stats.viewMonth')],
-    ['year', t('stats.viewYear')],
+    ...(only ? [] : [['year', t('stats.viewYear')] as [ChartView, string]]),
     ['table', t('stats.showTable')]
   ]
   // Weekday names for the rows of the year map: Mon, Wed and Fri are labelled.
   const weekdayLabel = (row: number): string =>
     (firstDay === 1 ? row % 2 === 0 && row < 6 : row % 2 === 1) ? weekdayFmt.format(new Date(2024, 0, 7 + ((row + firstDay) % 7))) : ''
+
+  const chapters = (
+    <section className="stats__section">
+      <div className="stats__section-head">
+        <h3 className="stats__subtitle">{t(chars ? 'stats.charsPerChapter' : 'stats.perChapter')}</h3>
+        <select
+          className="stats__select"
+          value={sort}
+          aria-label={t('stats.sortLabel')}
+          title={t('stats.sortLabel')}
+          onChange={(e) => isChapterSort(e.target.value) && setSort(e.target.value)}
+        >
+          {CHAPTER_SORTS.map((s) => (
+            <option key={s} value={s}>
+              {t(SORT_LABELS[s])}
+            </option>
+          ))}
+        </select>
+      </div>
+      <table className="stats__table stats__table--docs">
+        <thead>
+          <tr>
+            <th>{t('stats.colChapter')}</th>
+            {only ? <th className="stats__num">{t('stats.colChars')}</th> : <th aria-hidden="true" />}
+            {only && <th className="stats__num">{t('stats.colWords')}</th>}
+            <th className="stats__num">{t('stats.colToday')}</th>
+            {only && <th className="stats__num">{t('stats.colWeek')}</th>}
+            {only && <th className="stats__num">{t('stats.colMonth')}</th>}
+            {!only && <th className="stats__num">{t(chars ? 'stats.colChars' : 'stats.colWords')}</th>}
+            <th className="stats__edited">{t('stats.colEdited')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {chapterList.map((r, index) => {
+            const open = r.id === activeDocId
+            const indent = { paddingLeft: `${6 + r.depth * 16}px` }
+            if (r.kind === 'folder') {
+              const fa = folderActivity(index)
+              return (
+                <tr key={r.id} className="stats__folder-row">
+                  <td className="stats__doc-title" style={indent} colSpan={2}>
+                    <span className="stats__doc-name">
+                      <Icon name="folder" size={14} className="stats__doc-icon" />
+                      <span className="stats__doc-text">{r.title}</span>
+                    </span>
+                  </td>
+                  <td className="stats__num stats__today is-up">
+                    {fa.added > 0 ? `+${nf.format(fa.added)}` : ''}
+                  </td>
+                  <td className="stats__num">{nf.format(r.words)}</td>
+                  <td className="stats__edited">{edited(fa.last)}</td>
+                </tr>
+              )
+            }
+            const tc = addedCell(docDay(activity[r.id], todayDate))
+            const own = only ? daysOfDocs(activity, [r.id]) : {}
+            const written = (kind: 'week' | 'month'): JSX.Element => {
+              const { words, removed } = periodSummary(own, kind, todayDate, firstDay)
+              const c = addedCell({ added: words, removed })
+              return <td className={`stats__num ${c.cls}`}>{c.text}</td>
+            }
+            return (
+              <tr key={r.id} className={open ? 'is-current' : undefined}>
+                <td
+                  className="stats__doc-title"
+                  style={indent}
+                  title={r.path ? `${r.path} / ${r.title}` : r.title}
+                >
+                  <span className="stats__doc-name">
+                    <Icon name="file" size={14} className="stats__doc-icon" />
+                    <span className="stats__doc-text">{r.title}</span>
+                    {r.path && <span className="stats__doc-path">{r.path}</span>}
+                    {open && <span className="stats__doc-open">{t('stats.openNow')}</span>}
+                  </span>
+                </td>
+                {only && <td className="stats__num">{nf.format(perDoc[r.id]?.chars ?? 0)}</td>}
+                {only && <td className="stats__num">{nf.format(perDoc[r.id]?.words ?? 0)}</td>}
+                {!only && (
+                  <td className="stats__doc-bar">
+                    {/* A bar of a pixel or two reads as a stray mark: none at all. */}
+                    {r.words / maxDocWords >= MIN_BAR && (
+                      <span style={{ width: `${(r.words / maxDocWords) * 100}%` }} />
+                    )}
+                  </td>
+                )}
+                <td className={`stats__num ${tc.cls}`}>{tc.text}</td>
+                {only && written('week')}
+                {only && written('month')}
+                {!only && <td className="stats__num">{nf.format(r.words)}</td>}
+                <td className="stats__edited">{edited(activity[r.id]?.last)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {emptyTotal > 0 && (
+        <button type="button" className="stats__empty-toggle" onClick={() => setShowEmpty((v) => !v)}>
+          <Icon name={showEmpty ? 'chevronUp' : 'chevronDown'} size={12} />
+          {showEmpty ? t('stats.hideEmpty') : t('stats.showEmpty', { n: emptyTotal })}
+        </button>
+      )}
+      {Object.keys(activity).length === 0 && <p className="stats__note">{t('stats.docHistoryNote')}</p>}
+    </section>
+  )
 
   return (
     <div className="modal__backdrop" onMouseDown={onClose}>
@@ -360,6 +521,19 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
       >
         <div className="stats__head">
           <h2 className="stats__title">{t('stats.title')}</h2>
+          <div className="stats__segmented stats__unit" role="group">
+            {(['words', 'chars'] as const).map((u) => (
+              <button
+                key={u}
+                type="button"
+                className={unit === u ? 'is-active' : undefined}
+                aria-pressed={unit === u}
+                onClick={() => setUnit(u)}
+              >
+                {t(u === 'words' ? 'stats.unitWords' : 'stats.unitChars')}
+              </button>
+            ))}
+          </div>
           <button type="button" className="stats__close" onClick={onClose} aria-label={t('common.close')}>
             <Icon name="x" />
           </button>
@@ -371,28 +545,36 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
           <div className="stats__body">
             <div className="stats__tiles">
               {tile(
-                t('stats.words'),
-                nf.format(totals.words),
+                chars
+                  ? t(only ? 'stats.colChars' : 'stats.charsTotal')
+                  : t(only ? 'stats.colWords' : 'stats.words'),
+                nf.format(totals[unit]),
                 t('stats.chapters', { n: docs.length })
               )}
               {tile(
                 t('stats.sheets'),
                 (totals.chars / CHARS_PER_SHEET).toLocaleString(locale, { maximumFractionDigits: 1 }),
-                t('stats.chars', { n: nf.format(totals.chars) })
+                chars
+                  ? t('editor.words', { n: nf.format(totals.words) })
+                  : t('stats.chars', { n: nf.format(totals.chars) })
               )}
               {tile(
                 t('stats.today'),
                 nf.format(today.added),
                 today.removed > 0 ? t('stats.removed', { n: nf.format(today.removed) }) : undefined
               )}
-              {tile(t('stats.streak'), nf.format(streak(days)), t('stats.streakNote'))}
-              {tile(t('stats.average'), nf.format(avg), t('stats.averageNote', { n: DAYS }))}
-              {tile(
-                t('stats.time'),
-                hours(minutes),
-                t('stats.readingTime', { time: hours(Math.round(totals.words / READING_WPM)) })
-              )}
+              {!only && tile(t('stats.streak'), nf.format(streak(days)), t('stats.streakNote'))}
+              {!only && tile(t('stats.average'), nf.format(avg), t(chars ? 'stats.averageNoteChars' : 'stats.averageNote', { n: DAYS }))}
+              {!only &&
+                tile(
+                  t('stats.time'),
+                  hours(minutes),
+                  t('stats.readingTime', { time: hours(Math.round(totals.words / READING_WPM)) })
+                )}
             </div>
+
+            {/* Picked chapters: each of them is what was asked about. */}
+            {only && chapters}
 
             <section className="stats__section">
               <h3 className="stats__subtitle">{t('stats.summaryTitle')}</h3>
@@ -400,7 +582,9 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                 <PeriodCard
                   title={t('stats.thisWeek')}
                   summary={week}
+                  unitLabel={t(chars ? 'stats.periodChars' : 'stats.periodWords')}
                   previousLabel={t('stats.lastWeek')}
+                  withTime={!only}
                   nf={nf}
                   df={df}
                   hours={hours}
@@ -409,7 +593,9 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                 <PeriodCard
                   title={t('stats.thisMonth')}
                   summary={month}
+                  unitLabel={t(chars ? 'stats.periodChars' : 'stats.periodWords')}
                   previousLabel={t('stats.lastMonth')}
+                  withTime={!only}
                   nf={nf}
                   df={df}
                   hours={hours}
@@ -421,7 +607,9 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
             <section className="stats__section">
               <div className="stats__section-head">
                 <h3 className="stats__subtitle">
-                  {view === 'year' ? t('stats.yearTitle') : t('stats.chartTitle', { n: DAYS })}
+                  {view === 'year'
+                    ? t(chars ? 'stats.yearTitleChars' : 'stats.yearTitle')
+                    : t(chars ? 'stats.chartTitleChars' : 'stats.chartTitle', { n: DAYS })}
                 </h3>
                 <div className="stats__segmented" role="group">
                   {views.map(([v, label]) => (
@@ -445,7 +633,7 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                       <th>{t('stats.colDate')}</th>
                       <th>{t('stats.colAdded')}</th>
                       <th>{t('stats.colRemoved')}</th>
-                      <th>{t('stats.colTime')}</th>
+                      {!only && <th>{t('stats.colTime')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -454,7 +642,7 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                         <td>{df.format(s.date)}</td>
                         <td>{nf.format(s.day.added)}</td>
                         <td>{nf.format(s.day.removed)}</td>
-                        <td>{s.day.minutes > 0 ? hours(s.day.minutes) : '—'}</td>
+                        {!only && <td>{s.day.minutes > 0 ? hours(s.day.minutes) : '—'}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -491,8 +679,11 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                   <div className="stats__year-foot">
                     <span className="stats__year-caption">
                       {heatCell
-                        ? `${dfYear.format(heatCell.date)}: ${t('stats.wordsAdded', { n: nf.format(heatCell.added) })}`
-                        : t('stats.yearSummary', { words: nf.format(year.total), days: year.activeDays })}
+                        ? `${dfYear.format(heatCell.date)}: ${addedText(heatCell.added)}`
+                        : t(chars ? 'stats.yearSummaryChars' : 'stats.yearSummary', {
+                            words: nf.format(year.total),
+                            days: year.activeDays
+                          })}
                     </span>
                     <span className="stats__legend" aria-hidden="true">
                       {t('stats.less')}
@@ -515,7 +706,7 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                         key={s.key}
                         className={`stats__col${hover === i ? ' is-hover' : ''}`}
                         tabIndex={0}
-                        aria-label={`${df.format(s.date)}: ${t('stats.wordsAdded', { n: nf.format(s.day.added) })}`}
+                        aria-label={`${df.format(s.date)}: ${addedText(s.day.added)}`}
                         onMouseEnter={() => setHover(i)}
                         onFocus={() => setHover(i)}
                         onBlur={() => setHover(null)}
@@ -534,7 +725,7 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                         }}
                       >
                         <div className="stats__tip-date">{df.format(hovered.date)}</div>
-                        <div>{t('stats.wordsAdded', { n: nf.format(hovered.day.added) })}</div>
+                        <div>{addedText(hovered.day.added)}</div>
                         {hovered.day.removed > 0 && (
                           <div>{t('stats.removed', { n: nf.format(hovered.day.removed) })}</div>
                         )}
@@ -549,95 +740,11 @@ export function StatsDialog({ onClose }: { onClose: () => void }): JSX.Element {
                   </div>
                 </div>
               )}
+              {estimated && <p className="stats__note">{t('stats.charsEstimated')}</p>}
               {Object.keys(days).length === 0 && <p className="stats__note">{t('stats.noHistory')}</p>}
             </section>
 
-            <section className="stats__section">
-              <div className="stats__section-head">
-                <h3 className="stats__subtitle">{t('stats.perChapter')}</h3>
-                <select
-                  className="stats__select"
-                  value={sort}
-                  aria-label={t('stats.sortLabel')}
-                  title={t('stats.sortLabel')}
-                  onChange={(e) => isChapterSort(e.target.value) && setSort(e.target.value)}
-                >
-                  {CHAPTER_SORTS.map((s) => (
-                    <option key={s} value={s}>
-                      {t(SORT_LABELS[s])}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <table className="stats__table stats__table--docs">
-                <thead>
-                  <tr>
-                    <th>{t('stats.colChapter')}</th>
-                    <th aria-hidden="true" />
-                    <th className="stats__num">{t('stats.colToday')}</th>
-                    <th className="stats__num">{t('stats.colWords')}</th>
-                    <th className="stats__edited">{t('stats.colEdited')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {chapterList.map((r, index) => {
-                    const open = r.id === activeDocId
-                    const indent = { paddingLeft: `${6 + r.depth * 16}px` }
-                    if (r.kind === 'folder') {
-                      const fa = folderActivity(index)
-                      return (
-                        <tr key={r.id} className="stats__folder-row">
-                          <td className="stats__doc-title" style={indent} colSpan={2}>
-                            <span className="stats__doc-name">
-                              <Icon name="folder" size={14} className="stats__doc-icon" />
-                              <span className="stats__doc-text">{r.title}</span>
-                            </span>
-                          </td>
-                          <td className="stats__num stats__today is-up">
-                            {fa.added > 0 ? `+${nf.format(fa.added)}` : ''}
-                          </td>
-                          <td className="stats__num">{nf.format(r.words)}</td>
-                          <td className="stats__edited">{edited(fa.last)}</td>
-                        </tr>
-                      )
-                    }
-                    const tc = todayCell(r.id)
-                    return (
-                      <tr key={r.id} className={open ? 'is-current' : undefined}>
-                        <td
-                          className="stats__doc-title"
-                          style={indent}
-                          title={r.path ? `${r.path} / ${r.title}` : r.title}
-                        >
-                          <span className="stats__doc-name">
-                            <Icon name="file" size={14} className="stats__doc-icon" />
-                            <span className="stats__doc-text">{r.title}</span>
-                            {r.path && <span className="stats__doc-path">{r.path}</span>}
-                            {open && <span className="stats__doc-open">{t('stats.openNow')}</span>}
-                          </span>
-                        </td>
-                        <td className="stats__doc-bar">
-                          {/* A bar of a pixel or two reads as a stray mark: none at all. */}
-                          {r.words / maxDocWords >= MIN_BAR && (
-                            <span style={{ width: `${(r.words / maxDocWords) * 100}%` }} />
-                          )}
-                        </td>
-                        <td className={`stats__num ${tc.cls}`}>{tc.text}</td>
-                        <td className="stats__num">{nf.format(r.words)}</td>
-                        <td className="stats__edited">{edited(activity[r.id]?.last)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              {emptyTotal > 0 && (
-                <button type="button" className="stats__empty-toggle" onClick={() => setShowEmpty((v) => !v)}>
-                  <Icon name={showEmpty ? 'chevronUp' : 'chevronDown'} size={12} />
-                  {showEmpty ? t('stats.hideEmpty') : t('stats.showEmpty', { n: emptyTotal })}
-                </button>
-              )}
-              {Object.keys(activity).length === 0 && <p className="stats__note">{t('stats.docHistoryNote')}</p>}
-            </section>
+            {!only && chapters}
           </div>
         )}
       </div>
