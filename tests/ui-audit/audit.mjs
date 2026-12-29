@@ -958,6 +958,48 @@ const STATES = [
     }
   ],
   [
+    'chat-actions',
+    // What the assistant offers under its reply, before and after the click.
+    // The conversation is written to disk as it would have been kept.
+    async () => {
+      const block = (action) => '```leditor\n' + JSON.stringify(action) + '\n```'
+      const says = (text, action, more) => [
+        { role: 'user', content: 'Сделай, пожалуйста.' },
+        { role: 'assistant', content: `${text}\n\n${block(action)}`, docId: 't-multi', ...more }
+      ]
+      const edits = [{ original: 'а', suggestion: 'б', reason: '' }]
+      const fields = { role: 'Смотритель маяка на северном берегу', appearance: 'Высокий, седой', speech: 'Говорит медленно, часто замолкает на полуслове' }
+      const messages = [
+        ...says('Предложил правки в диалоге.', { do: 'edit', edits }),
+        ...says('Предложил правки в диалоге.', { do: 'edit', edits }, { done: { 0: { added: 5, missed: 1 } } }),
+        ...says('Проверю главу.', { do: 'proofread' }, { done: { 0: { added: 0, missed: 0 } } }),
+        ...says('Собрал карточку по тексту главы.', { do: 'card', kind: 'character', name: 'Капитан Олдридж', aliases: ['Старый Том'], fields }),
+        ...says('Дополню карточку.', { do: 'card', kind: 'character', name: 'Борис', fields: { goal: 'Уехать за пролив' } }),
+        ...says('Выберите формат и папку.', { do: 'export', format: 'epub' }),
+        { role: 'assistant', content: '```leditor\n{"do":' }
+      ]
+      await page.locator('.tree__label', { hasText: /^Multi$/ }).first().click()
+      await page.evaluate(([path, messages]) => window.api.workspace.saveChat(path, '', messages), [PROJECT, messages])
+      await page.reload()
+      await page.waitForSelector('.tree__label')
+      await page.locator('.panel--right .dock__tab').first().click()
+      await page.waitForSelector('.act')
+      await wait(300)
+      return '.panel--right'
+    },
+    async (audit) => {
+      const cards = page.locator('.act')
+      for (let i = 0; i < (await cards.count()); i++) {
+        await cards.nth(i).scrollIntoViewIfNeeded()
+        await wait(80)
+        await audit(`chat-actions-${i}`, '.panel--right')
+      }
+      await page.locator('.chat__icon-btn').first().click()
+      await wait(200)
+      await audit('chat-empty', '.panel--right')
+    }
+  ],
+  [
     'chat-model-menu',
     async () => {
       await page.locator('.panel--right .dock__tab').first().click()

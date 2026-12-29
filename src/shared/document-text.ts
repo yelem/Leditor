@@ -16,11 +16,15 @@ const BLOCK_TYPES = new Set([
   'horizontalRule'
 ])
 
-/** Extract flat document text (blocks separated by newlines). */
-export function documentToText(content: DocumentContent): string {
+/**
+ * Extract flat document text (blocks separated by newlines). `original`: as it
+ * is without the suggested edits that wait for the author's decision.
+ */
+export function documentToText(content: DocumentContent, original = false): string {
   const parts: string[] = []
   const walk = (nodes: ProseMirrorNode[]): void => {
     for (const node of nodes) {
+      if (original && node.marks?.some((m) => m.type === 'insertion')) continue
       if (typeof node.text === 'string') parts.push(node.text)
       if (node.content) walk(node.content)
       if (BLOCK_TYPES.has(node.type)) parts.push('\n')

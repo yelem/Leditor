@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { type AiChatMessage, type AiEffort, AI_EFFORTS } from '@shared/ai-types'
+import { type AiChatMessage, type AiEffort, type ChatActionResult, type ChatMessage, AI_EFFORTS } from '@shared/ai-types'
+import { actionsPart, splitReply } from '@shared/chat-actions'
 import { pickedDocumentIds } from '@shared/context-selection'
 import type { TranslationKey } from '@shared/i18n'
 import {
@@ -25,7 +26,8 @@ import { ipcErrorText } from '@renderer/lib/ipc-error'
 import './chat-panel.css'
 import { Icon } from '@renderer/components/common/Icon'
 import { ContextDialog } from './ContextDialog'
-import { clearChat, sendMessage, setDraft, stopReply, useChat } from './chat-store'
+import { clearChat, sendMessage, setActionResult, setDraft, stopReply, useChat } from './chat-store'
+import { ActionCards } from './ActionCard'
 import { useChatContext } from './use-chat-context'
 import { Reply } from './Reply'
 import { useFollow } from './use-follow'
@@ -38,20 +40,20 @@ const MAX_HISTORY_CHARS = 120000
 /** Plain text of a chapter as it is on disk. */
 async function loadChapterText(projectPath: string, id: string): Promise<string> {
   const doc = await window.api.document.load(projectPath, id)
-  return doc ? documentToText(doc) : ''
+  return doc ? documentToText(doc, true) : ''
 }
 
 /** History tail within the message and character budgets. */
-function trimHistory(history: AiChatMessage[]): AiChatMessage[] {
+function trimHistory(history: ChatMessage[]): AiChatMessage[] {
   const tail: AiChatMessage[] = []
   let chars = 0
   for (let i = history.length - 1; i >= 0; i--) {
-    const msg = history[i]
-    chars += msg.content.length
+    const { role, content } = history[i]
+    chars += content.length
     if (tail.length >= MAX_HISTORY_MESSAGES || (tail.length > 0 && chars > MAX_HISTORY_CHARS)) {
       break
     }
-    tail.unshift(msg)
+    tail.unshift({ role, content })
   }
   return tail
 }
@@ -61,28 +63,56 @@ function trimHistory(history: AiChatMessage[]): AiChatMessage[] {
  * messages do not re-render, which would parse their markup again every frame.
  */
 const MessageBubble = memo(function MessageBubble({
-  role,
-  content,
+  message,
+  index,
+  path,
+  workId,
   streaming,
   status,
   onGrow
 }: {
-  role: AiChatMessage['role']
-  content: string
+  message: ChatMessage
+  /** Its number in the conversation of this work. */
+  index: number
+  path: string
+  workId: string
   streaming: boolean
   /** Shown while there is no reply yet. */
   status: string | null
   onGrow: () => void
 }): JSX.Element {
-  return (
-    <div className={`chat__msg chat__msg--${role}`}>
-      <div className="chat__bubble">
-        {role === 'assistant' ? (
-          <Reply content={content} streaming={streaming} status={status} onGrow={onGrow} />
-        ) : (
-          content
-        )}
+  const { role, content, docId, done } = message
+  const reply = useMemo(() => (role === 'assistant' ? splitReply(content, !streaming) : null), [role, content, streaming])
+  const onResult = useCallback(
+    (action: number, result: ChatActionResult) => setActionResult(path, workId, { index, content }, action, result),
+    [path, workId, index, content]
+  )
+  if (!reply) {
+    return (
+      <div className={`chat__msg chat__msg--${role}`}>
+        <div className="chat__bubble">{content}</div>
       </div>
+    )
+  }
+  return (
+    <div className="chat__msg chat__msg--assistant">
+      {(streaming || reply.text.trim() || reply.actions.length === 0) && (
+        <div className="chat__bubble">
+          <Reply content={reply.text} streaming={streaming} busy={reply.writing} status={status} onGrow={onGrow} />
+        </div>
+      )}
+      {!streaming && reply.actions.length > 0 && (
+        <ActionCards
+          actions={reply.actions}
+          path={path}
+          workId={workId}
+          index={index}
+          docId={docId ?? null}
+          done={done}
+          onResult={onResult}
+          onGrow={onGrow}
+        />
+      )}
     </div>
   )
 })
@@ -176,7 +206,11 @@ export function ChatPanel(): JSX.Element {
 
   // The base role is always sent, with the user's own instructions; book context
   // only when selected. The open chapter goes last, next to the conversation.
-  const rolePart = [CHAT_ROLE, instructionsPart(chatContext.instructions, picked.instructions, workName)]
+  const actionsText = useMemo(
+    () => actionsPart({ chapter: activeDocId ? docTitle ?? '' : null, hasText: includeDoc, fields: fieldNames }),
+    [activeDocId, docTitle, includeDoc, fieldNames]
+  )
+  const rolePart = [CHAT_ROLE, actionsText, instructionsPart(chatContext.instructions, picked.instructions, workName)]
     .filter(Boolean)
     .join('\n\n')
   const cardsText = useMemo(() => {
@@ -253,7 +287,8 @@ export function ChatPanel(): JSX.Element {
         await flushAll()
         return [{ role: 'system', content: await buildContext() }, ...trimHistory(history)]
       },
-      (err) => t('chat.error', { msg: typeof err === 'string' ? err : ipcErrorText(err) })
+      (err) => t('chat.error', { msg: typeof err === 'string' ? err : ipcErrorText(err) }),
+      activeDocId
     )
   }
 
@@ -397,14 +432,17 @@ export function ChatPanel(): JSX.Element {
           </div>
         ) : !chatReady && messages.length === 0 ? null : messages.length === 0 ? (
           <div className="chat__empty">
-            {t(canvasId ? 'chat.emptyHintCanvas' : 'chat.emptyHint')}
+            <p>{t(canvasId ? 'chat.emptyHintCanvas' : 'chat.emptyHint')}</p>
+            <p>{t(canvasId ? 'chat.canDoCanvas' : 'chat.canDo')}</p>
           </div>
         ) : (
           messages.map((m, i) => (
             <MessageBubble
               key={`${conversation}\n${i}`}
-              role={m.role}
-              content={m.content}
+              message={m}
+              index={i}
+              path={projectPath}
+              workId={workId}
               streaming={streaming && i === messages.length - 1}
               status={
                 thinkingSince != null && i === messages.length - 1 ? t('chat.thinking', { s: thinkingSec }) : null

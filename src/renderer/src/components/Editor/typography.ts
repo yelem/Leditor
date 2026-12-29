@@ -1,5 +1,5 @@
 import { Extension, InputRule } from '@tiptap/core'
-import { TextSelection } from '@tiptap/pm/state'
+import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import type { TypographySettings } from '@shared/settings-types'
 import { DEFAULT_TYPOGRAPHY_SETTINGS } from '@shared/settings-types'
 
@@ -136,8 +136,55 @@ function replaceQuote(
   tr.setSelection(TextSelection.near(tr.doc.resolve(after), -1))
 }
 
+/**
+ * Put one character in place of several typed ones. Writing goes on in the
+ * format of the last of them: bold may have been turned on between two dots.
+ */
+function replaceTyped(state: EditorState, range: { from: number; to: number }, char: string): void {
+  const marks = state.doc.resolve(range.to).marks()
+  state.tr.insertText(char, range.from, range.to).ensureMarks(marks)
+}
+
+/** What tiptap keeps of the last input rule, until the next change. */
+interface AppliedRule {
+  /** The rule's own changes; the typed text was already in place before them. */
+  transform: Transaction
+  /** End of the typed text. */
+  to: number
+}
+
+function lastRule(state: EditorState): AppliedRule | null {
+  for (const plugin of state.plugins) {
+    if (!(plugin.spec as { isInputRules?: boolean }).isInputRules) continue
+    const applied = plugin.getState(state) as AppliedRule | null
+    if (applied) return applied
+  }
+  return null
+}
+
 export const SmartTypography = Extension.create({
   name: 'smartTypography',
+
+  addCommands() {
+    return {
+      // Backspace right after a replacement: the typed characters come back as
+      // they were typed. The command of tiptap writes them anew in the format
+      // of the text before them, so a plain quote after a bold word came back
+      // bold, and everything typed after it was bold too.
+      undoInputRule:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const applied = lastRule(state)
+          if (!applied) return false
+          if (dispatch) {
+            const { steps, docs } = applied.transform
+            for (let i = steps.length - 1; i >= 0; i--) tr.step(steps[i].invert(docs[i]))
+            tr.setSelection(TextSelection.near(tr.doc.resolve(applied.to), -1))
+          }
+          return true
+        }
+    }
+  },
 
   addInputRules() {
     return [
@@ -167,7 +214,7 @@ export const SmartTypography = Extension.create({
         find: /--$/,
         handler: ({ state, range }) => {
           if (!config.dashes) return
-          state.tr.insertText('—', range.from, range.to)
+          replaceTyped(state, range, '—')
         }
       }),
       // Ellipsis: "..." → "…".
@@ -175,7 +222,7 @@ export const SmartTypography = Extension.create({
         find: /\.\.\.$/,
         handler: ({ state, range }) => {
           if (!config.ellipsis) return
-          state.tr.insertText('…', range.from, range.to)
+          replaceTyped(state, range, '…')
         }
       }),
       // Opening double quote: at the start or after a space/opening character.

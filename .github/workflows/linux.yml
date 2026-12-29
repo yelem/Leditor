@@ -1,0 +1,44 @@
+# The Linux build (.deb and AppImage), started and tried out on Ubuntu.
+# Publishes nothing: the files are kept with the run and put into a release by hand.
+name: Linux build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['linux-*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:ai
+      - name: Build
+        run: npx electron-vite build && npx electron-builder --linux --publish never
+      - name: Install the package and use the app
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ./dist/*.deb
+          xvfb-run -a node tests/linux/smoke.mjs /opt/Leditor/leditor
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: leditor-linux
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/latest-linux.yml
+            dist/linux-test-shots
+          if-no-files-found: warn

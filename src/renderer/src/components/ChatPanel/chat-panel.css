@@ -164,13 +164,23 @@ button.chat__chip {
   display: flex;
 }
 
+.chat__empty p {
+  margin: 0;
+}
+
+.chat__empty p + p {
+  margin-top: 10px;
+}
+
 .chat__msg--user {
   justify-content: flex-end;
 }
 
 .chat__msg--assistant,
 .chat__msg--system {
-  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .chat__bubble {
@@ -194,6 +204,122 @@ button.chat__chip {
   border: 1px solid var(--border);
   color: var(--text);
   border-bottom-left-radius: var(--radius-sm);
+}
+
+/* What the assistant offers to do, under its reply (ActionCard.tsx). */
+.act {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.act__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.act__title .icon {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.act__title span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.act__line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.act__line--name {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.act__line--faint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.act__line--error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.act__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.act__fields dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.act__fields dd {
+  margin: 1px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.act__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.act__chapter {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.act__dir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.act__dir > .icon {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.act__dir > button {
+  flex: 0 0 auto;
+}
+
+.act__broken {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 /* A reply that has not started yet: three dots, and "the model is thinking…

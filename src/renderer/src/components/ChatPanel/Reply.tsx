@@ -97,6 +97,8 @@ const Block = memo(function Block({ text }: { text: string }): JSX.Element {
 interface ReplyProps {
   content: string
   streaming: boolean
+  /** The text is over, and something else of the reply is still being written. */
+  busy: boolean
   /** What the model is busy with; null: nothing is known, only that it works. */
   status: string | null
   /** More of the reply is on screen. */
@@ -104,33 +106,33 @@ interface ReplyProps {
 }
 
 /** A reply of the assistant, formatted from its first word on. */
-export function Reply({ content, streaming, status, onGrow }: ReplyProps): JSX.Element {
+export function Reply({ content, streaming, busy, status, onGrow }: ReplyProps): JSX.Element {
   const { text, writing } = useWritten(content, streaming)
   useLayoutEffect(() => {
     if (writing) onGrow()
-  }, [text, writing, onGrow])
+  }, [text, writing, busy, onGrow])
 
   if (!writing) {
     return <div className="chat__md">{content && <ReactMarkdown>{content}</ReactMarkdown>}</div>
   }
-  if (!text.trim()) {
-    return (
-      <span className="chat__pending">
-        <span className="chat__dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        {status}
+  const pending = (
+    <span className="chat__pending">
+      <span className="chat__dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
       </span>
-    )
-  }
+      {status}
+    </span>
+  )
+  if (!text.trim()) return pending
   const blocks = splitBlocks(text)
   return (
     <div className="chat__md is-writing">
       {blocks.map((b, i) => (
         <Block key={i} text={i === blocks.length - 1 ? closeMarks(b) : b} />
       ))}
+      {busy && pending}
     </div>
   )
 }

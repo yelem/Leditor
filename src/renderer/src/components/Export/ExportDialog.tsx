@@ -5,9 +5,7 @@ import {
   type ExportGranularity,
   type ExportStyle,
   type PageMarginsCm,
-  type PageSize,
-  DEFAULT_EXPORT_STYLE,
-  pxToPt
+  type PageSize
 } from '@shared/export-types'
 import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { exportWorkId } from '@shared/export-work'
@@ -15,6 +13,7 @@ import { useProject, useSettings } from '@renderer/store'
 import { findNodeTitle } from '@renderer/lib/tree'
 import { type TranslationKey } from '@shared/i18n'
 import { useT } from '@renderer/lib/i18n'
+import { editorExportStyle } from '@renderer/lib/export-style'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { NumberField } from '@renderer/components/common/NumberField'
@@ -23,7 +22,7 @@ import './export.css'
 import { Icon } from '@renderer/components/common/Icon'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 
-const FORMATS: Array<{ value: ExportFormat; label: string; hintKey: TranslationKey }> = [
+export const FORMATS: Array<{ value: ExportFormat; label: string; hintKey: TranslationKey }> = [
   { value: 'docx', label: 'Word', hintKey: 'export.docxHint' },
   { value: 'epub', label: 'EPUB', hintKey: 'export.epubHint' },
   { value: 'fb2', label: 'FB2', hintKey: 'export.fb2Hint' }
@@ -68,12 +67,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
   const soleTitle = soleId && manifest ? findNodeTitle(manifest.tree, soleId) : null
   const projectSettings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
   // Typography of the output: prefilled from the editor's writing area.
-  const editorStyle = (): ExportStyle => ({
-    ...DEFAULT_EXPORT_STYLE,
-    fontFamily: projectSettings.fontFamily,
-    fontSizePt: pxToPt(projectSettings.fontSize),
-    lineHeight: projectSettings.lineHeight
-  })
+  const editorStyle = (): ExportStyle => editorExportStyle(projectSettings)
   // Last export's typography wins over the editor's, so repeat exports match.
   const [style, setStyle] = useState<ExportStyle>(() => settings.exportStyle ?? editorStyle())
   const [presetId, setPresetId] = useState('')

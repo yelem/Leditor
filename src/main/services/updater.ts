@@ -3,6 +3,7 @@
  * electron-builder.yml). Disabled outside packaged builds — electron-updater
  * needs a real app-update.yml produced by electron-builder at build time.
  * On macOS it only finds the update; the rest is in mac-update.ts.
+ * On Linux an AppImage replaces itself, a .deb asks for the system password.
  */
 
 import { app, BrowserWindow, dialog } from 'electron'
@@ -16,7 +17,8 @@ import { downloadImage, dropOldImages, openImageAndQuit, releasePage, TEST_FEED 
 const BY_HAND = process.platform === 'darwin'
 
 autoUpdater.autoDownload = !BY_HAND
-autoUpdater.autoInstallOnAppQuit = !BY_HAND
+// Not for a .deb: a password prompt as the window closes comes out of nowhere.
+autoUpdater.autoInstallOnAppQuit = !BY_HAND && (process.platform !== 'linux' || !!process.env.APPIMAGE)
 
 /** macOS: the update that was found, and its disk image once it is here. */
 let found: UpdateInfo | null = null

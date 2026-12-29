@@ -4,7 +4,7 @@
 
 import { ipcMain } from 'electron'
 import { IpcChannels } from '@shared/ipc-contract'
-import type { AiChatMessage } from '@shared/ai-types'
+import type { ChatMessage } from '@shared/ai-types'
 import type { ProjectChatContext } from '@shared/context-selection'
 import {
   readChat,
@@ -24,7 +24,7 @@ export function registerWorkspaceIpc(): void {
   )
   ipcMain.handle(
     IpcChannels.chatSave,
-    (_e, projectPath: string, workId: string, messages: AiChatMessage[]) =>
+    (_e, projectPath: string, workId: string, messages: ChatMessage[]) =>
       writeChat(assertProject(projectPath), workId, messages)
   )
   ipcMain.handle(IpcChannels.summariesLoad, (_e, projectPath: string) =>

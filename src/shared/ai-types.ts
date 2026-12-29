@@ -61,6 +61,23 @@ export interface AiChatMessage {
   content: string
 }
 
+/** What came of an action the assistant offered (see chat-actions.ts). */
+export interface ChatActionResult {
+  /** Suggested edits shown in the text, and those whose place was not found. */
+  added?: number
+  missed?: number
+  /** The story card made or added to. */
+  cardId?: string
+}
+
+/** A message of the chat as it is kept: only role and content go to the model. */
+export interface ChatMessage extends AiChatMessage {
+  /** The chapter that was open when it was asked. */
+  docId?: string
+  /** Results by the number of the action in the reply. */
+  done?: Record<number, ChatActionResult>
+}
+
 /** One grammar/style edit (rendered as a reviewable tracked suggestion). */
 export interface GrammarEdit {
   original: string

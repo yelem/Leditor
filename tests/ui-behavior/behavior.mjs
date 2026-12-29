@@ -1098,6 +1098,275 @@ async function dockCases(mode) {
   })
 }
 
+// ------------------------------------------------------- typing format --
+
+/**
+ * Backspace takes back a typographic replacement: the characters return in
+ * the format they were typed in, whatever stands before them. `B` is Ctrl+B,
+ * `<` is Backspace; in the expected text [bold] is in brackets.
+ */
+const TYPING = {
+  'quote-after-bold-space': ['BЖо B"<а', '[Жо ]"а'],
+  'quote-after-bold-word': ['BЖоB"<а', '[Жо]"а'],
+  'quote-deleted-whole': ['BЖо B"<<а', '[Жо ]а'],
+  'bold-quote-after-plain': ['Жо B"<а', 'Жо ["а]'],
+  'quote-inside-bold': ['BЖо "а"<б', '[Жо «а"б]'],
+  'dash-after-bold': ['BЖоB--<а', '[Жо]--а'],
+  'ellipsis-after-bold': ['BЖоB...<а', '[Жо]...а'],
+  'bold-on-inside-dash': ['Жо-B-а', 'Жо—[а]'],
+  'letter-after-bold': ['BЖоBа<б', '[Жо]б']
+}
+
+async function typingCases(mode) {
+  await openByTree('E1')
+  await waitTitle('E1')
+  await page.click('.ProseMirror')
+  await page.waitForFunction(() => document.querySelector('.ProseMirror').editor.view.hasFocus())
+  for (const [name, [keys, want]] of Object.entries(TYPING)) {
+    await runCase(mode, `typing-${name}`, async () => {
+      await page.evaluate(() => {
+        const ed = document.querySelector('.ProseMirror').editor
+        ed.commands.clearContent()
+        // No format left from the case before.
+        ed.view.dispatch(ed.state.tr.setStoredMarks([]))
+      })
+      for (const k of keys) {
+        if (k === 'B') await page.keyboard.press('Control+KeyB')
+        else if (k === '<') await page.keyboard.press('Backspace')
+        else await page.keyboard.type(k)
+      }
+      const got = await page.evaluate(() => {
+        const ed = document.querySelector('.ProseMirror').editor
+        let out = ''
+        ed.state.doc.descendants((n) => {
+          if (n.isText) out += n.marks.some((m) => m.type.name === 'bold') ? `[${n.text}]` : n.text
+        })
+        ed.commands.clearContent()
+        return out
+      })
+      return { fails: got === want ? [] : [`${keys} gave ${got}, not ${want}`] }
+    })
+  }
+}
+
+/** What the assistant can do from the chat: edits, proofreading, a card, a file. */
+async function chatActionCases(mode) {
+  const EXPORTS = path.join(WORK, 'chat-exports')
+  /** The conversation starts anew, and the model answers with this. */
+  const answer = async (reply) => {
+    await app.evaluate((_, reply) => (globalThis.__reply = reply), reply)
+    const clear = page.locator('.chat__icon-btn').first()
+    if (await clear.isEnabled()) await clear.click()
+    await page.fill('.chat__input', 'q')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.chat__msg--assistant')
+    await page.waitForSelector('.chat__send:not(.is-stop)')
+    await wait(300)
+  }
+  const block = (action) => '```leditor\n' + JSON.stringify(action) + '\n```'
+  const act = page.locator('.act')
+  const button = act.locator('.act__buttons button')
+  const marked = () => page.evaluate(() => ['del', 'ins'].map((m) => [...document.querySelectorAll(`.ProseMirror ${m}`)].map((e) => e.textContent)))
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const text = () => page.evaluate(() => document.querySelector('.ProseMirror').textContent)
+  const setUp = async () => {
+    fs.mkdirSync(EXPORTS, { recursive: true })
+    await app.evaluate(({ ipcMain, dialog }, dir) => {
+      ipcMain.removeHandler('ai:chat')
+      ipcMain.handle('ai:chat', async (e, requestId, messages) => {
+        globalThis.__sent = messages
+        // In pieces, as a model sends it: the block must not flash by.
+        for (let i = 0; i < globalThis.__reply.length; i += 9) {
+          e.sender.send('ai:stream', { type: 'delta', requestId, text: globalThis.__reply.slice(i, i + 9) })
+          await new Promise((r) => setTimeout(r, 5))
+        }
+        e.sender.send('ai:stream', { type: 'done', requestId })
+        return ''
+      })
+      ipcMain.removeHandler('ai:grammar')
+      ipcMain.handle('ai:grammar', (_e, _id, text) => {
+        globalThis.__checked = text
+        return globalThis.__mistakes
+      })
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+    }, EXPORTS)
+    await page.evaluate(async () => {
+      const s = await window.api.settings.get()
+      const profile = { id: 'a', name: 'Fake', kind: 'openai', baseUrl: 'http://localhost:1/v1', model: 'm' }
+      await window.api.settings.set({ ...s, ai: { ...s.ai, activeProfileId: 'a', profiles: [profile] } })
+    })
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await openByTree('AiDoc')
+    await page.waitForFunction(() => document.querySelector('.ProseMirror')?.textContent.startsWith('Мама'))
+    await page.locator('.panel--right .dock__tab').first().click()
+    await page.waitForSelector('.chat__input')
+  }
+
+  await runCase(mode, 'chat-action-edits', async () => {
+    const fails = []
+    await setUp()
+    // Formatting inside the words that are changed must survive a rejection.
+    await page.evaluate(() => {
+      const ed = document.querySelector('.ProseMirror').editor
+      ed.chain().setTextSelection({ from: 6, to: 10 }).toggleBold().setTextSelection(1).run()
+    })
+    const before = await page.evaluate(() => JSON.stringify(document.querySelector('.ProseMirror').editor.getJSON()))
+    // The raw block must not show at any moment.
+    await page.evaluate(() => {
+      window.__leak = ''
+      new MutationObserver(() => {
+        const t = document.querySelector('.chat__messages')?.innerText ?? ''
+        if (/leditor|"do"|original/.test(t)) window.__leak = t
+      }).observe(document.querySelector('.chat'), { subtree: true, childList: true, characterData: true })
+    })
+    const edits = [
+      { original: 'Мама мыла раму', suggestion: 'Мама вымыла окно', reason: 'стиль' },
+      { original: 'Кот спал', suggestion: 'Кот дремал', reason: '' },
+      { original: 'Чего нет в главе', suggestion: 'x', reason: '' }
+    ]
+    await answer(`Вот правки.\n\n${block({ do: 'edit', edits })}`)
+    const leak = await page.evaluate(() => window.__leak)
+    if (leak) fails.push(`the block was seen: ${leak.slice(0, 80)}`)
+    const system = await app.evaluate(() => globalThis.__sent[0].content)
+    if (!system.includes('"do":"edit"')) fails.push('the model is not told that it can edit')
+    let [del, ins] = await marked()
+    if (!same(ins, ['Мама вымыла окно', 'Кот дремал'])) fails.push(`suggested: ${JSON.stringify(ins)}`)
+    if (del.join('') !== 'Мама мыла рамуКот спал') fails.push(`struck through: ${JSON.stringify(del)}`)
+    const card = await act.innerText()
+    if (!/: 2\./.test(card) || !/: 1$/m.test(card)) fails.push(`the card says: ${card}`)
+    if (await button.count()) fails.push('edits that are in the text are offered again')
+    await page.locator('.sg-review__reject-all').click()
+    await wait(100)
+    const after = await page.evaluate(() => JSON.stringify(document.querySelector('.ProseMirror').editor.getJSON()))
+    if (after !== before) fails.push(`rejected edits changed the text:\n${before}\n${after}`)
+
+    // The conversation read from disk: no edit comes into the text by itself.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 700)))
+    await page.reload()
+    await page.waitForSelector('.act')
+    await wait(500)
+    ;[del, ins] = await marked()
+    if (ins.length) fails.push('edits came back after a restart')
+    if (!/: 2\./.test(await act.innerText())) fails.push('what was done is forgotten after a restart')
+
+    // Another chapter is open: nothing is done until asked, then in the right one.
+    await openByTree('Target')
+    await waitTitle('Target')
+    await app.evaluate(({ ipcMain }) => {
+      const slow = ipcMain._invokeHandlers.get('ai:chat')
+      ipcMain.removeHandler('ai:chat')
+      ipcMain.handle('ai:chat', async (...a) => {
+        await new Promise((r) => setTimeout(r, 400))
+        return slow(...a)
+      })
+    })
+    await app.evaluate((_, reply) => (globalThis.__reply = reply), block({ do: 'edit', edits: [{ original: 'середина', suggestion: 'суть', reason: '' }] }))
+    await page.locator('.chat__icon-btn').first().click()
+    await page.fill('.chat__input', 'q')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.chat__send.is-stop')
+    await openByTree('AiDoc')
+    await page.waitForSelector('.chat__send:not(.is-stop)')
+    await wait(400)
+    if (!(await text()).startsWith('Мама') || (await marked())[1].length) fails.push('edits of another chapter came in by themselves')
+    await button.click()
+    await waitTitle('Target')
+    await wait(200)
+    if (!same((await marked())[1], ['суть'])) fails.push(`after the click: ${JSON.stringify(await marked())}`)
+    await page.locator('.sg-review__accept-all').click()
+    await wait(100)
+    if ((await text()) !== 'Начало суть конец.') fails.push(`accepted: ${await text()}`)
+    await page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.setContent('<p>Начало середина конец.</p>', true))
+    await wait(900)
+    return { fails }
+  })
+
+  await runCase(mode, 'chat-action-proofread', async () => {
+    const fails = []
+    await setUp()
+    await app.evaluate(() => (globalThis.__mistakes = [{ original: 'Папа читал', suggestion: 'Папа читал,', reason: 'r' }]))
+    await answer(`Проверяю.\n${block({ do: 'proofread' })}`)
+    const checked = await app.evaluate(() => globalThis.__checked)
+    if (!checked?.startsWith('Мама') || !checked.includes('Кот спал')) fails.push(`checked: ${checked}`)
+    if (!same((await marked())[1], ['Папа читал,'])) fails.push(`suggested: ${JSON.stringify(await marked())}`)
+    await page.locator('.sg-review__reject-all').click()
+    await app.evaluate(() => (globalThis.__mistakes = []))
+    await answer(block({ do: 'proofread' }))
+    if (await page.locator('.editor__ai-error').count()) fails.push('no mistakes is shown as an error')
+    if (await button.count()) fails.push('a finished check is offered again')
+    // Stopped by the user: what has come of the block is not carried out.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('ai:chat')
+      ipcMain.handle('ai:chat', (e, requestId) => {
+        e.sender.send('ai:stream', { type: 'delta', requestId, text: globalThis.__reply })
+        return new Promise(() => undefined)
+      })
+      globalThis.__checked = null
+    })
+    await page.locator('.chat__icon-btn').first().click()
+    await page.fill('.chat__input', 'q')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.chat__send.is-stop')
+    await wait(200)
+    await page.locator('.chat__send.is-stop').click()
+    await page.waitForSelector('.chat__send:not(.is-stop)')
+    await wait(300)
+    if (await app.evaluate(() => globalThis.__checked)) fails.push('a stopped reply was carried out')
+    if (!(await button.count())) fails.push('a stopped reply is not offered')
+    return { fails }
+  })
+
+  await runCase(mode, 'chat-action-card', async () => {
+    const fails = []
+    await setUp()
+    const cards = () => page.evaluate(async (p) => (await window.api.canvas.loadCards(p)).cards, path.join(WORK, `${mode.name}.bookproj`))
+    await answer(`Вот.\n${block({ do: 'card', kind: 'character', name: 'Мама', aliases: ['Мамочка'], fields: { role: 'Моет раму', Age: '40' } })}`)
+    if ((await cards()).length) fails.push('a card was made without a click')
+    await button.click()
+    await wait(800)
+    let [card] = await cards()
+    if (card?.name !== 'Мама' || card.fields.role !== 'Моет раму' || !card.fields.notes?.includes('40')) fails.push(`made: ${JSON.stringify(card)}`)
+    await answer(block({ do: 'card', kind: 'character', name: 'мама', fields: { role: 'моет раму', goal: 'Чистота' } }))
+    if ((await act.innerText()).includes('Моет раму')) fails.push('what the card has is offered again')
+    await button.click()
+    await wait(800)
+    const all = await cards()
+    ;[card] = all
+    if (all.length !== 1 || card.fields.goal !== 'Чистота' || card.fields.role !== 'Моет раму') fails.push(`added to: ${JSON.stringify(all)}`)
+    await button.click()
+    await page.waitForSelector('.modal, [role="dialog"]')
+    const open = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] input')].map((i) => i.value))
+    if (!open.includes('Мама')) fails.push(`the window opened shows ${JSON.stringify(open)}`)
+    await page.keyboard.press('Escape')
+    // The next cases count what is attached to the chat.
+    await page.evaluate(async (p) => window.api.canvas.saveCards(p, { ...(await window.api.canvas.loadCards(p)), cards: [] }), path.join(WORK, `${mode.name}.bookproj`))
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    return { fails }
+  })
+
+  await runCase(mode, 'chat-action-export', async () => {
+    const fails = []
+    await setUp()
+    await answer(`Выберите формат и папку.\n${block({ do: 'export', format: 'fb2' })}`)
+    if ((await act.locator('.export__format.is-active').innerText()) !== 'FB2') fails.push('the format asked for is not chosen')
+    if (await button.isEnabled()) fails.push('export without a folder is possible')
+    await act.locator('.act__dir button').click()
+    await button.click()
+    await page.waitForSelector('.act [role="status"]')
+    if (!same(fs.readdirSync(EXPORTS), ['AiDoc.fb2'])) fails.push(`files: ${fs.readdirSync(EXPORTS)}`)
+    // Another chapter by its name; the folder is remembered.
+    await answer(block({ do: 'export', format: null, chapter: 'multi' }))
+    if ((await act.locator('select option:checked').innerText()) !== 'Multi') fails.push('the chapter named is not chosen')
+    await act.locator('.export__format').nth(1).click()
+    await button.click()
+    await page.waitForSelector('.act [role="status"]')
+    if (!fs.readdirSync(EXPORTS).includes('Multi.epub')) fails.push(`files: ${fs.readdirSync(EXPORTS)}`)
+    return { fails }
+  })
+}
+
 // --------------------------------------------------------------- run all --
 for (const mode of MODES) {
   await launch(mode)
@@ -1105,8 +1374,10 @@ for (const mode of MODES) {
   await keyboardCases(mode)
   await returnCases(mode)
   await emptyChapterCases(mode)
+  if (mode.name === 'plain') await typingCases(mode)
   if (mode.name === 'plain') await dialogCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
+  if (mode.name === 'plain') await chatActionCases(mode)
   if (mode.name === 'plain') await chatContextCases(mode)
   // Last: it leaves the panels rearranged.
   if (mode.name === 'plain') await dockCases(mode)

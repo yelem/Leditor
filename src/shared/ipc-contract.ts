@@ -21,6 +21,7 @@ import type { GlobalSettings } from './settings-types'
 import type { BackupInfo, BackupReason } from './backup-types'
 import type {
   AiChatMessage,
+  ChatMessage,
   AiGrammarProgress,
   AiModelInfo,
   AiProfileDraft,
@@ -434,8 +435,8 @@ export interface UpdateApi {
 /** Project workspace data API (chat history, summaries cache). */
 export interface WorkspaceApi {
   /** workId — the top-level folder, or '' for chapters outside folders. */
-  loadChat: (projectPath: string, workId: string) => Promise<AiChatMessage[]>
-  saveChat: (projectPath: string, workId: string, messages: AiChatMessage[]) => Promise<void>
+  loadChat: (projectPath: string, workId: string) => Promise<ChatMessage[]>
+  saveChat: (projectPath: string, workId: string, messages: ChatMessage[]) => Promise<void>
   loadSummaries: (projectPath: string) => Promise<Record<string, string>>
   saveSummaries: (projectPath: string, summaries: Record<string, string>) => Promise<void>
   loadChatContext: (projectPath: string) => Promise<ProjectChatContext>

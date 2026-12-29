@@ -11,7 +11,7 @@ else works without AI at all.
 
 ![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-preview.webp)
 
-**[Download Leditor for Windows or macOS](../../releases/latest)**, or watch the full video with sound (75 seconds):
+**[Download Leditor for Windows, macOS or Linux](../../releases/latest)**, or watch the full video with sound (75 seconds):
 
 https://github.com/user-attachments/assets/789eba1a-a863-4470-95dd-3e656ce9af47
 
@@ -144,6 +144,10 @@ does not pass as one from your book. Your own text in a card is never replaced.
   any other chapters or folders you pick (full text or short summaries), and give
   the assistant standing instructions. Each book in a project keeps its own
   instructions and its own conversation. A live indicator shows the context size.
+- **Ask it to do things**, in plain words: fix the mistakes in the open chapter, make a
+  line of dialogue sharper, prepare a card for a character, export the chapter. Edits
+  appear as tracked suggestions in the text; for a file you pick the format and the
+  folder in the chat. Works with every provider, local models included.
 - **Collect the cast**, suggest relations and find contradictions: see
   [Story cards](#story-cards).
 - **Check for errors**: select text, then right-click → *Check for errors*. The
@@ -230,7 +234,13 @@ Autosave and automatic backups (on open/close, on an interval, and manually):
 ## Installation
 
 Grab the installer from [Releases](../../releases): `setup.exe` for Windows, `.dmg`
-for macOS (Intel and Apple Silicon). Or build from source (below).
+for macOS (Intel and Apple Silicon), `.deb` or `.AppImage` for Linux (x64). Or build
+from source (below).
+
+**Linux.** On Ubuntu, Debian and Mint take the `.deb`; an update asks for your password.
+Elsewhere take the `.AppImage`, make it executable and run it; it updates itself. To
+save an API key or a ChatGPT sign-in, the assistant needs a system keyring (GNOME
+Keyring or KWallet).
 
 **First launch on macOS.** Leditor is not signed with an Apple Developer ID, so macOS
 stops it once. Open *System Settings → Privacy & Security*, scroll down to the message
@@ -283,6 +293,15 @@ npm run dist:mac   # → dist/leditor-<version>.dmg (universal: Intel + Apple Si
 
 Without a Mac: the *macOS build* workflow on GitHub Actions makes the same file
 and tests the update with it.
+
+### Linux
+
+```bash
+npm run dist:linux   # → dist/leditor-<version>-amd64.deb and -x86_64.AppImage
+```
+
+The *Linux build* workflow on GitHub Actions makes the same files, installs the package
+and tries out the app.
 
 ### Icons
 

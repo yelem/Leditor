@@ -37,12 +37,12 @@ import {
   buildCharMap,
   collectSuggestions,
   newSid,
-  normalizeChar,
-  normalizeFragment,
   rejectSuggestion,
   scrollToSuggestion
 } from './suggestions'
-import { isRealEdit, sameFragment } from '@shared/grammar-filter'
+import { isRealEdit } from '@shared/grammar-filter'
+import { locateEdits } from '@shared/edit-locate'
+import { type PlacedEdits, takeTask, useWaitingTask } from './editor-tasks'
 import { useZoom } from './use-zoom'
 import { Icon as UiIcon } from '@renderer/components/common/Icon'
 import { formatShortcut } from '@renderer/components/Palette/commands'
@@ -414,70 +414,33 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     })
   }, [editor])
 
-  const applyGrammarEdits = useCallback(
-    (from: number, to: number, edits: Array<{ original: string; suggestion: string; reason: string }>) => {
-      if (!editor) return
+  /** Show edits as suggestions in the text and go to the first of them. */
+  const placeEdits = useCallback(
+    (
+      from: number,
+      to: number,
+      edits: Array<{ original: string; suggestion: string; reason: string }>
+    ): PlacedEdits => {
+      if (!editor) return { added: 0, missed: 0 }
       const map = buildCharMap(editor, from, to)
-      // Normalized haystack 1:1 with map — tolerates quote/dash/space differences.
-      const hay = map.map((m) => normalizeChar(m.ch)).join('')
-      const used: Array<[number, number]> = []
-      const located: Array<{ from: number; to: number; original: string; suggestion: string; reason: string }> = []
-
-      // Main has filtered already; this is the last guard, and the only one
-      // that sees the document's own characters.
-      const real = edits.filter(isRealEdit)
-      for (const e of real) {
-        const needle = normalizeFragment(e.original)
-        if (!needle) continue
-        // First occurrence not overlapping already-claimed edits (order irrelevant).
-        let at = 0
-        let idx = -1
-        for (;;) {
-          const cand = hay.indexOf(needle, at)
-          if (cand === -1) break
-          const end = cand + needle.length
-          if (!used.some(([s, en]) => cand < en && end > s)) {
-            idx = cand
-            break
-          }
-          at = cand + 1
-        }
-        if (idx === -1) continue
-        const end = idx + needle.length
-        used.push([idx, end])
-        // The deletion part gets the actual document text, not the model's
-        // version — so rejecting the edit restores the original characters.
-        const realOriginal = map.slice(idx, end).map((m) => m.ch).join('')
-        // Matched fuzzily, the "fix" can turn out to be the text as it stands.
-        if (sameFragment(realOriginal, e.suggestion)) continue
-        located.push({
-          from: map[idx].pos,
-          to: map[end - 1].pos + 1,
-          original: realOriginal,
-          suggestion: e.suggestion,
-          reason: e.reason
-        })
-      }
-
+      // One character of the text for each place of the map.
+      const { found, missed } = locateEdits(map.map((m) => m.ch).join(''), edits)
+      const sids = new Set<string>()
       // Apply right-to-left so positions do not shift.
-      located.sort((a, b) => b.from - a.from)
-      for (const l of located) {
+      for (const l of [...found].sort((a, b) => b.from - a.from)) {
+        const start = l.from < map.length ? map[l.from].pos : map[l.from - 1].pos + 1
         const sid = newSid()
+        sids.add(sid)
         reasonsRef.current.set(sid, l.reason || t('editor.editReason'))
-        applyReplaceSuggestion(editor, l.from, l.to, l.original, l.suggestion, sid)
+        applyReplaceSuggestion(editor, start, l.to > l.from ? map[l.to - 1].pos + 1 : start, l.suggestion, sid)
       }
       refreshSuggestions()
-      if (located.length > 0) {
-        const first = collectSuggestions(editor, reasonsRef.current)[0]
-        if (first) {
-          scrollToSuggestion(editor, first.sid)
-          centerSelection()
-        }
-      } else if (real.length === 0) {
-        setAiError(t('editor.noEdits'))
-      } else {
-        setAiError(t('editor.matchFailed'))
+      const first = collectSuggestions(editor, reasonsRef.current).find((s) => sids.has(s.sid))
+      if (first) {
+        scrollToSuggestion(editor, first.sid)
+        centerSelection()
       }
+      return { added: found.length, missed }
     },
     [editor, refreshSuggestions, centerSelection, t]
   )
@@ -485,44 +448,71 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   // The editor's current AI request — for user cancellation.
   const aiRequestRef = useRef<string | null>(null)
 
-  const runAction = useCallback(
-    async (kind: 'grammar') => {
-      if (!editor) return
-      const { from, to, empty } = editor.state.selection
-      if (empty) {
-        setAiError(t('editor.selectFragment'))
-        return
-      }
+  /** Proofread a range, or the whole chapter; null when it was cancelled or failed. */
+  const proofread = useCallback(
+    async (range: { from: number; to: number } | null): Promise<PlacedEdits | null> => {
+      if (!editor) return null
+      // Another check is running.
+      if (aiRequestRef.current) return null
+      const docId = loadedDocIdRef.current
+      const { from, to } = range ?? { from: 0, to: editor.state.doc.content.size }
       const text = editor.state.doc.textBetween(from, to, '\n')
-      if (!text.trim()) return
+      if (!text.trim()) return { added: 0, missed: 0 }
       const requestId = crypto.randomUUID()
       aiRequestRef.current = requestId
       setAiBusy(true)
       setAiProgress(null)
       setAiError(null)
       try {
-        if (kind === 'grammar') {
-          const edits = await window.api.ai.grammar(requestId, text)
-          applyGrammarEdits(from, to, edits)
-        }
+        // Main has filtered already; this is the last guard.
+        const edits = (await window.api.ai.grammar(requestId, text)).filter(isRealEdit)
+        // Cancelled, or the pane shows another chapter by now.
+        if (aiRequestRef.current !== requestId || editor.isDestroyed || loadedDocIdRef.current !== docId) return null
+        // The text may have become shorter meanwhile.
+        const size = editor.state.doc.content.size
+        return placeEdits(Math.min(from, size), range ? Math.min(to, size) : size, edits)
       } catch (err) {
         // A cancelled request is not shown as an error.
-        if (aiRequestRef.current === requestId) {
-          setAiError(ipcErrorText(err))
-        }
+        if (aiRequestRef.current === requestId) setAiError(ipcErrorText(err))
+        return null
       } finally {
-        if (aiRequestRef.current === requestId) aiRequestRef.current = null
-        setAiBusy(false)
-        setAiProgress(null)
+        if (aiRequestRef.current === requestId) {
+          aiRequestRef.current = null
+          setAiBusy(false)
+          setAiProgress(null)
+        }
       }
     },
-    [editor, applyGrammarEdits, refreshSuggestions, t]
+    [editor, placeEdits]
   )
+
+  const runAction = useCallback(async () => {
+    if (!editor) return
+    const { from, to, empty } = editor.state.selection
+    if (empty) {
+      setAiError(t('editor.selectFragment'))
+      return
+    }
+    const placed = await proofread({ from, to })
+    if (placed?.added === 0) setAiError(t(placed.missed > 0 ? 'editor.matchFailed' : 'editor.noEdits'))
+  }, [editor, proofread, t])
+
+  // What the assistant asks of this chapter from the chat.
+  const waitingTask = useWaitingTask()
+  useEffect(() => {
+    if (!editor || !waitingTask || waitingTask.docId !== loadedDocId || loadedDocIdRef.current !== loadedDocId) return
+    const task = takeTask(waitingTask.docId)
+    if (!task) return
+    if (task.edits) task.done(placeEdits(0, editor.state.doc.content.size, task.edits))
+    else void proofread(null).then(task.done)
+  }, [editor, waitingTask, loadedDocId, placeEdits, proofread])
 
   const cancelAction = useCallback(() => {
     const id = aiRequestRef.current
     if (id) {
       aiRequestRef.current = null
+      setAiBusy(false)
+      setAiProgress(null)
       void window.api.ai.abort(id)
     }
   }, [])
@@ -538,10 +528,10 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   // AI actions from the context menu (right click).
   useEffect(() => {
     if (!active) return
-    return window.api.editor.onAiAction((kind) => {
+    return window.api.editor.onAiAction(() => {
       // Called on the chapter's name: the selection in the text is not what was meant.
       if (document.activeElement?.closest('.editor__doc-title')) return
-      void runAction(kind)
+      void runAction()
     })
   }, [active, runAction])
 

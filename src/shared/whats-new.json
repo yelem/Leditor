@@ -1,5 +1,140 @@
 [
   {
+    "version": "1.0.48",
+    "en": {
+      "added": [
+        "Assistant: ask it in the chat to fix mistakes or change something in the open chapter. Its edits appear in the text, and you accept or reject them.",
+        "Assistant: ask for a card of a character, place, thing or event. If the card exists, it can be added to.",
+        "Assistant: ask it to export a chapter, then choose the format and folder right in the chat.",
+        "Leditor now runs on Linux."
+      ],
+      "fixed": [
+        "Bold no longer comes back when you undo automatic quotation marks with Backspace.",
+        "Rejecting an edit keeps the bold and italics that were in the text."
+      ]
+    },
+    "de": {
+      "added": [
+        "Assistent: Bitten Sie ihn im Chat, Fehler zu korrigieren oder etwas im geöffneten Kapitel zu ändern. Seine Änderungen erscheinen im Text, und Sie nehmen sie an oder lehnen sie ab.",
+        "Assistent: Er legt auf Wunsch eine Karte für eine Figur, einen Ort, einen Gegenstand oder ein Ereignis an. Eine vorhandene Karte lässt sich ergänzen.",
+        "Assistent: Bitten Sie ihn, ein Kapitel zu exportieren, und wählen Sie Format und Ordner direkt im Chat.",
+        "Leditor läuft jetzt auch unter Linux."
+      ],
+      "fixed": [
+        "Fettschrift kehrt nicht mehr zurück, wenn Sie automatische Anführungszeichen mit der Rücktaste rückgängig machen.",
+        "Beim Ablehnen einer Änderung bleiben Fett- und Kursivschrift im Text erhalten."
+      ]
+    },
+    "es": {
+      "added": [
+        "Asistente: pídale en el chat que corrija errores o cambie algo en el capítulo abierto. Sus cambios aparecen en el texto y usted los acepta o los rechaza.",
+        "Asistente: pídale la ficha de un personaje, un lugar, un objeto o un acontecimiento. Si la ficha ya existe, se puede completar.",
+        "Asistente: pídale que exporte un capítulo y elija el formato y la carpeta en el propio chat.",
+        "Leditor ya funciona en Linux."
+      ],
+      "fixed": [
+        "La negrita ya no vuelve al deshacer con Retroceso las comillas automáticas.",
+        "Al rechazar un cambio se conservan la negrita y la cursiva del texto."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Assistant : demandez-lui dans le chat de corriger les fautes ou de changer quelque chose dans le chapitre ouvert. Ses modifications apparaissent dans le texte, et vous les acceptez ou les refusez.",
+        "Assistant : demandez-lui la fiche d’un personnage, d’un lieu, d’un objet ou d’un événement. Si la fiche existe déjà, elle peut être complétée.",
+        "Assistant : demandez-lui d’exporter un chapitre, puis choisissez le format et le dossier directement dans le chat.",
+        "Leditor fonctionne maintenant sous Linux."
+      ],
+      "fixed": [
+        "Le gras ne revient plus quand vous annulez les guillemets automatiques avec Retour arrière.",
+        "Refuser une modification conserve le gras et l’italique du texte."
+      ]
+    },
+    "it": {
+      "added": [
+        "Assistente: gli si può chiedere in chat di correggere gli errori o di cambiare qualcosa nel capitolo aperto. Le modifiche compaiono nel testo e si possono accettare o rifiutare.",
+        "Assistente: gli si può chiedere la scheda di un personaggio, un luogo, un oggetto o un evento. Se la scheda esiste già, si può completare.",
+        "Assistente: gli si può chiedere di esportare un capitolo e scegliere formato e cartella direttamente nella chat.",
+        "Leditor ora funziona anche su Linux."
+      ],
+      "fixed": [
+        "Il grassetto non torna più quando si annullano con Backspace le virgolette automatiche.",
+        "Rifiutando una modifica, il grassetto e il corsivo del testo restano."
+      ]
+    },
+    "ja": {
+      "added": [
+        "アシスタント：開いている章の誤りの修正や書き換えを、チャットで頼めます。修正案は本文に表示され、採用するかどうかを選べます。",
+        "アシスタント：人物、場所、物、出来事のカードを頼めます。すでにあるカードには追記できます。",
+        "アシスタント：章の書き出しを頼むと、チャットの中で形式とフォルダーを選べます。",
+        "LeditorがLinuxでも使えるようになりました。"
+      ],
+      "fixed": [
+        "自動で変換された引用符をBackspaceキーで戻したとき、太字が復活しなくなりました。",
+        "修正案を却下しても、本文の太字や斜体が保たれます。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Asystent: poproś go na czacie, aby poprawił błędy lub zmienił coś w otwartym rozdziale. Poprawki pojawią się w tekście, a Ty je przyjmiesz lub odrzucisz.",
+        "Asystent: poproś o kartę postaci, miejsca, przedmiotu lub wydarzenia. Jeśli karta już istnieje, można ją uzupełnić.",
+        "Asystent: poproś o eksport rozdziału, a format i folder wybierz od razu na czacie.",
+        "Leditor działa teraz także w systemie Linux."
+      ],
+      "fixed": [
+        "Pogrubienie nie wraca już po cofnięciu automatycznego cudzysłowu klawiszem Backspace.",
+        "Odrzucenie poprawki zachowuje pogrubienie i kursywę w tekście."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Assistente: peça no chat para corrigir erros ou mudar algo no capítulo aberto. As alterações aparecem no texto, e você aceita ou rejeita cada uma.",
+        "Assistente: peça a ficha de um personagem, lugar, objeto ou acontecimento. Se a ficha já existir, dá para completá-la.",
+        "Assistente: peça para exportar um capítulo e escolha o formato e a pasta no próprio chat.",
+        "O Leditor agora funciona no Linux."
+      ],
+      "fixed": [
+        "O negrito não volta mais quando você desfaz as aspas automáticas com Backspace.",
+        "Rejeitar uma alteração mantém o negrito e o itálico do texto."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Ассистент: попросите его в чате исправить ошибки или что-то поменять в открытой главе. Правки появятся в тексте, а вы их примете или отклоните.",
+        "Ассистент: попросите составить карточку персонажа, места, предмета или события. Если карточка уже есть, её можно дополнить.",
+        "Ассистент: попросите экспортировать главу и выберите формат и папку прямо в чате.",
+        "Leditor теперь работает и на Linux."
+      ],
+      "fixed": [
+        "Жирный шрифт больше не возвращается, когда вы убираете автоматические «ёлочки» клавишей Backspace.",
+        "Если отклонить правку, жирный шрифт и курсив в тексте сохраняются."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Асистент: попросіть його в чаті виправити помилки чи щось змінити у відкритому розділі. Правки з’являться в тексті, а ви їх приймете або відхилите.",
+        "Асистент: попросіть скласти картку персонажа, місця, предмета чи події. Якщо картка вже є, її можна доповнити.",
+        "Асистент: попросіть експортувати розділ і виберіть формат та папку просто в чаті.",
+        "Leditor тепер працює і на Linux."
+      ],
+      "fixed": [
+        "Жирний шрифт більше не повертається, коли ви прибираєте автоматичні «ялинки» клавішею Backspace.",
+        "Якщо відхилити правку, жирний шрифт і курсив у тексті зберігаються."
+      ]
+    },
+    "zh": {
+      "added": [
+        "助手：可以在聊天中让它修正当前章节的错误或改写内容。修改会显示在正文中，由你决定接受还是拒绝。",
+        "助手：可以让它制作人物、地点、物品或事件的卡片。卡片已存在时，可以补充内容。",
+        "助手：可以让它导出章节，直接在聊天中选择格式和文件夹。",
+        "Leditor 现在支持 Linux。"
+      ],
+      "fixed": [
+        "用 Backspace 键撤销自动引号时，粗体不会再恢复。",
+        "拒绝修改后，正文原有的粗体和斜体会保留。"
+      ]
+    }
+  },
+  {
     "version": "1.0.47",
     "en": {
       "added": [

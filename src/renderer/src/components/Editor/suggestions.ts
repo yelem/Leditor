@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/react'
+import { NO_EDIT } from '@shared/edit-locate'
 
 /** One suggested edit (for the review panel). */
 export interface SuggestionItem {
@@ -19,19 +20,23 @@ interface Range {
   to: number
 }
 
-// Shared with main, which filters the model's reply with the same rules.
-export { normalizeChar, normalizeFragment } from '@shared/grammar-filter'
-
-/** Map of document position → character for text nodes in the [from,to] range. */
+/**
+ * Map of document position → character for text nodes in the [from,to] range.
+ * Where the text is broken off (a paragraph's end, a picture) and where an edit
+ * is pending already there is NO_EDIT: a new one neither crosses nor covers it.
+ */
 export function buildCharMap(editor: Editor, from: number, to: number): Array<{ pos: number; ch: string }> {
   const map: Array<{ pos: number; ch: string }> = []
   editor.state.doc.nodesBetween(from, to, (node, pos) => {
     if (node.isText && typeof node.text === 'string') {
+      const pending = node.marks.some((m) => m.type.name === 'deletion' || m.type.name === 'insertion')
       const start = Math.max(pos, from)
       const end = Math.min(pos + node.nodeSize, to)
+      const last = map[map.length - 1]
+      if (last && last.pos + 1 !== start) map.push({ pos: last.pos + 1, ch: NO_EDIT })
       for (let p = start; p < end; p++) {
         const ch = node.text[p - pos]
-        if (ch !== undefined) map.push({ pos: p, ch })
+        if (ch !== undefined) map.push({ pos: p, ch: pending ? NO_EDIT : ch })
       }
     }
   })
@@ -39,14 +44,14 @@ export function buildCharMap(editor: Editor, from: number, to: number): Array<{ 
 }
 
 /**
- * Replace the [from,to] range with a suggested edit: the original text is
- * marked as a deletion, the new text as an insertion. Both carry the sid.
+ * Suggest an edit of the [from,to] range: the text there stays as it is, with
+ * its formatting, marked as a deletion, and the new text comes after it marked
+ * as an insertion. Both carry the sid.
  */
 export function applyReplaceSuggestion(
   editor: Editor,
   from: number,
   to: number,
-  original: string,
   suggestion: string,
   sid: string
 ): void {
@@ -55,18 +60,11 @@ export function applyReplaceSuggestion(
     .command(({ tr, state }) => {
       const del = state.schema.marks.deletion.create({ sid })
       const ins = state.schema.marks.insertion.create({ sid })
-      tr.delete(from, to)
-      let pos = from
-      if (original.length > 0) {
-        tr.insertText(original, pos)
-        tr.addMark(pos, pos + original.length, del)
-        pos += original.length
-      }
       if (suggestion.length > 0) {
-        tr.insertText(suggestion, pos)
-        tr.addMark(pos, pos + suggestion.length, ins)
-        pos += suggestion.length
+        tr.insertText(suggestion, to)
+        tr.addMark(to, to + suggestion.length, ins)
       }
+      if (to > from) tr.addMark(from, to, del)
       return true
     })
     .run()

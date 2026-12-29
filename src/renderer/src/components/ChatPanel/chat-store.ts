@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import type { AiChatMessage, AiStreamEvent } from '@shared/ai-types'
+import type { AiChatMessage, AiStreamEvent, ChatActionResult, ChatMessage } from '@shared/ai-types'
 
 /**
  * Conversations with the assistant, one per work of a project.
@@ -9,7 +9,7 @@ import type { AiChatMessage, AiStreamEvent } from '@shared/ai-types'
  * panel's place.
  */
 export interface Chat {
-  messages: AiChatMessage[]
+  messages: ChatMessage[]
   /** Text typed and not sent yet. */
   draft: string
   /** Loaded: until then nothing may be sent (it would overwrite the file). */
@@ -30,6 +30,8 @@ interface Run {
   workId: string
   /** Handed over to main; before that the context is being read. */
   sent: boolean
+  /** The user pressed Stop. */
+  stopped: boolean
   formatError: (error: unknown) => string
 }
 
@@ -38,6 +40,10 @@ const EMPTY: Chat = { messages: [], draft: '', ready: false, streaming: false, t
 const chats = new Map<string, Chat>()
 const runs = new Map<string, Run>()
 const listeners = new Set<() => void>()
+// Replies just finished, whose edits are to be shown in the text by themselves;
+// those read from disk wait for a click.
+const fresh = new Set<string>()
+const freshKey = (path: string, workId: string, index: number): string => `${keyOf(path, workId)}\n${index}`
 // Streaming buffers by request: accumulated deltas are applied to the state
 // once per frame (requestAnimationFrame), not per token — with a fast stream
 // this keeps re-rendering of the growing reply within the frame budget.
@@ -55,13 +61,13 @@ function update(key: string, patch: Partial<Chat>): void {
   listeners.forEach((fn) => fn())
 }
 
-function save(path: string, workId: string, messages: AiChatMessage[]): void {
+function save(path: string, workId: string, messages: ChatMessage[]): void {
   lastWrite = lastWrite
     .then(() => window.api.workspace.saveChat(path, workId, messages))
     .catch(() => undefined)
 }
 
-function withReply(messages: AiChatMessage[], change: (prev: string) => string): AiChatMessage[] {
+function withReply(messages: ChatMessage[], change: (prev: string) => string): ChatMessage[] {
   const last = messages[messages.length - 1]
   if (last?.role !== 'assistant') return messages
   return [...messages.slice(0, -1), { ...last, content: change(last.content) }]
@@ -92,6 +98,7 @@ function finish(run: Run, error: unknown = null): void {
   buffers.delete(run.requestId)
   let { messages } = chatOf(run.key)
   if (error !== null) messages = withReply(messages, () => run.formatError(error))
+  else if (!run.stopped) fresh.add(freshKey(run.path, run.workId, messages.length - 1))
   update(run.key, { messages, streaming: false, thinkingSince: null })
   save(run.path, run.workId, messages)
 }
@@ -168,16 +175,18 @@ export async function sendMessage(
   path: string,
   workId: string,
   text: string,
-  request: (history: AiChatMessage[]) => Promise<AiChatMessage[]>,
-  formatError: (error: unknown) => string
+  request: (history: ChatMessage[]) => Promise<AiChatMessage[]>,
+  formatError: (error: unknown) => string,
+  /** The open chapter. */
+  docId: string | null
 ): Promise<void> {
   const key = keyOf(path, workId)
   const chat = chatOf(key)
   if (!chat.ready || chat.streaming) return
-  const history: AiChatMessage[] = [...chat.messages, { role: 'user', content: text }]
-  const run: Run = { requestId: crypto.randomUUID(), key, path, workId, sent: false, formatError }
+  const history: ChatMessage[] = [...chat.messages, { role: 'user', content: text }]
+  const run: Run = { requestId: crypto.randomUUID(), key, path, workId, sent: false, stopped: false, formatError }
   runs.set(run.requestId, run)
-  update(key, { messages: [...history, { role: 'assistant', content: '' }], streaming: true })
+  update(key, { messages: [...history, { role: 'assistant', content: '', ...(docId ? { docId } : {}) }], streaming: true })
   save(path, workId, history)
   try {
     const messages = await request(history)
@@ -197,6 +206,7 @@ export async function sendMessage(
 export function stopReply(path: string, workId: string): void {
   const run = runOf(keyOf(path, workId))
   if (!run) return
+  run.stopped = true
   if (!run.sent) {
     finish(run)
     return
@@ -217,6 +227,28 @@ export function clearChat(path: string, workId: string): void {
     buffers.delete(run.requestId)
     void window.api.ai.abort(run.requestId)
   }
+  for (const k of [...fresh]) if (k.startsWith(`${key}\n`)) fresh.delete(k)
   update(key, { messages: [], streaming: false, thinkingSince: null })
   save(path, workId, [])
+}
+
+/** Whether a reply has just been written; says so once. */
+export const takeFresh = (path: string, workId: string, index: number): boolean =>
+  fresh.delete(freshKey(path, workId, index))
+
+/** Keep what came of an action, unless the conversation was cleared meanwhile. */
+export function setActionResult(
+  path: string,
+  workId: string,
+  message: { index: number; content: string },
+  action: number,
+  result: ChatActionResult
+): void {
+  const key = keyOf(path, workId)
+  const { messages } = chatOf(key)
+  if (messages[message.index]?.content !== message.content) return
+  const next = messages.map((m, i) => (i === message.index ? { ...m, done: { ...m.done, [action]: result } } : m))
+  update(key, { messages: next })
+  // While a reply is written the file is saved at its end, with this in it.
+  if (!runOf(key)) save(path, workId, next)
 }

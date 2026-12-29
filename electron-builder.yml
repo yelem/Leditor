@@ -88,3 +88,20 @@ mac:
   # APPLE_TEAM_ID (or CSC_LINK signing identity) are set in the environment.
 dmg:
   artifactName: ${name}-${version}.${ext}
+linux:
+  target:
+    # The .deb for Ubuntu, Debian and Mint: Ubuntu 24.04 lets a program use its
+    # sandbox only with the AppArmor profile the package installs.
+    - target: deb
+      arch:
+        - x64
+    # One file for the other distributions.
+    - target: AppImage
+      arch:
+        - x64
+  icon: resources/icon.png
+  category: Office
+  synopsis: Editor for writing books
+  # Goes into the package, where anyone can read it.
+  maintainer: yelem <yelem@users.noreply.github.com>
+  artifactName: ${name}-${version}-${arch}.${ext}

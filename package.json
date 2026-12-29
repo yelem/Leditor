@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.47",
+  "version": "1.0.48",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -25,6 +25,7 @@
     "dist:win:publish": "electron-vite build && electron-builder --win --publish always",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:mac:publish": "electron-vite build && electron-builder --mac --publish always",
+    "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:dir": "electron-vite build && electron-builder --dir",
     "test:e2e": "electron-vite build && node tests/editor-e2e/suite.mjs current",
     "test:e2e:compare": "node tests/editor-e2e/compare.mjs",
