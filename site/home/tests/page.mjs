@@ -64,7 +64,7 @@ const checks = {
   'the cat keeps still while someone works': async () => {
     const it = await open()
     await ready(it)
-    const state = () => it.page.locator('.cat__paw').evaluate((el) => getComputedStyle(el).animationPlayState)
+    const state = () => it.page.locator('.cat__tail').evaluate((el) => getComputedStyle(el).animationPlayState)
     assert.equal(await state(), 'running')
     await it.demo.locator('.ProseMirror').first().click()
     assert.equal(await state(), 'paused')

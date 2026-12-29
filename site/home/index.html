@@ -26,36 +26,35 @@
         <p>Leditor is a free program for writers. Chapters, notes, characters and the plan of the story stay together, on your own computer.</p>
         <p class="intro__get">
           <a class="button" id="get" href="#download">Download</a>
-          <a href="#download" id="others">All systems</a>
+          <a class="button button--quiet" href="#download">Other systems</a>
         </p>
       </div>
 
       <div class="stage">
-        <!-- The cat from the icon: that orange paw is its paw. -->
-        <svg class="cat" viewBox="0 0 460 340" aria-hidden="true">
+        <!-- The owner of the paw in the icon. -->
+        <svg class="cat" viewBox="-90 -140 440 230" aria-hidden="true">
           <g class="cat__tail">
-            <path class="line" d="M372 214C428 206 436 244 428 286C424 312 400 314 402 294" />
-            <path class="fur" d="M366 215C428 206 436 244 428 286C424 312 400 314 402 294" />
+            <path class="line" d="M262-16C312-28 320 14 312 44C306 66 288 64 290 50" />
+            <path class="fur" d="M256-15C312-28 320 14 312 44C306 66 288 64 290 50" />
+            <path class="tip" d="M312 44C306 66 288 64 290 50" />
           </g>
-          <path d="M128 234C104 176 150 138 214 128C290 116 362 130 388 180C402 208 396 228 384 234Z" />
-          <path class="open" d="M290 234C268 190 312 158 352 178" />
-          <path d="M292 234C286 218 298 210 314 212H346C362 213 362 234 346 234Z" />
-          <path d="M150 200C112 194 74 200 60 214C52 224 58 234 70 234H168" />
-          <path class="open thin" d="M76 216v9M90 213v10" />
-          <g class="cat__head">
-            <path d="M74 98L66 44C66 37 71 35 76 38L108 58C124 52 144 52 160 58L192 38C197 35 202 37 202 44L194 98C202 136 174 162 134 162C94 162 66 136 74 98Z" />
-            <path class="open ear" d="M79 56L83 73M189 56L185 73" />
-            <path class="open" d="M94 104q12 10 24 0M150 104q12 10 24 0" />
-            <path class="nose" d="M128 118h12l-6 6z" />
-            <path class="open thin" d="M134 125q-6 10-16 6M134 125q5 8 13 7M78 120L46 114M79 130L48 134" />
-            <path class="tongue" d="M136 131C136 147 154 149 156 137L150 130Z" />
+          <g class="cat__body">
+            <path d="M-10 0C-30-70 30-124 120-124C222-124 284-66 278-14Q277 0 262 0Z" />
+            <path class="tint" d="M96-122Q104-104 103-92Q99-86 95-92Q92-106 85-120ZM131-122Q136-104 134-88Q130-82 126-88Q126-106 119-122ZM166-117Q168-100 164-86Q159-81 156-87Q158-104 154-120Z" />
+            <path class="open" d="M170-23C160-70 206-92 244-70" />
+            <path d="M160 0Q148 0 148-12Q148-24 162-24H206Q220-24 220-12Q220 0 208 0Z" />
           </g>
-          <g class="cat__paw">
-            <path d="M232 206C224 176 212 160 202 148C210 118 176 104 160 124C146 142 158 166 176 172C182 186 184 200 186 214" />
-            <g class="pads">
-              <path d="M170 150C168 140 188 134 193 144C197 154 186 160 180 158C174 160 171 156 170 150Z" />
-              <ellipse cx="163" cy="139" rx="4.500" ry="6" transform="rotate(-30 163 139)" /><ellipse cx="171" cy="127" rx="4.500" ry="6.500" transform="rotate(-14 171 127)" />
-              <ellipse cx="184" cy="124" rx="4.500" ry="6.500" transform="rotate(10 184 124)" /><ellipse cx="194" cy="131" rx="4.500" ry="6" transform="rotate(32 194 131)" />
+          <path class="paws" d="M-44-14V22Q-44 38-28 38Q-12 38-12 22V-14ZM12-14V22Q12 38 28 38Q44 38 44 22V-14Z" />
+          <path class="open thin" d="M-33 26v9M-23 26v9M23 26v9M33 26v9" />
+          <g transform="translate(0 -46) rotate(-4)">
+            <g class="cat__head">
+              <path d="M-30-31L-46-54Q-52-62-56-53Q-65-34-63-9C-62 23-34 40 0 40C34 40 62 23 63-9Q65-34 56-53Q52-62 46-54L30-31Q0-38-30-31Z" />
+              <path class="tint" d="M-51-45Q-57-32-56-20Q-50-29-40-32ZM51-45Q57-32 56-20Q50-29 40-32Z" />
+              <path class="tint" d="M-3.500-35L-2-19Q0-16 2-19L3.500-35ZM-15-34L-11-22Q-9-20-8-23L-8-35ZM15-34L11-22Q9-20 8-23L8-35Z" />
+              <path class="open thin" d="M0 15q-5 8-13 4M0 15q5 8 13 4M-52 11l-24-5M-52 19l-23 4M52 11l24-5M52 19l23 4" />
+              <path class="nose" d="M-5 9h10l-5 5z" />
+              <path class="open closed" d="M-38 1q10 10 20 0M18 1q10 10 20 0" />
+              <path class="eyes" d="M-28-3v7M28-3v7" />
             </g>
           </g>
         </svg>
@@ -76,7 +75,11 @@
         <p class="lead">A project is a folder on your computer. One project can hold a single novel or everything you write. Here is the window you will spend your time in.</p>
         <figure class="map">
           <img src="./src/shots/tour.webp" alt="The Leditor window with a chapter open" width="1240" height="740" />
-          <span style="left: 11%; top: 72%">1</span><span style="left: 26.500%; top: 13.500%">2</span><span style="left: 66%; top: 22%">3</span><span style="left: 88%; top: 60%">4</span><span style="left: 33.500%; top: 2.700%">5</span>
+          <span style="left: 0.40%; top: 11.62%; width: 21.77%; height: 84.32%"><b>1</b></span>
+          <span style="left: 23.06%; top: 5.95%; width: 9.35%; height: 3.92%"><b>2</b></span>
+          <span style="left: 24.03%; top: 13.78%; width: 45.48%; height: 82.43%"><b>3</b></span>
+          <span style="left: 71.37%; top: 10.81%; width: 28.23%; height: 85.14%"><b>4</b></span>
+          <span style="left: 34.35%; top: 0.41%; width: 31.29%; height: 4.59%"><b>5</b></span>
         </figure>
         <ol class="legend">
           <li><b>Contents.</b> Parts, chapters and scenes. Drag them into any order.</li>
@@ -187,17 +190,17 @@
         <div class="systems" id="systems">
           <article data-system="windows">
             <h3>Windows</h3>
-            <p><a class="button" data-file="-setup.exe" href="https://github.com/yelem/Leditor/releases/latest">Installer</a></p>
+            <p><a class="button" data-file="-setup.exe" href="https://github.com/yelem/Leditor/releases/latest">Download for Windows</a></p>
             <p>Windows may say it protected your PC, because the program has no paid signature. Click <b>More info</b>, then <b>Run anyway</b>.</p>
           </article>
           <article data-system="mac">
             <h3>macOS</h3>
-            <p><a class="button" data-file=".dmg" href="https://github.com/yelem/Leditor/releases/latest">Disk image</a></p>
+            <p><a class="button" data-file=".dmg" href="https://github.com/yelem/Leditor/releases/latest">Download for macOS</a></p>
             <p>Works on Intel and Apple Silicon. If macOS stops the first start, open <b>System Settings, Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
           </article>
           <article data-system="linux">
             <h3>Linux</h3>
-            <p><a class="button" data-file="-amd64.deb" href="https://github.com/yelem/Leditor/releases/latest">.deb</a> <a class="button" data-file="-x86_64.AppImage" href="https://github.com/yelem/Leditor/releases/latest">AppImage</a></p>
+            <p><a class="button" data-file="-amd64.deb" href="https://github.com/yelem/Leditor/releases/latest">Download .deb</a> <a class="button" data-file="-x86_64.AppImage" href="https://github.com/yelem/Leditor/releases/latest">Download AppImage</a></p>
             <p>Take the .deb on Ubuntu, Debian and Mint. Anywhere else take the AppImage and make it executable.</p>
           </article>
         </div>
@@ -205,12 +208,19 @@
     </main>
 
     <footer>
-      <svg class="nap" viewBox="0 0 300 130" aria-hidden="true">
-        <path d="M44 124C14 124 20 60 84 40C160 16 262 34 272 92C276 114 266 124 250 124Z" />
-        <path d="M34 82L30 46C30 40 35 39 39 42L58 56C68 53 80 53 90 56L109 42C113 39 118 40 118 46L114 82C116 106 98 120 74 120C50 120 32 106 34 82Z" />
-        <path class="open thin" d="M46 86q8 7 16 0M86 86q8 7 16 0M74 98q-4 6-10 4M74 98q4 6 10 4" />
-        <path class="nose" d="M70 93h8l-4 4z" />
-        <path class="open" d="M272 96C280 124 240 124 196 124H128" />
+      <svg class="nap" viewBox="-94 -126 314 130" aria-hidden="true">
+        <path d="M-20 0C-60-60-10-116 74-116C160-116 212-62 206-14Q204 0 190 0Z" />
+        <path class="tint" d="M62-114Q69-98 68-86Q64-80 60-86Q57-99 51-112ZM96-114Q100-98 98-83Q94-77 90-83Q90-99 84-115ZM130-107Q131-92 127-79Q122-74 119-80Q121-95 118-111Z" />
+        <path d="M190 0H72Q58 0 58-13Q58-26 72-26H150Q188-27 203-40Q209-24 206-14Q204 0 190 0Z" />
+        <path class="tint" d="M94-23.500H72Q60.500-23.500 60.500-13Q60.500-2.500 72-2.500H94Q88-13 94-23.500Z" />
+        <g transform="translate(-10 -43) rotate(-4)">
+              <path d="M-30-31L-46-54Q-52-62-56-53Q-65-34-63-9C-62 23-34 40 0 40C34 40 62 23 63-9Q65-34 56-53Q52-62 46-54L30-31Q0-38-30-31Z" />
+              <path class="tint" d="M-51-45Q-57-32-56-20Q-50-29-40-32ZM51-45Q57-32 56-20Q50-29 40-32Z" />
+              <path class="tint" d="M-3.500-35L-2-19Q0-16 2-19L3.500-35ZM-15-34L-11-22Q-9-20-8-23L-8-35ZM15-34L11-22Q9-20 8-23L8-35Z" />
+              <path class="open thin" d="M0 15q-5 8-13 4M0 15q5 8 13 4" />
+              <path class="nose" d="M-5 9h10l-5 5z" />
+              <path class="open" d="M-38 1q10 10 20 0M18 1q10 10 20 0" />
+        </g>
       </svg>
       <p>Leditor is free and open source. If it helps you write, you can <a href="https://donatello.to/yehor_lem">buy its author a coffee</a>.</p>
       <p><a href="https://github.com/yelem/Leditor">Source code</a> <a href="https://github.com/yelem/Leditor/issues">Report a problem</a> <a href="https://github.com/yelem/Leditor/releases">All versions</a></p>

@@ -12,8 +12,6 @@
   --button: #2b2620;
   --button-ink: #ffffff;
   --button-hover: #4a4137;
-  --fur: #fff8ee;
-  --outline: #2b2620;
   --pads: #f08a2c;
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font: 17px/1.6 'Figtree Variable', system-ui, sans-serif;
@@ -85,7 +83,7 @@ kbd {
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
 .top nav { display: flex; gap: 28px; }
-.top a { color: var(--hero-ink); font-weight: 500; text-decoration: none; }
+.top a { color: var(--hero-ink); font-weight: 600; text-decoration: none; }
 .top nav a:hover { text-decoration: underline; }
 .top .brand { display: flex; align-items: center; gap: 10px; font: 700 21px/1 var(--display); }
 
@@ -93,11 +91,13 @@ kbd {
 /* Whole pixels, so that the window below is drawn sharp. */
 .intro h1 { font-size: clamp(38px, 4.600vw, 60px); font-weight: 750; line-height: round(1.1em, 1px); }
 .intro p { max-width: 34em; margin-top: 16px; font-size: 19px; line-height: 28px; }
-.intro .intro__get { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 24px; font-size: 17px; }
+.intro .intro__get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; font-size: 17px; }
 .intro .button { line-height: 26px; }
 .intro a { color: var(--hero-ink); }
 .intro .button { background: #2b2620; color: #fff; }
 .intro .button:hover { background: #4a4137; }
+.intro .button--quiet { background: none; box-shadow: inset 0 0 0 2px #2b2620; color: #2b2620; }
+.intro .button--quiet:hover { background: rgb(43 38 32 / 0.12); }
 
 /* --- The program --- */
 
@@ -115,19 +115,19 @@ kbd {
 }
 
 .window__bar { display: flex; flex: none; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 18px; font-size: 14px; }
-.window__bar p { margin-right: auto; color: #c3bcb3; }
+.window__bar p { margin-right: auto; color: #e4ded6; }
 
 .window__bar button {
   padding: 4px 11px;
   border: 0;
   border-radius: 7px;
-  background: none;
-  color: #ffb871;
+  background: #45413d;
+  color: #fff;
   font: 600 14px/1.5 'Figtree Variable', system-ui, sans-serif;
   cursor: pointer;
 }
 
-.window__bar button:hover { background: #3b3835; }
+.window__bar button:hover { background: #5d5853; }
 .window__body { flex: 1; min-height: 0; }
 .window__body { background: light-dark(#f5f5f5, #262626); }
 .window__body iframe { display: block; width: 100%; height: 100%; border: 0; visibility: hidden; }
@@ -138,51 +138,44 @@ kbd {
 
 /* --- The cat --- */
 
-.cat, .nap { fill: var(--fur); stroke: var(--outline); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.cat .open, .nap .open { fill: none; }
+.cat, .nap { fill: #fff8ee; stroke: #2b2620; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.cat .open, .nap .open, .cat__tail path { fill: none; }
 .cat .thin, .nap .thin { stroke-width: 3.500; }
-.cat .ear { stroke: var(--pads); stroke-width: 6; }
-.cat .nose, .nap .nose { fill: var(--outline); stroke-width: 3; }
-.cat .tongue { fill: #f2857d; stroke-width: 3.500; }
-.cat .pads { fill: var(--pads); stroke: none; }
-.cat__tail path { fill: none; }
-.cat__tail .line { stroke-width: 25; }
-.cat__tail .fur { stroke: var(--fur); stroke-width: 15; }
+.cat .nose, .nap .nose { fill: #2b2620; stroke-width: 3; }
+.cat .tint, .nap .tint { fill: var(--pads); stroke: none; }
+.cat .eyes { stroke-width: 8; opacity: 0; }
+.cat__tail .line { stroke-width: 28; }
+.cat__tail .fur { stroke: #fff8ee; stroke-width: 18; }
+.cat__tail .tip { stroke: var(--pads); stroke-width: 18; }
 
-/* It lies on the window, and the tail hangs past the corner. */
+/* It lies on the window: the paws hang over the edge, the tail past the corner. */
 .cat {
   position: absolute;
   right: -58px;
-  bottom: calc(100% - 85px);
-  width: 368px;
-  height: 272px;
+  bottom: calc(100% - 81px);
+  width: 396px;
+  height: 207px;
   overflow: visible;
   pointer-events: none;
 }
 
+/* It looks up when someone is about to download. */
+.hero:has(.intro .button:hover) .cat .eyes { opacity: 1; }
+.hero:has(.intro .button:hover) .cat .closed { opacity: 0; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .cat__head { transform-origin: 134px 160px; animation: nod 9s ease-in-out infinite; }
-  .cat__paw { transform-origin: 208px 212px; animation: lick 9s ease-in-out infinite; }
-  .cat__tail { transform-origin: 380px 214px; animation: sway 5s ease-in-out infinite alternate; }
-  .cat .tongue { transform-origin: 145px 130px; animation: tongue 9s ease-in-out infinite; }
+  .cat__body { transform-origin: 134px 0; animation: breathe 4.500s ease-in-out infinite; }
+  .cat__head { animation: nod 4.500s ease-in-out infinite; }
+  .cat__tail { transform-origin: 258px -14px; animation: sway 3.500s ease-in-out infinite alternate; }
   .is-working .cat * { animation-play-state: paused; }
 }
 
-/* Four licks, then a rest. */
-@keyframes lick {
-  0%, 6%, 14%, 22%, 30%, 100% { transform: none; }
-  2%, 10%, 18%, 26% { transform: translateY(7px) rotate(3deg); }
+@keyframes breathe {
+  50% { transform: scaleY(1.025); }
 }
 
 @keyframes nod {
-  0%, 6%, 14%, 22%, 30%, 100% { transform: none; }
-  2%, 10%, 18%, 26% { transform: rotate(3deg); }
-  50%, 80% { transform: rotate(-2deg); }
-}
-
-@keyframes tongue {
-  0%, 32%, 97%, 100% { transform: none; }
-  38%, 92% { transform: scale(0); }
+  50% { transform: translateY(-2px); }
 }
 
 @keyframes sway {
@@ -200,18 +193,19 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .map { position: relative; margin-top: 36px; }
 .map img { width: 100%; border: 1px solid var(--line); border-radius: 12px; }
 
-.map span, .legend li::before {
+.map b, .legend li::before {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: #f08a2c;
   color: #241a10;
   font: 700 16px/1 var(--display);
 }
 
-.map span { position: absolute; margin: -15px 0 0 -15px; box-shadow: 0 0 0 4px #fff; }
+.map span { position: absolute; border: 2px solid #f08a2c; border-radius: 8px; }
+.map b { position: absolute; top: -15px; right: -15px; }
 
 .legend { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; margin-top: 28px; padding: 0; list-style: none; counter-reset: part; font-size: 16px; line-height: 1.5; }
 .legend li::before { margin-bottom: 10px; counter-increment: part; content: counter(part); }
@@ -220,7 +214,7 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .guide { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 70px; padding-top: 110px; }
 
 .topics { position: sticky; top: 40px; display: grid; align-self: start; gap: 2px; }
-.topics a { padding: 7px 14px; border-radius: 8px; color: var(--soft); font-weight: 500; line-height: 1.35; text-decoration: none; }
+.topics a { padding: 7px 14px; border-radius: 8px; color: var(--soft); font-weight: 600; line-height: 1.35; text-decoration: none; }
 .topics a:hover { color: var(--ink); }
 .topics a[aria-current] { background: var(--hero); color: var(--hero-ink); }
 
@@ -238,10 +232,11 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .systems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 40px; }
 .systems h3 { font-size: 25px; font-weight: 700; }
 .systems p { margin-top: 14px; font-size: 16px; }
-.systems .button { margin-right: 6px; }
+.systems .button { margin: 0 6px 8px 0; padding: 10px 18px; }
 
-footer { margin-top: 130px; padding: 0 40px 44px; background: linear-gradient(var(--page) 118px, var(--hero) 0); text-align: center; }
-.nap { display: block; width: 280px; height: 121px; margin: 0 auto 34px; }
+footer { margin-top: 130px; padding: 0 40px 44px; background: linear-gradient(var(--page) 113px, var(--hero) 0); text-align: center; }
+/* Its feet are on the ground: the lower edge of the outline covers the line. */
+.nap { display: block; width: 288px; height: 119px; margin: 0 auto 30px; }
 footer p + p { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin-top: 12px; }
 footer, footer a { color: var(--hero-ink); }
 
@@ -249,7 +244,7 @@ footer, footer a { color: var(--hero-ink); }
 
 @media (max-width: 1239px) {
   main { padding: 0 40px; }
-  .cat { right: -52px; }
+  .cat { right: -46px; }
 }
 
 @media (max-width: 899px), (max-height: 479px) {
@@ -259,18 +254,19 @@ footer, footer a { color: var(--hero-ink); }
   .top nav { gap: 20px; font-size: 16px; }
   .intro { padding: 16px 0 210px; }
   .intro p { font-size: 18px; }
-  .cat { right: -20px; bottom: calc(100% - 58px); width: 250px; height: 185px; }
+  .cat { right: -18px; bottom: calc(100% - 50px); width: 246px; height: 129px; }
   .window { height: auto; border-radius: 10px; }
   .window__bar { display: none; }
   .tour { padding-top: 70px; }
   .legend { grid-template-columns: 1fr; gap: 14px; }
   .legend li { position: relative; padding-left: 44px; }
   .legend li::before { position: absolute; left: 0; }
-  .map span { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
+  .map span { border-width: 1.500px; border-radius: 4px; }
+  .map b { top: -9px; right: -9px; width: 17px; height: 17px; font-size: 11px; }
   .guide { grid-template-columns: minmax(0, 1fr); padding-top: 70px; }
   .topics { display: none; }
   .chapters section + section { margin-top: 64px; }
   .systems { grid-template-columns: 1fr; gap: 36px; }
   .download, footer { margin-top: 0; padding-top: 80px; }
-  footer { padding: 80px 20px 36px; background: linear-gradient(var(--page) 198px, var(--hero) 0); }
+  footer { padding: 80px 20px 36px; background: linear-gradient(var(--page) 193px, var(--hero) 0); }
 }
