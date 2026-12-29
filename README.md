@@ -9,7 +9,7 @@ with you, proofread your prose and collect the characters from your chapters. It
 works with any AI provider you choose, including fully local ones, and everything
 else works without AI at all.
 
-![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-preview.webp)
+![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-film.webp)
 
 **[Download Leditor for Windows, macOS or Linux](../../releases/latest)**, or watch the full video with sound (75 seconds):
 
