@@ -4,8 +4,9 @@
  */
 
 import { promises as fs } from 'node:fs'
-import { basename, join } from 'node:path'
-import { type ProseMirrorNode, type TreeNode, createEmptyDocument } from '@shared/project-types'
+import { randomUUID } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
+import type { DocumentContent, ProseMirrorNode, TreeNode } from '@shared/project-types'
 import {
   type ExportOptions,
   type ExportResult,
@@ -13,9 +14,9 @@ import {
   DEFAULT_EXPORT_STYLE,
   pxToPt
 } from '@shared/export-types'
-import { getSettings } from './settings'
+import { getSettings, normalizeExportStyle } from './settings'
 import { tMain } from '../i18n'
-import { readDocument, readManifest } from './storage'
+import { pathExists, readDocument, readManifest } from './storage'
 import { type ImageAsset, readImage } from './images'
 import {
   buildDocx,
@@ -70,6 +71,25 @@ function collectDocs(nodes: TreeNode[]): Array<{ id: string; title: string }> {
   return out
 }
 
+/** A chapter, or the title of a part, in reading order. */
+type OutlineItem = Pick<ExportSection, 'title' | 'depth' | 'part'> & { id: string }
+
+/** Chapters with the parts they are in; folders without chapters are left out. */
+function outline(nodes: TreeNode[], withParts: boolean, depth = 0): OutlineItem[] {
+  return nodes.flatMap((node): OutlineItem[] => {
+    if (node.type === 'document') return [{ id: node.id, title: node.title, depth }]
+    const inside = outline(node.children, withParts, withParts ? depth + 1 : depth)
+    if (inside.length === 0 || !withParts) return inside
+    return [{ id: node.id, title: node.title, depth, part: true }, ...inside]
+  })
+}
+
+/** Suggested edits that wait for the author's decision. */
+const hasSuggestions = (nodes: ProseMirrorNode[] | undefined): boolean =>
+  (nodes ?? []).some(
+    (n) => n.marks?.some((m) => m.type === 'insertion' || m.type === 'deletion') || hasSuggestions(n.content)
+  )
+
 /**
  * Selected nodes in tree order, dropping those nested inside another selected
  * node (they are exported as part of their ancestor anyway).
@@ -103,12 +123,17 @@ function writeFailure(err: unknown, filePath: string): Error {
   return new Error(tMain('main.errExportFailed', { file, detail }))
 }
 
-/** Write one exported file, reporting failures in plain language. */
+/**
+ * Write one exported file, reporting failures in plain language. Written beside
+ * and then renamed: a full disk leaves the earlier file as it was.
+ */
 async function writeExportFile(filePath: string, data: Buffer | string): Promise<void> {
+  const temporary = join(dirname(filePath), `.${randomUUID()}.tmp`)
   try {
-    if (typeof data === 'string') await fs.writeFile(filePath, data, 'utf8')
-    else await fs.writeFile(filePath, data)
+    await fs.writeFile(temporary, data)
+    await fs.rename(temporary, filePath)
   } catch (err) {
+    await fs.rm(temporary, { force: true }).catch(() => undefined)
     throw writeFailure(err, filePath)
   }
 }
@@ -137,7 +162,7 @@ export async function exportProject(
 ): Promise<ExportResult> {
   const manifest = await readManifest(projectPath)
   // Without an explicit choice the output follows the project's writing area.
-  const style: ExportStyle = options.style ?? {
+  const style: ExportStyle = normalizeExportStyle(options.style) ?? {
     ...DEFAULT_EXPORT_STYLE,
     fontFamily: manifest.settings.fontFamily,
     fontSizePt: pxToPt(manifest.settings.fontSize),
@@ -146,53 +171,57 @@ export async function exportProject(
   // Author/link/language preset — the same for every exported file.
   const meta = (await getSettings()).exportMeta
 
-  const loadSection = async (id: string, title: string): Promise<ExportSection> => ({
-    title,
-    content: (await readDocument(projectPath, id)) ?? createEmptyDocument()
-  })
+  const unreviewed = new Set<string>()
+  const loadSection = async ({ id, title, depth, part }: OutlineItem): Promise<ExportSection> => {
+    if (part) return { title, depth, part, content: { type: 'doc', content: [] } }
+    // A chapter that cannot be read is not left out silently.
+    let content: DocumentContent | null = null
+    try {
+      content = await readDocument(projectPath, id)
+    } catch {
+      /* told below */
+    }
+    if (content?.type !== 'doc') throw new Error(tMain('main.errExportChapter', { name: title }))
+    if (hasSuggestions(content.content)) unreviewed.add(title)
+    return { title, depth, content }
+  }
+  const unitOf = async (title: string, nodes: TreeNode[]): Promise<void> => {
+    const items = outline(nodes, style.partTitles)
+    if (items.length > 0) units.push({ title, sections: await Promise.all(items.map(loadSection)) })
+  }
 
   // Build the export units.
   const units: ExportUnit[] = []
 
   if (options.granularity === 'project') {
-    const docs = collectDocs(manifest.tree)
-    const sections = await Promise.all(docs.map((d) => loadSection(d.id, d.title)))
-    units.push({ title: manifest.title, sections })
+    await unitOf(manifest.title, manifest.tree)
   } else if (options.granularity === 'current') {
     if (options.currentDocId) {
       const docs = collectDocs(manifest.tree)
       const doc = docs.find((d) => d.id === options.currentDocId)
-      if (doc) units.push({ title: doc.title, sections: [await loadSection(doc.id, doc.title)] })
+      if (doc) units.push({ title: doc.title, sections: [await loadSection(doc)] })
     }
   } else if (options.granularity === 'selection') {
     for (const node of topLevelSelection(manifest.tree, new Set(options.nodeIds ?? []))) {
-      const docs = collectDocs([node])
-      if (docs.length === 0) continue
-      const sections = await Promise.all(docs.map((d) => loadSection(d.id, d.title)))
-      units.push({ title: node.title, sections })
+      // The folder itself is the book: its title is the title of the file.
+      await unitOf(node.title, node.type === 'folder' ? node.children : [node])
     }
   } else if (options.granularity === 'perChapter') {
     for (const d of collectDocs(manifest.tree)) {
-      units.push({ title: d.title, sections: [await loadSection(d.id, d.title)] })
+      units.push({ title: d.title, sections: [await loadSection(d)] })
     }
   } else {
     // perFolder: each top-level node becomes a separate file.
     for (const node of manifest.tree) {
-      const docs = collectDocs([node])
-      if (docs.length === 0) continue
-      const sections = await Promise.all(docs.map((d) => loadSection(d.id, d.title)))
-      units.push({ title: node.title, sections })
+      await unitOf(node.title, node.type === 'folder' ? node.children : [node])
     }
   }
 
   const images = await loadPictures(projectPath, units)
 
-  // Write the units to the chosen folder.
-  const written: string[] = []
+  // Names first: when one is taken, nothing is written until the user agrees.
   const used = new Set<string>()
-  onProgress?.(0, units.length)
-
-  for (const unit of units) {
+  const names = units.map((unit) => {
     const base = sanitizeFileName(unit.title)
     let name = `${base}.${options.format}`
     let n = 2
@@ -201,7 +230,18 @@ export async function exportProject(
       n += 1
     }
     used.add(name.toLowerCase())
-    const filePath = join(options.outputDir, name)
+    return name
+  })
+  if (!options.replace) {
+    const taken = await Promise.all(names.map((name) => pathExists(join(options.outputDir, name))))
+    const existing = names.filter((_, i) => taken[i])
+    if (existing.length > 0) return { files: [], existing, unreviewed: [] }
+  }
+
+  const written: string[] = []
+  onProgress?.(0, units.length)
+  for (const [i, unit] of units.entries()) {
+    const filePath = join(options.outputDir, names[i])
 
     if (options.format === 'docx') {
       await writeExportFile(filePath, await buildDocx(unit, style, meta, images))
@@ -214,5 +254,5 @@ export async function exportProject(
     onProgress?.(written.length, units.length)
   }
 
-  return { files: written }
+  return { files: written, existing: [], unreviewed: [...unreviewed] }
 }

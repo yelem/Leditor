@@ -4,10 +4,12 @@
 
 import { ipcMain } from 'electron'
 import { IpcChannels } from '@shared/ipc-contract'
-import type { ExportOptions, ExportResult } from '@shared/export-types'
+import type { ExportFormat, ExportOptions, ExportResult } from '@shared/export-types'
 import { exportProject } from '../services/export'
 import { assertDirectory, assertProject } from '../services/allowed-paths'
 import { recallExportLocation, rememberExportLocation } from '../services/export-location'
+
+const FORMATS: ExportFormat[] = ['docx', 'epub', 'fb2']
 
 export function registerExportIpc(): void {
   ipcMain.handle(
@@ -17,14 +19,16 @@ export function registerExportIpc(): void {
       // export:lastDir, which re-admits a folder an earlier export used), so
       // it has to be one main itself handed out.
       const project = assertProject(projectPath)
+      // It becomes the extension of the file.
+      if (!FORMATS.includes(options.format)) throw new Error('Unknown export format')
       const outputDir = assertDirectory(options.outputDir)
       const result = await exportProject(project, { ...options, outputDir }, (done, total) =>
         event.sender.send(IpcChannels.exportProgress, { done, total })
       )
       // Failing to remember the folder must not turn a finished export into an error.
-      await rememberExportLocation(project, outputDir, workKey(options.workId)).catch(
-        () => undefined
-      )
+      if (result.existing.length === 0) {
+        await rememberExportLocation(project, outputDir, workKey(options.workId)).catch(() => undefined)
+      }
       return result
     }
   )

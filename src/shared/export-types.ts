@@ -67,6 +67,8 @@ export interface ExportStyle {
   hyphenation: boolean
   /** Chapter title rendering. */
   chapterTitle: ChapterTitleMode
+  /** Titles of the folders the chapters are in: the parts of the book. */
+  partTitles: boolean
   /** Paper size (Word). */
   pageSize: PageSize
   /** Page margins in cm (Word). */
@@ -111,6 +113,7 @@ export const DEFAULT_EXPORT_STYLE: ExportStyle = {
   justify: true,
   hyphenation: true,
   chapterTitle: 'heading',
+  partTitles: true,
   pageSize: 'a4',
   margins: { top: 2, bottom: 2, left: 3, right: 1.5 }
 }
@@ -134,10 +137,16 @@ export interface ExportOptions {
   style?: ExportStyle
   /** The work being exported (exportWorkId), to remember the folder for it. */
   workId?: string | null
+  /** The files of the same names in the folder may be replaced. */
+  replace?: boolean
 }
 
 export interface ExportResult {
   files: string[]
+  /** Names that are taken in the folder. Not empty: nothing was exported. */
+  existing: string[]
+  /** Titles of exported chapters with suggested edits: those were left out. */
+  unreviewed: string[]
 }
 
 /** Export progress (main → renderer). */

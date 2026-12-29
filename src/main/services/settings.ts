@@ -119,7 +119,7 @@ function margin(value: unknown, fallback: number): number {
 }
 
 /** Normalize export typography; null when nothing usable was stored. */
-function normalizeExportStyle(raw: Partial<ExportStyle> | undefined | null): ExportStyle | null {
+export function normalizeExportStyle(raw: Partial<ExportStyle> | undefined | null): ExportStyle | null {
   if (!raw || typeof raw !== 'object') return null
   const d = DEFAULT_EXPORT_STYLE
   const mode = raw.chapterTitle
@@ -138,7 +138,8 @@ function normalizeExportStyle(raw: Partial<ExportStyle> | undefined | null): Exp
       left: margin(raw.margins?.left, d.margins.left),
       right: margin(raw.margins?.right, d.margins.right)
     },
-    chapterTitle: mode === 'centered' || mode === 'none' ? mode : 'heading'
+    chapterTitle: mode === 'centered' || mode === 'none' ? mode : 'heading',
+    partTitles: bool(raw.partTitles, d.partTitles)
   }
 }
 

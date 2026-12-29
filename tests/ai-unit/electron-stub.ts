@@ -23,3 +23,5 @@ export const shell = {
 }
 
 export const ipcMain = { handle: (): void => undefined }
+
+export const protocol = { registerSchemesAsPrivileged: (): void => undefined, handle: (): void => undefined }

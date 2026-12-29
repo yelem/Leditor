@@ -3,6 +3,7 @@ import {
   type ChapterTitleMode,
   type ExportFormat,
   type ExportGranularity,
+  type ExportResult,
   type ExportStyle,
   type PageMarginsCm,
   type PageSize
@@ -17,6 +18,7 @@ import { editorExportStyle } from '@renderer/lib/export-style'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { NumberField } from '@renderer/components/common/NumberField'
+import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { FontSelect } from '@renderer/components/common/FontSelect'
 import './export.css'
 import { Icon } from '@renderer/components/common/Icon'
@@ -44,6 +46,10 @@ const MARGIN_SIDES: Array<{ key: keyof PageMarginsCm; labelKey: TranslationKey }
   { key: 'left', labelKey: 'export.marginLeft' },
   { key: 'right', labelKey: 'export.marginRight' }
 ]
+
+/** The first few names of a long list. */
+export const shortList = (names: string[]): string =>
+  names.length > 6 ? `${names.slice(0, 5).join(', ')}, … (+${names.length - 5})` : names.join(', ')
 
 interface ExportDialogProps {
   onClose: () => void
@@ -109,17 +115,18 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
   )
   const [outputDir, setOutputDir] = useState('')
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ files: string[] } | null>(null)
+  const [result, setResult] = useState<ExportResult | null>(null)
+  const [existing, setExisting] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && existing.length === 0) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, existing])
 
   // Preselect the folder this work (else this project) exported to last time.
   // Each work of a project has its folder remembered apart from the others.
@@ -155,11 +162,12 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
     }
   }
 
-  const run = async (): Promise<void> => {
+  const run = async (replace = false): Promise<void> => {
     if (!projectPath || !outputDir) return
     setBusy(true)
     setError(null)
     setResult(null)
+    setExisting([])
     setProgress({ done: 0, total: 1 })
     try {
       // Export reads chapters from disk: write the last edits there first.
@@ -171,8 +179,13 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
         currentDocId: activeDocId ?? undefined,
         nodeIds: selectionIds,
         workId,
-        style
+        style,
+        replace
       })
+      if (res.existing.length > 0) {
+        setExisting(res.existing)
+        return
+      }
       setResult(res)
       patch({ exportStyle: style })
     } catch (err) {
@@ -294,6 +307,9 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
                     <span className="export__radio-meta">{g.meta}</span>
                   </label>
                 ))}
+                {granularity !== 'perChapter' &&
+                  granularity !== 'current' &&
+                  switchRow(t('export.partTitles'), style.partTitles, (v) => changeStyle({ partTitles: v }))}
               </div>
             </section>
 
@@ -548,6 +564,9 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
                 >
                   {t('export.openFolder')}
                 </button>
+                {result.unreviewed.length > 0 && (
+                  <span className="export__muted">{t('export.unreviewed', { list: shortList(result.unreviewed) })}</span>
+                )}
               </span>
             ) : null}
           </div>
@@ -564,6 +583,15 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
           </button>
         </footer>
       </div>
+      {existing.length > 0 && (
+        <ConfirmDialog
+          title={t('export.existingTitle')}
+          message={t('export.existing', { list: shortList(existing) })}
+          confirmLabel={t('export.replace')}
+          onConfirm={() => void run(true)}
+          onCancel={() => setExisting([])}
+        />
+      )}
     </div>
   )
 }

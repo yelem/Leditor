@@ -539,6 +539,11 @@ export const en = {
   'export.openFolder': 'Open folder',
   'export.run': 'Export',
   'export.running': 'Exporting…',
+  'export.partTitles': 'Folder titles as parts',
+  'export.existingTitle': 'Replace files?',
+  'export.existing': 'Already in this folder: {list}. Replace?',
+  'export.replace': 'Replace',
+  'export.unreviewed': 'Suggested edits you have not reviewed were left out: {list}.',
 
   // --- Spelling ---
   'spell.heading': 'Custom dictionary',
@@ -613,6 +618,7 @@ export const en = {
   'main.errExportLocked':
     '“{file}” is open in another program (Word, a reader). Close it and export again.',
   'main.errExportNoSpace': 'Not enough free space on the disk.',
+  'main.errExportChapter': 'Nothing was exported: the chapter “{name}” cannot be read.',
   'main.errExportNoDir': 'The destination folder no longer exists. Choose another one.',
   'main.errExportFailed': 'Could not write “{file}”: {detail}',
   'main.errNoActiveProfile': 'No active AI profile selected. Open Settings → Assistant.',
@@ -1625,6 +1631,11 @@ const uk: Record<TranslationKey, string> = {
   'export.openFolder': 'Відкрити папку',
   'export.run': 'Експортувати',
   'export.running': 'Експорт…',
+  'export.partTitles': 'Назви папок як частини',
+  'export.existingTitle': 'Замінити файли?',
+  'export.existing': 'У цій папці вже є: {list}. Замінити?',
+  'export.replace': 'Замінити',
+  'export.unreviewed': 'Непереглянуті правки до файлу не ввійшли: {list}.',
 
   'spell.heading': 'Користувацький словник',
   'spell.note':
@@ -1694,6 +1705,7 @@ const uk: Record<TranslationKey, string> = {
   'main.errExportLocked':
     'Файл «{file}» відкрито в іншій програмі (Word, читалка). Закрийте його та повторіть експорт.',
   'main.errExportNoSpace': 'Недостатньо вільного місця на диску.',
+  'main.errExportChapter': 'Експорт не виконано: розділ «{name}» не читається.',
   'main.errExportNoDir': 'Папки призначення більше не існує. Виберіть іншу.',
   'main.errExportFailed': 'Не вдалося записати «{file}»: {detail}',
   'main.errNoActiveProfile': 'Профіль ШІ не вибрано. Відкрийте «Налаштування → Асистент».',
@@ -2703,6 +2715,11 @@ const ru: Record<TranslationKey, string> = {
   'export.openFolder': 'Открыть папку',
   'export.run': 'Экспортировать',
   'export.running': 'Экспорт…',
+  'export.partTitles': 'Названия папок как части',
+  'export.existingTitle': 'Заменить файлы?',
+  'export.existing': 'В этой папке уже есть: {list}. Заменить?',
+  'export.replace': 'Заменить',
+  'export.unreviewed': 'Непросмотренные правки в файл не вошли: {list}.',
 
   'spell.heading': 'Пользовательский словарь',
   'spell.note':
@@ -2772,6 +2789,7 @@ const ru: Record<TranslationKey, string> = {
   'main.errExportLocked':
     'Файл «{file}» открыт в другой программе (Word, читалка). Закройте его и повторите экспорт.',
   'main.errExportNoSpace': 'Недостаточно свободного места на диске.',
+  'main.errExportChapter': 'Экспорт не выполнен: глава «{name}» не читается.',
   'main.errExportNoDir': 'Папки назначения больше не существует. Выберите другую.',
   'main.errExportFailed': 'Не удалось записать «{file}»: {detail}',
   'main.errNoActiveProfile': 'Не выбран профиль ИИ. Откройте «Настройки → Ассистент».',

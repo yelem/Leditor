@@ -16,6 +16,7 @@ import { KIND_ICONS } from '@renderer/components/Cards/card-labels'
 import { openCardsDialog } from '@renderer/components/Cards/cards-ui'
 import { useFieldNames, useWork } from '@renderer/components/Cards/use-work'
 import { giveTask } from '@renderer/components/Editor/editor-tasks'
+import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { FORMATS } from '@renderer/components/Export/ExportDialog'
 import { takeFresh } from './chat-store'
 
@@ -178,6 +179,7 @@ function ExportCard({
   const [dir, setDir] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [existing, setExisting] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
 
   const chapters = useMemo(() => {
@@ -213,22 +215,25 @@ function ExportCard({
     const next = await window.api.dialog.pickDirectory()
     if (next) setDir(next)
   }
-  const run = async (): Promise<void> => {
+  const run = async (replace = false): Promise<void> => {
     if (!projectPath || !dir || !chosen) return
     setBusy(true)
     setError(null)
+    setExisting([])
     try {
       // Export reads chapters from disk: write the last edits there first.
       await flushAll()
-      await window.api.export.run(projectPath, {
+      const result = await window.api.export.run(projectPath, {
         format,
         granularity: 'current',
         outputDir: dir,
         currentDocId: chosen,
         workId: folderOf,
-        style: settings.exportStyle ?? editorExportStyle(manifest?.settings ?? DEFAULT_PROJECT_SETTINGS)
+        style: settings.exportStyle ?? editorExportStyle(manifest?.settings ?? DEFAULT_PROJECT_SETTINGS),
+        replace
       })
-      setSaved(true)
+      if (result.existing.length > 0) setExisting(result.existing)
+      else setSaved(true)
     } catch (err) {
       setError(ipcErrorText(err))
     } finally {
@@ -285,6 +290,15 @@ function ExportCard({
         <p className="act__line" role="status">
           {t('act.exported')}
         </p>
+      )}
+      {existing.length > 0 && (
+        <ConfirmDialog
+          title={t('export.existingTitle')}
+          message={t('export.existing', { list: existing.join(', ') })}
+          confirmLabel={t('export.replace')}
+          onConfirm={() => void run(true)}
+          onCancel={() => setExisting([])}
+        />
       )}
       <div className="act__buttons">
         {saved && dir ? (

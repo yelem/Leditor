@@ -30,6 +30,10 @@ import {
 export interface ExportSection {
   title: string
   content: DocumentContent
+  /** How many parts it is inside of. */
+  depth?: number
+  /** A part (a folder) begins here: only its title, the chapters follow. */
+  part?: boolean
 }
 export interface ExportUnit {
   title: string
@@ -90,6 +94,8 @@ interface Run {
   underline?: boolean
   strike?: boolean
   code?: boolean
+  sup?: boolean
+  sub?: boolean
   href?: string
   br?: boolean
 }
@@ -126,8 +132,11 @@ function inlineRuns(nodes?: ProseMirrorNode[]): Run[] {
           else if (m.type === 'underline') run.underline = true
           else if (m.type === 'strike') run.strike = true
           else if (m.type === 'code') run.code = true
+          else if (m.type === 'superscript') run.sup = true
+          else if (m.type === 'subscript') run.sub = true
           else if (m.type === 'link') run.href = m.attrs?.href as string
-          else if (m.type === 'deletion') dropped = true // suggested deletions are not exported
+          // An edit the author has not accepted is not in the book yet.
+          else if (m.type === 'insertion') dropped = true
         }
         if (!dropped && run.text) runs.push(run)
       }
@@ -248,6 +257,8 @@ function xhtmlInline(runs: Run[]): string {
       if (r.code) t = `<code>${t}</code>`
       if (r.strike) t = `<s>${t}</s>`
       if (r.underline) t = `<u>${t}</u>`
+      if (r.sup) t = `<sup>${t}</sup>`
+      if (r.sub) t = `<sub>${t}</sub>`
       if (r.italic) t = `<em>${t}</em>`
       if (r.bold) t = `<strong>${t}</strong>`
       const href = r.href ? safeHref(r.href) : null
@@ -351,6 +362,7 @@ function xhtmlBlock(node: ProseMirrorNode): string {
 }
 
 const sectionXhtml = (sec: ExportSection, style: ExportStyle): string => {
+  if (sec.part) return `<h1 class="part">${esc(sec.title)}</h1>`
   const body = (sec.content.content ?? []).map(xhtmlBlock).join('\n')
   if (style.chapterTitle === 'none') return body
   const title =
@@ -370,6 +382,8 @@ function fb2Inline(runs: Run[]): string {
       if (r.br) return ' '
       let t = esc(r.text)
       if (r.code) t = `<code>${t}</code>`
+      if (r.sup) t = `<sup>${t}</sup>`
+      if (r.sub) t = `<sub>${t}</sub>`
       if (r.italic) t = `<emphasis>${t}</emphasis>`
       if (r.bold) t = `<strong>${t}</strong>`
       if (r.strike) t = `<strikethrough>${t}</strikethrough>`
@@ -436,14 +450,23 @@ function fb2Author(meta: ExportMeta): string {
 }
 
 export function buildFb2(unit: ExportUnit, meta: ExportMeta, images = new Map<string, ImageAsset>()): string {
-  const sections = unit.sections
-    .map(
-      (sec) =>
-        `<section><title><p>${esc(sec.title)}</p></title>\n${(sec.content.content ?? [])
-          .map((b) => fb2Block(b))
-          .join('\n')}</section>`
-    )
-    .join('\n')
+  // Parts are sections around the sections of their chapters.
+  const lines: string[] = []
+  const open: number[] = []
+  for (const sec of unit.sections) {
+    while (open.length > 0 && open[open.length - 1] >= (sec.depth ?? 0)) {
+      lines.push('</section>')
+      open.pop()
+    }
+    const title = `<section><title><p>${esc(sec.title)}</p></title>`
+    if (sec.part) {
+      lines.push(title)
+      open.push(sec.depth ?? 0)
+    } else {
+      lines.push(`${title}\n${(sec.content.content ?? []).map((b) => fb2Block(b)).join('\n')}</section>`)
+    }
+  }
+  const sections = [...lines, ...open.map(() => '</section>')].join('\n')
 
   // A body <title> on top of a single section's own title renders as an extra
   // (empty) opening page in readers — it only earns its place when the file
@@ -492,7 +515,9 @@ function runsToDocx(runs: Run[]): Array<TextRun | ExternalHyperlink> {
     if (href) {
       return new ExternalHyperlink({
         link: href,
-        children: [new TextRun({ text: r.text, style: 'Hyperlink' })]
+        children: [
+          new TextRun({ text: r.text, style: 'Hyperlink', bold: r.bold, italics: r.italic, strike: r.strike })
+        ]
       })
     }
     return new TextRun({
@@ -501,6 +526,8 @@ function runsToDocx(runs: Run[]): Array<TextRun | ExternalHyperlink> {
       italics: r.italic,
       underline: r.underline ? {} : undefined,
       strike: r.strike,
+      superScript: r.sup,
+      subScript: r.sub,
       font: r.code ? 'Courier New' : undefined
     })
   })
@@ -530,6 +557,8 @@ function docxAlign(
 interface DocxBlockOptions {
   /** Start this paragraph on a new page (chapter break). */
   pageBreakBefore?: boolean
+  /** How many parts the chapter is inside of: its headings go under theirs. */
+  depth?: number
   /** Pictures the export has loaded, by src. */
   images?: Map<string, ImageAsset>
   /** Width of the text column, px at 96 dpi (pictures are sized against it). */
@@ -552,6 +581,17 @@ function docxParagraph(
   })
 }
 
+/** Word's heading of a level, from 1; the deepest used is the sixth. */
+const docxHeading = (level: number): (typeof HeadingLevel)[keyof typeof HeadingLevel] =>
+  [
+    HeadingLevel.HEADING_1,
+    HeadingLevel.HEADING_2,
+    HeadingLevel.HEADING_3,
+    HeadingLevel.HEADING_4,
+    HeadingLevel.HEADING_5,
+    HeadingLevel.HEADING_6
+  ][Math.min(level, 6) - 1]
+
 function blockToDocx(
   node: ProseMirrorNode,
   style: ExportStyle,
@@ -559,9 +599,7 @@ function blockToDocx(
 ): Paragraph[] {
   switch (node.type) {
     case 'heading': {
-      const lvl = headingLevel(node)
-      const heading =
-        lvl === 1 ? HeadingLevel.HEADING_1 : lvl === 2 ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_3
+      const heading = docxHeading(headingLevel(node) + (opts.depth ?? 0))
       const align = blockAlign(node)
       return [
         new Paragraph({
@@ -665,7 +703,10 @@ function docxStyles(style: ExportStyle): NonNullable<ConstructorParameters<typeo
       document: { run: { font, size, color: '000000' }, paragraph: { spacing } },
       heading1: heading(1.4),
       heading2: heading(1.2),
-      heading3: heading(1.1)
+      heading3: heading(1.1),
+      heading4: heading(1),
+      heading5: heading(1),
+      heading6: heading(1)
     }
   }
 }
@@ -687,10 +728,24 @@ export async function buildDocx(
 
   unit.sections.forEach((sec, i) => {
     const newPage = i > 0
+    const depth = sec.depth ?? 0
+    if (sec.part) {
+      // A page of its own, the title a third of the way down.
+      children.push(
+        new Paragraph({
+          heading: style.chapterTitle === 'heading' ? docxHeading(depth + 1) : undefined,
+          alignment: AlignmentType.CENTER,
+          pageBreakBefore: newPage,
+          spacing: { before: Math.round(convertMillimetersToTwip(page.height) * 0.25) },
+          children: [new TextRun({ text: xmlSafe(sec.title), bold: true })]
+        })
+      )
+      return
+    }
     if (style.chapterTitle === 'heading') {
       children.push(
         new Paragraph({
-          heading: HeadingLevel.HEADING_1,
+          heading: docxHeading(depth + 1),
           pageBreakBefore: newPage,
           children: [new TextRun({ text: xmlSafe(sec.title) })]
         })
@@ -713,6 +768,7 @@ export async function buildDocx(
       children.push(
         ...blockToDocx(block, style, {
           pageBreakBefore: breakOnFirst && blockIndex === 0,
+          depth,
           images,
           columnPx
         })
@@ -727,8 +783,9 @@ export async function buildDocx(
     // hyphenates only when asked to.
     hyphenation: style.hyphenation ? { autoHyphenation: true } : undefined,
     title: xmlSafe(unit.title),
-    creator: author || undefined,
-    lastModifiedBy: author || undefined,
+    // Left out, the library writes "Un-named" there.
+    creator: xmlSafe(author),
+    lastModifiedBy: xmlSafe(author),
     description: meta.homePage || undefined,
     styles: docxStyles(style),
     sections: [
@@ -801,6 +858,7 @@ export async function buildEpub(
         ? `body,p{-webkit-hyphens:auto;-epub-hyphens:auto;-moz-hyphens:auto;hyphens:auto;` +
           `-webkit-hyphenate-limit-before:3;-webkit-hyphenate-limit-after:3}`
         : `body,p{-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}`) +
+      `h1.part{text-align:center;margin:30% 0 1em}` +
       `p.chapter-title{text-align:center;font-weight:bold;margin:1em 0}` +
       `hr{border:none;text-align:center}hr:after{content:"* * *"}` +
       `ul.tasks{list-style:none;padding-left:0}` +
@@ -813,7 +871,8 @@ export async function buildEpub(
   const chapters = unit.sections.map((sec, i) => ({
     id: `ch${i + 1}`,
     file: `ch${i + 1}.xhtml`,
-    title: sec.title
+    title: sec.title,
+    depth: sec.depth ?? 0
   }))
   unit.sections.forEach((sec, i) =>
     zip.file(`OEBPS/${chapters[i].file}`, chapterDoc(sec, style, meta.language))
@@ -848,14 +907,21 @@ ${spineItems}
 </package>`
   )
 
-  const navPoints = chapters
-    .map(
-      (c, i) =>
-        `<navPoint id="nav${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(
-          c.title
-        )}</text></navLabel><content src="${c.file}"/></navPoint>`
+  // Every entry stays open until one that is not deeper comes.
+  const navLines: string[] = []
+  const openNav: number[] = []
+  chapters.forEach((c, i) => {
+    while (openNav.length > 0 && openNav[openNav.length - 1] >= c.depth) {
+      navLines.push('</navPoint>')
+      openNav.pop()
+    }
+    navLines.push(
+      `<navPoint id="nav${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(c.title)}</text></navLabel>` +
+        `<content src="${c.file}"/>`
     )
-    .join('\n')
+    openNav.push(c.depth)
+  })
+  const navPoints = [...navLines, ...openNav.map(() => '</navPoint>')].join('\n')
 
   zip.file(
     'OEBPS/toc.ncx',
