@@ -16,8 +16,6 @@ let inUse = false
 
 function setInUse(on: boolean): void {
   inUse = on
-  // The cat keeps still while someone works.
-  document.body.classList.toggle('is-working', on)
 }
 
 function showProgram(): void {
@@ -38,8 +36,11 @@ function showProgram(): void {
     if (!inside) return
     // Shown whole: no empty grey sheet while the book opens.
     const appear = (): void => {
-      if (inside.document.querySelector('.ProseMirror')) frame.classList.add('is-ready')
-      else if (frame.isConnected) setTimeout(appear, 50)
+      if (inside.document.querySelector('.ProseMirror')) {
+        // In a narrow window the notes start closed, or the page has no room.
+        if (frame.clientWidth < 1060) [...inside.document.querySelectorAll<HTMLElement>('.toolbar__icon-toggle')].at(-1)?.click()
+        frame.classList.add('is-ready')
+      } else if (frame.isConnected) setTimeout(appear, 50)
     }
     appear()
     inside.addEventListener('pointerdown', () => setInUse(true), true)

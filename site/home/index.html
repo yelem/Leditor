@@ -14,10 +14,9 @@
       <header class="top">
         <a class="brand" href="#"><img src="./src/icon.png" alt="" width="30" height="30" /> Leditor</a>
         <nav aria-label="Page">
-          <a href="#guide">Guide</a>
-          <a href="#download">Download</a>
-          <a href="https://github.com/yelem/Leditor">GitHub</a>
-          <a href="https://donatello.to/yehor_lem">Donate</a>
+          <a class="chip" href="#guide">Guide</a>
+          <a class="chip" href="https://github.com/yelem/Leditor">GitHub</a>
+          <a class="chip" href="https://donatello.to/yehor_lem">Donate</a>
         </nav>
       </header>
 
@@ -31,36 +30,11 @@
       </div>
 
       <div class="stage">
-        <!-- The owner of the paw in the icon. -->
-        <svg class="cat" viewBox="-90 -140 440 230" aria-hidden="true">
-          <g class="cat__tail">
-            <path class="line" d="M262-16C312-28 320 14 312 44C306 66 288 64 290 50" />
-            <path class="fur" d="M256-15C312-28 320 14 312 44C306 66 288 64 290 50" />
-            <path class="tip" d="M312 44C306 66 288 64 290 50" />
-          </g>
-          <g class="cat__body">
-            <path d="M-10 0C-30-70 30-124 120-124C222-124 284-66 278-14Q277 0 262 0Z" />
-            <path class="tint" d="M96-122Q104-104 103-92Q99-86 95-92Q92-106 85-120ZM131-122Q136-104 134-88Q130-82 126-88Q126-106 119-122ZM166-117Q168-100 164-86Q159-81 156-87Q158-104 154-120Z" />
-            <path class="open" d="M170-23C160-70 206-92 244-70" />
-            <path d="M160 0Q148 0 148-12Q148-24 162-24H206Q220-24 220-12Q220 0 208 0Z" />
-          </g>
-          <path class="paws" d="M-44-14V22Q-44 38-28 38Q-12 38-12 22V-14ZM12-14V22Q12 38 28 38Q44 38 44 22V-14Z" />
-          <path class="open thin" d="M-33 26v9M-23 26v9M23 26v9M33 26v9" />
-          <g transform="translate(0 -46) rotate(-4)">
-            <g class="cat__head">
-              <path d="M-30-31L-46-54Q-52-62-56-53Q-65-34-63-9C-62 23-34 40 0 40C34 40 62 23 63-9Q65-34 56-53Q52-62 46-54L30-31Q0-38-30-31Z" />
-              <path class="tint" d="M-51-45Q-57-32-56-20Q-50-29-40-32ZM51-45Q57-32 56-20Q50-29 40-32Z" />
-              <path class="tint" d="M-3.500-35L-2-19Q0-16 2-19L3.500-35ZM-15-34L-11-22Q-9-20-8-23L-8-35ZM15-34L11-22Q9-20 8-23L8-35Z" />
-              <path class="open thin" d="M0 15q-5 8-13 4M0 15q5 8 13 4M-52 11l-24-5M-52 19l-23 4M52 11l24-5M52 19l23 4" />
-              <path class="nose" d="M-5 9h10l-5 5z" />
-              <path class="open closed" d="M-38 1q10 10 20 0M18 1q10 10 20 0" />
-              <path class="eyes" d="M-28-3v7M28-3v7" />
-            </g>
-          </g>
-        </svg>
+        <!-- "Vector image of cat licking its paw", public domain (CC0), freesvg.org/vector-image-of-cat-licking-its-paw -->
+        <svg class="cat" viewBox="125.15 22.37 450.80 654.55" aria-hidden="true"><path transform="translate(570.98 432.01) scale(1.11019 -1.11019)" d="m0 0c-4.942 32.123-20.005 60.481-24.658 69.321-4.652 8.84-10.7 26.519-9.002 51.363 1.699 24.843-9.608 96.585-67.298 142.64-57.69 46.059-111 60.386-118.17 65.134-7.773 5.143-39.08 19.54-46.471 22.983-7.391 3.444-37.273 7.258-50.677 8.968s-27.537-3.105-32.96-3.148c-5.423-0.042-35.984 9.347-40.636 9.347s-1.861-4.652-1.396-7.444c0.466-2.791 10.277-21.046 10.277-21.046s-10.742 0.11-11.207-2.216 12.769-12.274 12.769-12.274-6.256-20.293-6.581-24.874c-0.326-4.582 5.908-20.077 6.839-24.264 0.93-4.187 0-13.958 0-13.958l4.622-4.716s7.939-5.519 9.8-6.449c1.861-0.931 8.132 0.126 8.132 0.126 4.875-1.734 20.713 6.853 29.088 11.97 8.374 5.118 20.005 6.513 23.361 6.539 3.355 0.024 6.414-10.727 6.274-14.241-0.141-3.516 2.932-16.491 3.862-20.678 0.931-4.187-4.332-12.528-4.332-12.528-4.798 2.359-11.486 4.619-15.673 6.015-4.188 1.396-17.214 10.7-20.936 11.631s-6.979 1.396-13.585 3.216c-6.606 1.821-28.287 6.554-32.942 5.95-4.654-0.603-16.746-7.306-18.451-14.149-1.704-6.845 7.753-13.627 11.475-15.023 3.722-1.395 15.353 1.396 19.447 0.973 4.095-0.423 6.71-3.791 6.71-3.791 14.526-0.491 21.298-9.278 29.672-16.722s47.92-29.31 53.503-30.241 20.933 2.981 20.933 2.981 4.655-18.799 6.516-29.964c1.861-11.166-6.048-47.456-6.978-54.434-0.931-6.979-1.163-15.818-2.908-18.145-1.423-1.898-2.908-1.512-10.628-2.678-9.245-1.396-19.409-15.013-19.031-21.049 0.465-7.444 8.536-9.667 12.137-9.667h12.753c5.583 0 21.401 2.223 21.401 2.223l25.124-2.223h151.72c15.146 0 30.171-30.879 32.748-54.071 2.791-25.123-14.669-90.658-25.589-113.99-10.235-21.866-32.824-46.467-54.433-51.176-36.289-7.909-60.947 15.818-79.092 12.562-16.51-2.964-13.027-21.401-5.583-28.846 6.869-6.869 66.112-27.327 105.14-14.887 42.337 13.492 67.63 62.931 81.418 102.82 13.047 37.712 19.095 75.861 13.512 112.15m-198.83 69.434c-8.839-3.256-16.283-8.374-21.866-6.979-5.583 1.396-7.909-2.791-12.562-1.395 0 0 4.653 13.957 9.297 21.925 4.643 7.969 10.918 33.922 10.918 33.922 1.606-9.753 10.957-25.141 17.935-34.446 6.979-9.305 5.118-9.771-3.722-13.027" /></svg>
         <section class="window" id="app" aria-label="Leditor, live">
           <div class="window__bar">
-            <p>This is the real program. Click around, nothing is saved.</p>
+            <p>This is the real program. Try anything, your changes here are not kept.</p>
             <button type="button" id="again">Start over</button>
             <button type="button" id="full" aria-pressed="false">Full window</button>
           </div>
@@ -75,10 +49,10 @@
         <p class="lead">A project is a folder on your computer. One project can hold a single novel or everything you write. Here is the window you will spend your time in.</p>
         <figure class="map">
           <img src="./src/shots/tour.webp" alt="The Leditor window with a chapter open" width="1240" height="740" />
-          <span style="left: 0.40%; top: 11.62%; width: 21.77%; height: 84.32%"><b>1</b></span>
-          <span style="left: 23.06%; top: 5.95%; width: 9.35%; height: 3.92%"><b>2</b></span>
+          <span style="left: 0.40%; top: 10.81%; width: 21.77%; height: 85.41%"><b>1</b></span>
+          <span style="left: 22.90%; top: 5.95%; width: 8.87%; height: 3.92%"><b>2</b></span>
           <span style="left: 24.03%; top: 13.78%; width: 45.48%; height: 82.43%"><b>3</b></span>
-          <span style="left: 71.37%; top: 10.81%; width: 28.23%; height: 85.14%"><b>4</b></span>
+          <span style="left: 71.37%; top: 10.81%; width: 28.23%; height: 85.41%"><b>4</b></span>
           <span style="left: 34.35%; top: 0.41%; width: 31.29%; height: 4.59%"><b>5</b></span>
         </figure>
         <ol class="legend">
@@ -110,12 +84,12 @@
               <li>Pick a file: Word, OpenDocument, RTF, EPUB, FB2, Markdown, HTML or plain text.</li>
               <li>Look over the chapters Leditor found, untick what you don't need, and import.</li>
             </ol>
-            <img src="./src/shots/import.webp" alt="Import window with the chapters found in a Word file" width="901" height="681" loading="lazy" />
+            <img src="./src/shots/import.webp" alt="Import window with the chapters found in a Word file" width="897" height="677" loading="lazy" />
           </section>
 
           <section id="write">
             <h3>Write</h3>
-            <p>Click a chapter and type. Dashes and quotation marks turn into proper ones as you go.</p>
+            <p>Click a chapter and type. Hyphens and straight quotes become proper dashes and quotation marks as you type.</p>
             <ul>
               <li>Drag a second chapter onto the page to see both side by side. Three fit at once.</li>
               <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> hides everything but the text.</li>
@@ -146,18 +120,18 @@
               <li>Put it on the canvas next to the people it belongs with.</li>
             </ol>
             <p>Already have a draft? The assistant can make the cards from it, each fact with a quote from the chapter.</p>
-            <img src="./src/shots/cards.webp" alt="A character card with quotes from the chapters" loading="lazy" />
+            <img src="./src/shots/cards.webp" alt="A character card with quotes from the chapters" width="940" height="700" loading="lazy" />
           </section>
 
           <section id="assistant">
             <h3>Ask the assistant</h3>
-            <p>It is optional. Turn it off at the first start and every trace of it is gone.</p>
+            <p>It is optional. Turn it off when you first open Leditor and you will never see it.</p>
             <ol>
               <li>In <b>Settings, Assistant</b> connect Claude, ChatGPT, Gemini or DeepSeek, or a free model that runs on your computer through LM Studio or Ollama.</li>
               <li>Ask in plain words: find mistakes, sharpen a line, discuss the plot.</li>
               <li>Edits appear in the text as suggestions. You accept or reject each one.</li>
             </ol>
-            <img src="./src/shots/assistant.webp" alt="Suggested edits in a chapter and a chat beside it" width="1640" height="720" loading="lazy" />
+            <img src="./src/shots/assistant.webp" alt="Suggested edits in a chapter and a chat beside it" width="1160" height="740" loading="lazy" />
           </section>
 
           <section id="export">
@@ -168,7 +142,7 @@
               <li>Take the whole project, separate folders or a single chapter.</li>
               <li>Set the font, spacing and margins, and save them for next time.</li>
             </ol>
-            <img src="./src/shots/export.webp" alt="Export window with format and text settings" loading="lazy" />
+            <img src="./src/shots/export.webp" alt="Export window with format and text settings" width="820" height="680" loading="lazy" />
           </section>
 
           <section id="safe">
@@ -184,46 +158,43 @@
         </div>
       </div>
 
+    </main>
+
+    <div class="end">
       <section class="download" id="download">
         <h2>Download Leditor</h2>
-        <p class="lead">Free, without ads or sign-up. The interface speaks 11 languages.</p>
+        <p class="lead">Free, without ads or sign-up. Available in 11 languages.</p>
         <div class="systems" id="systems">
           <article data-system="windows">
             <h3>Windows</h3>
-            <p><a class="button" data-file="-setup.exe" href="https://github.com/yelem/Leditor/releases/latest">Download for Windows</a></p>
+            <a class="button" data-file="-setup.exe" href="https://github.com/yelem/Leditor/releases/latest">Download for Windows</a>
             <p>Windows may say it protected your PC, because the program has no paid signature. Click <b>More info</b>, then <b>Run anyway</b>.</p>
           </article>
           <article data-system="mac">
             <h3>macOS</h3>
-            <p><a class="button" data-file=".dmg" href="https://github.com/yelem/Leditor/releases/latest">Download for macOS</a></p>
-            <p>Works on Intel and Apple Silicon. If macOS stops the first start, open <b>System Settings, Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+            <a class="button" data-file=".dmg" href="https://github.com/yelem/Leditor/releases/latest">Download for macOS</a>
+            <p>For Intel and Apple Silicon. If macOS blocks it the first time, open <b>System Settings, Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
           </article>
           <article data-system="linux">
             <h3>Linux</h3>
-            <p><a class="button" data-file="-amd64.deb" href="https://github.com/yelem/Leditor/releases/latest">Download .deb</a> <a class="button" data-file="-x86_64.AppImage" href="https://github.com/yelem/Leditor/releases/latest">Download AppImage</a></p>
-            <p>Take the .deb on Ubuntu, Debian and Mint. Anywhere else take the AppImage and make it executable.</p>
+            <div class="pair">
+              <a class="button" data-file="-amd64.deb" href="https://github.com/yelem/Leditor/releases/latest">.deb</a>
+              <a class="button" data-file="-x86_64.AppImage" href="https://github.com/yelem/Leditor/releases/latest">AppImage</a>
+            </div>
+            <p>Use the .deb on Ubuntu, Debian and Mint. On other systems use the AppImage and make it executable.</p>
           </article>
         </div>
       </section>
-    </main>
 
-    <footer>
-      <svg class="nap" viewBox="-94 -126 314 130" aria-hidden="true">
-        <path d="M-20 0C-60-60-10-116 74-116C160-116 212-62 206-14Q204 0 190 0Z" />
-        <path class="tint" d="M62-114Q69-98 68-86Q64-80 60-86Q57-99 51-112ZM96-114Q100-98 98-83Q94-77 90-83Q90-99 84-115ZM130-107Q131-92 127-79Q122-74 119-80Q121-95 118-111Z" />
-        <path d="M190 0H72Q58 0 58-13Q58-26 72-26H150Q188-27 203-40Q209-24 206-14Q204 0 190 0Z" />
-        <path class="tint" d="M94-23.500H72Q60.500-23.500 60.500-13Q60.500-2.500 72-2.500H94Q88-13 94-23.500Z" />
-        <g transform="translate(-10 -43) rotate(-4)">
-              <path d="M-30-31L-46-54Q-52-62-56-53Q-65-34-63-9C-62 23-34 40 0 40C34 40 62 23 63-9Q65-34 56-53Q52-62 46-54L30-31Q0-38-30-31Z" />
-              <path class="tint" d="M-51-45Q-57-32-56-20Q-50-29-40-32ZM51-45Q57-32 56-20Q50-29 40-32Z" />
-              <path class="tint" d="M-3.500-35L-2-19Q0-16 2-19L3.500-35ZM-15-34L-11-22Q-9-20-8-23L-8-35ZM15-34L11-22Q9-20 8-23L8-35Z" />
-              <path class="open thin" d="M0 15q-5 8-13 4M0 15q5 8 13 4" />
-              <path class="nose" d="M-5 9h10l-5 5z" />
-              <path class="open" d="M-38 1q10 10 20 0M18 1q10 10 20 0" />
-        </g>
-      </svg>
-      <p>Leditor is free and open source. If it helps you write, you can <a href="https://donatello.to/yehor_lem">buy its author a coffee</a>.</p>
-      <p><a href="https://github.com/yelem/Leditor">Source code</a> <a href="https://github.com/yelem/Leditor/issues">Report a problem</a> <a href="https://github.com/yelem/Leditor/releases">All versions</a></p>
-    </footer>
+      <footer>
+        <p>Leditor is free and open source. If it helps you write, you can support its author.</p>
+        <nav aria-label="Links">
+          <a class="chip" href="https://donatello.to/yehor_lem">Donate</a>
+          <a class="chip" href="https://github.com/yelem/Leditor">GitHub</a>
+          <a class="chip" href="https://github.com/yelem/Leditor/issues">Report a problem</a>
+          <a class="chip" href="https://github.com/yelem/Leditor/releases">All versions</a>
+        </nav>
+      </footer>
+    </div>
   </body>
 </html>

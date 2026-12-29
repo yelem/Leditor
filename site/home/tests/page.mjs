@@ -61,15 +61,12 @@ const checks = {
     const box = await it.page.locator('#screen').boundingBox()
     assert.deepEqual([box.x % 1, box.y % 1], [0, 0], JSON.stringify(box))
   },
-  'the cat keeps still while someone works': async () => {
+  'the download button leads to the downloads on a fresh page': async () => {
     const it = await open()
-    await ready(it)
-    const state = () => it.page.locator('.cat__tail').evaluate((el) => getComputedStyle(el).animationPlayState)
-    assert.equal(await state(), 'running')
-    await it.demo.locator('.ProseMirror').first().click()
-    assert.equal(await state(), 'paused')
-    await it.page.locator('h1').click()
-    assert.equal(await state(), 'running')
+    await it.page.getByRole('link', { name: 'Other systems' }).click()
+    await it.page.waitForTimeout(1500)
+    const { y } = await it.page.locator('#download h2').boundingBox()
+    assert.ok(y >= 0 && y < 300, `the heading is at ${y}`)
   },
   'full window and back keep the text': async () => {
     const it = await open()

@@ -44,7 +44,8 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.1; letter-spacing: -0.0
 p { text-wrap: pretty; }
 img { display: block; max-width: 100%; height: auto; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; }
-.hero :focus-visible, footer :focus-visible { outline-color: var(--hero-ink); }
+.hero :focus-visible { outline-color: var(--hero-ink); }
+.end :focus-visible { outline-color: var(--hero-ink); }
 .window :focus-visible { outline-color: #ffb871; }
 
 .button {
@@ -82,10 +83,21 @@ kbd {
 .top, .intro, .stage { width: 100%; max-width: 1160px; margin: 0 auto; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-.top nav { display: flex; gap: 28px; }
-.top a { color: var(--hero-ink); font-weight: 600; text-decoration: none; }
-.top nav a:hover { text-decoration: underline; }
-.top .brand { display: flex; align-items: center; gap: 10px; font: 700 21px/1 var(--display); }
+.top nav, footer nav { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Links on the coloured ground: dark on light, easy to read and to hit. */
+.chip {
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: #fff8ee;
+  color: #2b2620;
+  font-weight: 650;
+  line-height: 26px;
+  text-decoration: none;
+}
+
+.chip:hover { background: #2b2620; color: #fff8ee; }
+.brand { color: #2b2620; text-decoration: none; display: flex; align-items: center; gap: 10px; font: 700 21px/1 var(--display); }
 
 .intro { padding: 28px 400px 52px 0; }
 /* Whole pixels, so that the window below is drawn sharp. */
@@ -96,14 +108,15 @@ kbd {
 .intro a { color: var(--hero-ink); }
 .intro .button { background: #2b2620; color: #fff; }
 .intro .button:hover { background: #4a4137; }
-.intro .button--quiet { background: none; box-shadow: inset 0 0 0 2px #2b2620; color: #2b2620; }
-.intro .button--quiet:hover { background: rgb(43 38 32 / 0.12); }
+.intro .button--quiet { background: #fff8ee; color: #2b2620; }
+.intro .button--quiet:hover { background: #fff; }
 
 /* --- The program --- */
 
 .stage { position: relative; }
 
 .window {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: clamp(480px, calc(100vh - 120px), 760px);
@@ -114,20 +127,20 @@ kbd {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 24px 50px -18px rgb(43 28 10 / 0.45);
 }
 
-.window__bar { display: flex; flex: none; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 18px; font-size: 14px; }
+.window__bar { display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 10px 0 18px; font-size: 14px; }
 .window__bar p { margin-right: auto; color: #e4ded6; }
 
 .window__bar button {
-  padding: 4px 11px;
+  padding: 4px 14px;
   border: 0;
   border-radius: 7px;
-  background: #45413d;
-  color: #fff;
-  font: 600 14px/1.5 'Figtree Variable', system-ui, sans-serif;
+  background: #fff8ee;
+  color: #2b2620;
+  font: 650 15px/1.5 'Figtree Variable', system-ui, sans-serif;
   cursor: pointer;
 }
 
-.window__bar button:hover { background: #5d5853; }
+.window__bar button:hover { background: #ffd3a1; }
 .window__body { flex: 1; min-height: 0; }
 .window__body { background: light-dark(#f5f5f5, #262626); }
 .window__body iframe { display: block; width: 100%; height: 100%; border: 0; visibility: hidden; }
@@ -138,49 +151,15 @@ kbd {
 
 /* --- The cat --- */
 
-.cat, .nap { fill: #fff8ee; stroke: #2b2620; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.cat .open, .nap .open, .cat__tail path { fill: none; }
-.cat .thin, .nap .thin { stroke-width: 3.500; }
-.cat .nose, .nap .nose { fill: #2b2620; stroke-width: 3; }
-.cat .tint, .nap .tint { fill: var(--pads); stroke: none; }
-.cat .eyes { stroke-width: 8; opacity: 0; }
-.cat__tail .line { stroke-width: 28; }
-.cat__tail .fur { stroke: #fff8ee; stroke-width: 18; }
-.cat__tail .tip { stroke: var(--pads); stroke-width: 18; }
-
-/* It lies on the window: the paws hang over the edge, the tail past the corner. */
+/* It sits on the corner of the window, and its tail goes down behind it. */
 .cat {
   position: absolute;
-  right: -58px;
-  bottom: calc(100% - 81px);
-  width: 396px;
-  height: 207px;
-  overflow: visible;
+  right: -37px;
+  bottom: calc(100% - 161px);
+  width: 254px;
+  height: 370px;
+  fill: #262626;
   pointer-events: none;
-}
-
-/* It looks up when someone is about to download. */
-.hero:has(.intro .button:hover) .cat .eyes { opacity: 1; }
-.hero:has(.intro .button:hover) .cat .closed { opacity: 0; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .cat__body { transform-origin: 134px 0; animation: breathe 4.500s ease-in-out infinite; }
-  .cat__head { animation: nod 4.500s ease-in-out infinite; }
-  .cat__tail { transform-origin: 258px -14px; animation: sway 3.500s ease-in-out infinite alternate; }
-  .is-working .cat * { animation-play-state: paused; }
-}
-
-@keyframes breathe {
-  50% { transform: scaleY(1.025); }
-}
-
-@keyframes nod {
-  50% { transform: translateY(-2px); }
-}
-
-@keyframes sway {
-  from { transform: rotate(-2deg); }
-  to { transform: rotate(5deg); }
 }
 
 /* --- Guide --- */
@@ -226,35 +205,37 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .chapters li::marker { color: var(--link); font-weight: 700; }
 .chapters img { margin-top: 26px; border: 1px solid var(--line); border-radius: 12px; }
 
-/* --- Download --- */
+/* --- Download and the end --- */
 
-.download { padding: 130px 0 0; }
+.end { margin-top: 130px; padding: 84px 40px 44px; background: var(--hero); color: var(--hero-ink); }
+.end > * { max-width: 1160px; margin: 0 auto; }
+.end h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
+.end .button { display: block; margin-top: 16px; padding: 14px 18px; background: #2b2620; color: #fff; font-size: 18px; text-align: center; }
+.end .button:hover { background: #4a4137; }
 .systems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 40px; }
 .systems h3 { font-size: 25px; font-weight: 700; }
-.systems p { margin-top: 14px; font-size: 16px; }
-.systems .button { margin: 0 6px 8px 0; padding: 10px 18px; }
+.systems p { margin-top: 16px; font-size: 17px; line-height: 1.5; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-footer { margin-top: 130px; padding: 0 40px 44px; background: linear-gradient(var(--page) 113px, var(--hero) 0); text-align: center; }
-/* Its feet are on the ground: the lower edge of the outline covers the line. */
-.nap { display: block; width: 288px; height: 119px; margin: 0 auto 30px; }
-footer p + p { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin-top: 12px; }
-footer, footer a { color: var(--hero-ink); }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 72px !important; padding-top: 28px; border-top: 2px solid rgb(43 38 32 / 0.25); }
+footer p { max-width: 30em; }
 
 /* --- Smaller screens --- */
 
 @media (max-width: 1239px) {
   main { padding: 0 40px; }
-  .cat { right: -46px; }
+  .cat { right: -32px; bottom: calc(100% - 140px); width: 220px; height: 320px; }
 }
 
 @media (max-width: 899px), (max-height: 479px) {
   .hero { padding: 0 20px; background: linear-gradient(var(--hero) calc(100% - 90px), var(--page) 0); }
   main { padding: 0 20px; }
   .top { flex-wrap: wrap; gap: 12px; }
-  .top nav { gap: 20px; font-size: 16px; }
-  .intro { padding: 16px 0 210px; }
+  .top nav { gap: 8px; }
+  .chip { padding: 8px 14px; font-size: 16px; }
+  .intro { padding: 16px 0 128px; }
   .intro p { font-size: 18px; }
-  .cat { right: -18px; bottom: calc(100% - 50px); width: 246px; height: 129px; }
+  .cat { right: -16px; bottom: calc(100% - 76px); width: 120px; height: 174px; }
   .window { height: auto; border-radius: 10px; }
   .window__bar { display: none; }
   .tour { padding-top: 70px; }
@@ -262,11 +243,10 @@ footer, footer a { color: var(--hero-ink); }
   .legend li { position: relative; padding-left: 44px; }
   .legend li::before { position: absolute; left: 0; }
   .map span { border-width: 1.500px; border-radius: 4px; }
-  .map b { top: -9px; right: -9px; width: 17px; height: 17px; font-size: 11px; }
+  .map b { top: -13px; right: -9px; width: 17px; height: 17px; font-size: 11px; }
   .guide { grid-template-columns: minmax(0, 1fr); padding-top: 70px; }
   .topics { display: none; }
   .chapters section + section { margin-top: 64px; }
   .systems { grid-template-columns: 1fr; gap: 36px; }
-  .download, footer { margin-top: 0; padding-top: 80px; }
-  footer { padding: 80px 20px 36px; background: linear-gradient(var(--page) 193px, var(--hero) 0); }
+  .end { margin-top: 80px; padding: 60px 20px 36px; }
 }
