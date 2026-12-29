@@ -277,7 +277,8 @@ export async function createSnapshot(
 
   let id = timestampId(now)
   for (let n = 1; ; n++) {
-    const taken = await Promise.all(places.map((place) => pathExists(join(place, id))))
+    // A place out of reach is told of below, once the others have their copy.
+    const taken = await Promise.all(places.map((place) => pathExists(join(place, id)).catch(() => false)))
     if (!taken.includes(true)) break
     id = `${timestampId(now)}-${n}`
   }
