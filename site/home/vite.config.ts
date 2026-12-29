@@ -13,8 +13,9 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self'",
   "font-src 'self'",
+  "media-src 'self'",
   "connect-src 'self'",
-  "frame-src 'self'",
+  "frame-src 'self' https://www.youtube-nocookie.com",
   "base-uri 'none'",
   "form-action 'none'"
 ].join('; ')

@@ -101,6 +101,33 @@ if (mine) {
   $('#systems').prepend(mine)
 }
 
+// --- Films: YouTube is asked for only after a click ---
+
+for (const section of document.querySelectorAll<HTMLElement>('.film')) {
+  // data-file: a film beside the page, to look at the section before the film is on YouTube.
+  const { youtube, file } = section.dataset
+  if (!youtube && !file) continue
+  section.hidden = false
+  const button = section.querySelector<HTMLButtonElement>('.player')!
+  button.onclick = () => {
+    const player = document.createElement('div')
+    player.className = 'player'
+    if (youtube) {
+      const frame = document.createElement('iframe')
+      frame.src = `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0`
+      frame.title = button.getAttribute('aria-label') ?? ''
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+      frame.referrerPolicy = 'strict-origin-when-cross-origin'
+      player.append(frame)
+    } else {
+      const video = document.createElement('video')
+      Object.assign(video, { src: file, controls: true, autoplay: true })
+      player.append(video)
+    }
+    button.replaceWith(player)
+  }
+}
+
 // --- The guide: the topic being read is marked in the list ---
 
 const topics = new Map(

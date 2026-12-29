@@ -44,6 +44,16 @@
     </div>
 
     <main>
+      <!-- data-youtube: the id of the film on YouTube. Without one the section stays hidden. -->
+      <section class="film" data-youtube="" hidden>
+        <h2>See it in 75 seconds</h2>
+        <button type="button" class="player" aria-label="Play the film about Leditor">
+          <img src="./src/shots/film.webp" alt="" width="1600" height="900" loading="lazy" />
+          <span class="player__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.8.8 0 0 0 1.220.680l10.900-6.800a.8.8 0 0 0 0-1.360L9.220 4.520A.8.8 0 0 0 8 5.200Z" /></svg></span>
+        </button>
+        <p class="credit">Music: "Porch Swing Days - slower" by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Shortened, with sound effects added.</p>
+      </section>
+
       <section class="tour" id="guide">
         <h2>How it works</h2>
         <p class="lead">A project is a folder on your computer. One project can hold a single novel or everything you write. Here is the window you will spend your time in.</p>
@@ -158,6 +168,18 @@
         </div>
       </div>
 
+
+      <section class="film film--fun" data-youtube="" hidden>
+        <div>
+          <h2>And yes, it plays Bad Apple!!</h2>
+          <p>Every frame is drawn by Leditor itself: in the text of a chapter, on the canvas, in the contents and even in the chat.</p>
+          <p class="credit">Original music by ZUN, arranged by Alstroemeria Records with nomico. Animation by Anira.</p>
+        </div>
+        <button type="button" class="player" aria-label="Play Bad Apple!! in Leditor">
+          <img src="./src/shots/bad-apple.webp" alt="" width="1280" height="720" loading="lazy" />
+          <span class="player__go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.8.8 0 0 0 1.220.680l10.900-6.800a.8.8 0 0 0 0-1.360L9.220 4.520A.8.8 0 0 0 8 5.200Z" /></svg></span>
+        </button>
+      </section>
     </main>
 
     <div class="end">
