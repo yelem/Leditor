@@ -1,32 +1,60 @@
-/**
- * The page is a desk: the program itself, live, in a window that can be moved,
- * and a dock with the download, the source and the way to say thanks.
- */
-import film from '../../../docs/images/demo-film.webp'
-import { frontWindow, setUpWindow } from './windows'
-import { WORDS, firstLanguage, type Language, type Words } from './words'
+/** The page: the program itself, live, a guide below it and the downloads. */
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource-variable/figtree/wght.css'
+import tour from './shots/tour.webp'
 
 const $ = <T extends HTMLElement>(selector: string): T => document.querySelector(selector) as T
 const screen = $('#screen')
-/** The program needs room: on a small screen a film of it is shown. */
-const roomy = matchMedia('(min-width: 900px) and (min-height: 560px)')
-
-let language: Language = firstLanguage()
-let words: Words = WORDS[language]
+const app = $('#app')
 
 // --- The program ---
 
+/** The program needs room: on a small screen a picture of it is shown. */
+const roomy = matchMedia('(min-width: 900px) and (min-height: 480px)')
+/** The wheel belongs to the program only after a click inside it. */
+let inUse = false
+
+function setInUse(on: boolean): void {
+  inUse = on
+  // The cat keeps still while someone works.
+  document.body.classList.toggle('is-working', on)
+}
+
 function showProgram(): void {
+  setInUse(false)
   if (!roomy.matches) {
+    setFull(false)
     const picture = new Image()
-    picture.src = film
-    picture.alt = words.preview
+    picture.src = tour
+    picture.alt = 'The Leditor window with a chapter open'
     screen.replaceChildren(picture)
     return
   }
   const frame = document.createElement('iframe')
-  frame.title = words.demoTitle
-  frame.src = `./demo/index.html?framed&lang=${language}`
+  frame.title = 'Leditor'
+  frame.src = './demo/index.html?framed&lang=en'
+  frame.addEventListener('load', () => {
+    const inside = frame.contentWindow
+    if (!inside) return
+    // Shown whole: no empty grey sheet while the book opens.
+    const appear = (): void => {
+      if (inside.document.querySelector('.ProseMirror')) frame.classList.add('is-ready')
+      else if (frame.isConnected) setTimeout(appear, 50)
+    }
+    appear()
+    inside.addEventListener('pointerdown', () => setInUse(true), true)
+    inside.addEventListener(
+      'wheel',
+      (e) => {
+        if (inUse || e.ctrlKey || app.classList.contains('is-full')) return
+        e.preventDefault()
+        e.stopPropagation()
+        const line = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1
+        scrollBy({ top: e.deltaY * line, behavior: 'instant' })
+      },
+      { capture: true, passive: false }
+    )
+  })
   screen.replaceChildren(frame)
 }
 
@@ -34,80 +62,61 @@ function showProgram(): void {
 const touched = (): boolean =>
   screen.querySelector('iframe')?.contentDocument?.documentElement.dataset.touched !== undefined
 
-$('#again').onclick = () => {
-  if (!touched() || confirm(words.againAsk)) showProgram()
+function setFull(on: boolean): void {
+  app.classList.toggle('is-full', on)
+  document.documentElement.classList.toggle('has-full', on)
+  const button = $('#full')
+  button.textContent = on ? 'Back to the page' : 'Full window'
+  button.setAttribute('aria-pressed', String(on))
 }
+
+document.addEventListener('pointerdown', (e) => {
+  if (!app.contains(e.target as Node)) setInUse(false)
+})
+$('#again').onclick = () => {
+  if (!touched() || confirm('Load the sample book again? What you changed will be gone.')) showProgram()
+}
+$('#full').onclick = () => setFull(!app.classList.contains('is-full'))
 roomy.addEventListener('change', () => {
   if (!touched()) showProgram()
 })
 
 // --- Downloads ---
 
-const release = (file: string): string =>
-  `https://github.com/yelem/Leditor/releases/download/v${__APP_VERSION__}/leditor-${__APP_VERSION__}${file}`
-
-const FILES = [
-  { system: 'windows', name: 'Windows', about: 'windows', file: '-setup.exe' },
-  { system: 'mac', name: 'macOS', about: 'mac', file: '.dmg' },
-  { system: 'linux', name: 'Linux', about: 'appimage', file: '-x86_64.AppImage' },
-  { system: 'linux', name: 'Linux', about: 'deb', file: '-amd64.deb' }
-] as const
-
-function visitorSystem(): string {
-  const agent = navigator.userAgent
-  if (/Android|iPhone|iPad/.test(agent)) return ''
-  return /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : /Linux/.test(agent) ? 'linux' : ''
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-file]')) {
+  link.href = `https://github.com/yelem/Leditor/releases/download/v${__APP_VERSION__}/leditor-${__APP_VERSION__}${link.dataset.file}`
 }
 
-function showFiles(): void {
-  const mine = visitorSystem()
-  // The visitor's own system first.
-  const files = [...FILES].sort((a, b) => Number(b.system === mine) - Number(a.system === mine))
-  $('#files').replaceChildren(
-    ...files.map(({ system, name, about, file }) => {
-      const link = document.createElement('a')
-      link.href = release(file)
-      link.classList.toggle('is-mine', system === mine)
-      const title = document.createElement('strong')
-      title.textContent = name
-      const note = document.createElement('span')
-      note.textContent = words[about]
-      link.append(title, note)
-      const item = document.createElement('li')
-      item.append(link)
-      return item
-    })
-  )
+const agent = navigator.userAgent
+const system = /Android|iPhone|iPad/.test(agent)
+  ? ''
+  : /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : /Linux/.test(agent) ? 'linux' : ''
+const mine = document.querySelector<HTMLElement>(`[data-system="${system}"]`)
+if (mine) {
+  const get = $<HTMLAnchorElement>('#get')
+  get.textContent = `Download for ${mine.querySelector('h3')?.textContent}`
+  // Linux has two files: the choice is explained below.
+  if (system !== 'linux') get.href = mine.querySelector<HTMLAnchorElement>('[data-file]')!.href
+  $('#systems').prepend(mine)
 }
 
-// --- Language ---
+// --- The guide: the topic being read is marked in the list ---
 
-function speak(next: Language): void {
-  language = next
-  words = WORDS[next]
-  document.documentElement.lang = next
-  document.title = `Leditor. ${words.tagline}`
-  for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = words[el.dataset.t as keyof Words]
-  for (const el of document.querySelectorAll<HTMLElement>('[data-label]')) {
-    const label = words[el.dataset.label as keyof Words]
-    el.setAttribute('aria-label', label)
-    if (el instanceof HTMLButtonElement) el.title = label
-  }
-  showFiles()
-}
+const topics = new Map(
+  [...document.querySelectorAll<HTMLAnchorElement>('.topics a')].map((a) => [a.hash.slice(1), a])
+)
+const watch = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue
+      for (const [id, a] of topics) {
+        if (id === target.id) a.setAttribute('aria-current', 'true')
+        else a.removeAttribute('aria-current')
+      }
+    }
+  },
+  { rootMargin: '-25% 0px -70% 0px' }
+)
+for (const id of topics.keys()) watch.observe($(`#${id}`))
 
-const picker = $<HTMLSelectElement>('#lang')
-picker.value = language
-picker.onchange = () => {
-  speak(picker.value as Language)
-  if (!touched()) showProgram()
-}
-
-// --- Start ---
-
-speak(language)
-for (const win of document.querySelectorAll<HTMLElement>('.win')) setUpWindow(win)
-for (const button of document.querySelectorAll<HTMLElement>('[data-open]')) {
-  button.onclick = () => frontWindow($(`#${button.dataset.open}`))
-}
 showProgram()

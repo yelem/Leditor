@@ -42,7 +42,8 @@
     "demo:dev": "vite -c site/demo/vite.config.ts",
     "demo:build": "vite build -c site/demo/vite.config.ts",
     "site:build": "vite build -c site/home/vite.config.ts && npm run demo:build",
-    "test:demo": "npm run site:build && node site/demo/tests/demo.mjs"
+    "test:demo": "npm run site:build && node site/demo/tests/demo.mjs",
+    "test:site": "npm run site:build && node site/home/tests/page.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
@@ -70,6 +71,8 @@
     "react-markdown": "^9.1.0"
   },
   "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@noble/hashes": "^1.8.2",
     "@types/node": "^22.20.3",
     "@types/path-browserify": "^1.0.3",

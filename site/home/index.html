@@ -4,90 +4,216 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Leditor, a free program for writing books</title>
-    <meta name="description" content="Chapters, notes, character cards and a story map in one place. Free and open source, for Windows, macOS and Linux. Try it in the browser." />
+    <meta name="description" content="Chapters, notes, characters and the plan of your story in one window. Free and open source, for Windows, macOS and Linux. Try it in the browser." />
     <link rel="icon" href="./src/favicon.png" />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <!-- The sea from the novel in the demo: a light on an island. -->
-    <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="sky-top" /><stop offset=".62" class="sky-mid" /><stop offset="1" class="sky-low" />
-        </linearGradient>
-        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="sea-top" /><stop offset="1" class="sea-low" />
-        </linearGradient>
-        <linearGradient id="ray" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stop-color="#ffe6ad" stop-opacity=".55" /><stop offset="1" stop-color="#ffe6ad" stop-opacity="0" />
-        </linearGradient>
-        <radialGradient id="glow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".9" /><stop offset="1" stop-color="#ffe9b8" stop-opacity="0" /></radialGradient>
-      </defs>
-      <rect width="1600" height="720" fill="url(#sky)" />
-      <g class="stars">
-        <circle cx="120" cy="150" r="1.6" /><circle cx="260" cy="70" r="1.2" /><circle cx="410" cy="190" r="1.4" /><circle cx="560" cy="60" r="1.7" />
-        <circle cx="700" cy="140" r="1.1" /><circle cx="850" cy="80" r="1.5" /><circle cx="1010" cy="170" r="1.2" /><circle cx="1150" cy="60" r="1.6" />
-        <circle cx="1290" cy="130" r="1.2" /><circle cx="1530" cy="90" r="1.5" /><circle cx="60" cy="330" r="1.2" /><circle cx="1560" cy="300" r="1.3" />
-      </g>
-      <path class="hills" d="M0 690 Q160 640 330 672 T700 684 T1080 676 T1600 690 V720 H0Z" />
-      <rect y="712" width="1600" height="288" fill="url(#sea)" />
-      <g class="waves">
-        <path d="M60 752h40M190 770h70M20 806h110M330 790h60M480 762h36M560 812h120M760 776h50M880 742h30M930 806h90M1090 764h44M1180 806h120M1370 792h60M1500 818h90M120 866h180M420 880h110M700 868h200M1040 878h150M1330 870h200M250 936h260M640 946h180M960 938h280M1390 946h170" />
-      </g>
-      <g class="beam"><path d="M1546 470 L240 200 L240 520 Z" fill="url(#ray)" /></g>
-      <path class="island" d="M1310 746 Q1372 706 1430 694 Q1476 646 1546 642 Q1600 644 1640 676 V764 Q1470 776 1310 746Z" />
-      <path class="tower" d="M1526 648 L1534 492 H1558 L1566 648Z M1527 492 h38 v-7 h-38z M1535 485 v-28 h22 v28z M1530 457 L1546 440 L1562 457z M1484 652 v-24 l17 -13 l17 13 v24z" />
-      <circle class="lamp" cx="1546" cy="470" r="60" fill="url(#glow)" />
-    </svg>
+    <div class="hero">
+      <header class="top">
+        <a class="brand" href="#"><img src="./src/icon.png" alt="" width="30" height="30" /> Leditor</a>
+        <nav aria-label="Page">
+          <a href="#guide">Guide</a>
+          <a href="#download">Download</a>
+          <a href="https://github.com/yelem/Leditor">GitHub</a>
+          <a href="https://donatello.to/yehor_lem">Donate</a>
+        </nav>
+      </header>
 
-    <header class="top">
-      <h1><img src="./src/icon.png" alt="" width="26" height="26" /> Leditor</h1>
-      <p data-t="tagline"></p>
-      <label class="lang">
-        <span class="hidden" data-t="language"></span>
-        <select id="lang">
-          <option value="en">English</option>
-          <option value="uk">Українська</option>
-          <option value="ru">Русский</option>
-        </select>
-      </label>
-    </header>
+      <div class="intro">
+        <h1>Your whole book in one window</h1>
+        <p>Leditor is a free program for writers. Chapters, notes, characters and the plan of the story stay together, on your own computer.</p>
+        <p class="intro__get">
+          <a class="button" id="get" href="#download">Download</a>
+          <a href="#download" id="others">All systems</a>
+        </p>
+      </div>
 
-    <main class="desk">
-      <section class="win win--app" id="app" aria-label="Leditor">
-        <div class="win__bar">
-          <button type="button" class="win__btn win__btn--close" data-close data-label="close"></button>
-          <button type="button" class="win__btn win__btn--max" data-max data-label="maximize"></button>
-          <p class="win__note"><span data-t="demoNote"></span> <button type="button" id="again" data-t="again"></button></p>
-        </div>
-        <div class="win__body" id="screen"></div>
-        <span class="win__grip" data-grip aria-hidden="true"></span>
+      <div class="stage">
+        <!-- The cat from the icon: that orange paw is its paw. -->
+        <svg class="cat" viewBox="0 0 460 340" aria-hidden="true">
+          <g class="cat__tail">
+            <path class="line" d="M372 214C428 206 436 244 428 286C424 312 400 314 402 294" />
+            <path class="fur" d="M366 215C428 206 436 244 428 286C424 312 400 314 402 294" />
+          </g>
+          <path d="M128 234C104 176 150 138 214 128C290 116 362 130 388 180C402 208 396 228 384 234Z" />
+          <path class="open" d="M290 234C268 190 312 158 352 178" />
+          <path d="M292 234C286 218 298 210 314 212H346C362 213 362 234 346 234Z" />
+          <path d="M150 200C112 194 74 200 60 214C52 224 58 234 70 234H168" />
+          <path class="open thin" d="M76 216v9M90 213v10" />
+          <g class="cat__head">
+            <path d="M74 98L66 44C66 37 71 35 76 38L108 58C124 52 144 52 160 58L192 38C197 35 202 37 202 44L194 98C202 136 174 162 134 162C94 162 66 136 74 98Z" />
+            <path class="open ear" d="M79 56L83 73M189 56L185 73" />
+            <path class="open" d="M94 104q12 10 24 0M150 104q12 10 24 0" />
+            <path class="nose" d="M128 118h12l-6 6z" />
+            <path class="open thin" d="M134 125q-6 10-16 6M134 125q5 8 13 7M78 120L46 114M79 130L48 134" />
+            <path class="tongue" d="M136 131C136 147 154 149 156 137L150 130Z" />
+          </g>
+          <g class="cat__paw">
+            <path d="M232 206C224 176 212 160 202 148C210 118 176 104 160 124C146 142 158 166 176 172C182 186 184 200 186 214" />
+            <g class="pads">
+              <path d="M170 150C168 140 188 134 193 144C197 154 186 160 180 158C174 160 171 156 170 150Z" />
+              <ellipse cx="163" cy="139" rx="4.500" ry="6" transform="rotate(-30 163 139)" /><ellipse cx="171" cy="127" rx="4.500" ry="6.500" transform="rotate(-14 171 127)" />
+              <ellipse cx="184" cy="124" rx="4.500" ry="6.500" transform="rotate(10 184 124)" /><ellipse cx="194" cy="131" rx="4.500" ry="6" transform="rotate(32 194 131)" />
+            </g>
+          </g>
+        </svg>
+        <section class="window" id="app" aria-label="Leditor, live">
+          <div class="window__bar">
+            <p>This is the real program. Click around, nothing is saved.</p>
+            <button type="button" id="again">Start over</button>
+            <button type="button" id="full" aria-pressed="false">Full window</button>
+          </div>
+          <div class="window__body" id="screen"></div>
+        </section>
+      </div>
+    </div>
+
+    <main>
+      <section class="tour" id="guide">
+        <h2>How it works</h2>
+        <p class="lead">A project is a folder on your computer. One project can hold a single novel or everything you write. Here is the window you will spend your time in.</p>
+        <figure class="map">
+          <img src="./src/shots/tour.webp" alt="The Leditor window with a chapter open" width="1240" height="740" />
+          <span style="left: 11%; top: 72%">1</span><span style="left: 26.500%; top: 13.500%">2</span><span style="left: 66%; top: 22%">3</span><span style="left: 88%; top: 60%">4</span><span style="left: 33.500%; top: 2.700%">5</span>
+        </figure>
+        <ol class="legend">
+          <li><b>Contents.</b> Parts, chapters and scenes. Drag them into any order.</li>
+          <li><b>Text and Canvas.</b> Switch between the chapter and the plan of the book.</li>
+          <li><b>The page.</b> You write here. Every change saves by itself.</li>
+          <li><b>Notes.</b> Each chapter has its own. The assistant opens here too.</li>
+          <li><b>Search.</b> Press <kbd>Ctrl</kbd> <kbd>P</kbd> to find any command by name.</li>
+        </ol>
       </section>
 
-      <section class="win win--get" id="get" aria-labelledby="get-title" hidden>
-        <div class="win__bar">
-          <button type="button" class="win__btn win__btn--close" data-close data-label="close"></button>
-          <h2 class="win__note" id="get-title" data-t="download"></h2>
+      <div class="guide">
+        <nav class="topics" aria-label="Guide">
+          <a href="#start">Start a book</a>
+          <a href="#write">Write</a>
+          <a href="#plan">Plan the story</a>
+          <a href="#cards">Keep track of characters</a>
+          <a href="#assistant">Ask the assistant</a>
+          <a href="#export">Get the finished file</a>
+          <a href="#safe">Keep it safe</a>
+        </nav>
+
+        <div class="chapters">
+          <section id="start">
+            <h3>Start a book</h3>
+            <p>Begin with an empty project or bring in a draft you already have.</p>
+            <ol>
+              <li>Open <b>Project</b> at the top left and choose <b>Import a book</b>.</li>
+              <li>Pick a file: Word, OpenDocument, RTF, EPUB, FB2, Markdown, HTML or plain text.</li>
+              <li>Look over the chapters Leditor found, untick what you don't need, and import.</li>
+            </ol>
+            <img src="./src/shots/import.webp" alt="Import window with the chapters found in a Word file" width="901" height="681" loading="lazy" />
+          </section>
+
+          <section id="write">
+            <h3>Write</h3>
+            <p>Click a chapter and type. Dashes and quotation marks turn into proper ones as you go.</p>
+            <ul>
+              <li>Drag a second chapter onto the page to see both side by side. Three fit at once.</li>
+              <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> hides everything but the text.</li>
+              <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> searches the whole project.</li>
+            </ul>
+            <img src="./src/shots/side-by-side.webp" alt="Two chapters open side by side" width="1160" height="640" loading="lazy" />
+          </section>
+
+          <section id="plan">
+            <h3>Plan the story</h3>
+            <p>Every book has a canvas, an endless sheet for whatever you need to see at a glance.</p>
+            <ul>
+              <li>Double-click an empty spot to type. Drag chapters in from the contents.</li>
+              <li>Join things with arrows and write on the arrow what connects them.</li>
+              <li>Draw a map with a pen, a pencil or a marker.</li>
+            </ul>
+            <img src="./src/shots/canvas.webp" alt="Canvas with characters, arrows and a drawn map" width="1160" height="640" loading="lazy" />
+            <p>To check the order of events, open the card board with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd>. Each chapter is a card with a short summary. Move a card and the chapter moves with it.</p>
+            <img src="./src/shots/board.webp" alt="Card board with a summary of every chapter" width="1000" height="620" loading="lazy" />
+          </section>
+
+          <section id="cards">
+            <h3>Keep track of characters</h3>
+            <p>A card holds what you know about a person, a place, a thing or an event. Change it once and it changes on every canvas.</p>
+            <ol>
+              <li>Open the canvas and click <b>Cards</b>.</li>
+              <li>Add a card, give it a picture and fill in the fields that matter to you.</li>
+              <li>Put it on the canvas next to the people it belongs with.</li>
+            </ol>
+            <p>Already have a draft? The assistant can make the cards from it, each fact with a quote from the chapter.</p>
+            <img src="./src/shots/cards.webp" alt="A character card with quotes from the chapters" loading="lazy" />
+          </section>
+
+          <section id="assistant">
+            <h3>Ask the assistant</h3>
+            <p>It is optional. Turn it off at the first start and every trace of it is gone.</p>
+            <ol>
+              <li>In <b>Settings, Assistant</b> connect Claude, ChatGPT, Gemini or DeepSeek, or a free model that runs on your computer through LM Studio or Ollama.</li>
+              <li>Ask in plain words: find mistakes, sharpen a line, discuss the plot.</li>
+              <li>Edits appear in the text as suggestions. You accept or reject each one.</li>
+            </ol>
+            <img src="./src/shots/assistant.webp" alt="Suggested edits in a chapter and a chat beside it" width="1640" height="720" loading="lazy" />
+          </section>
+
+          <section id="export">
+            <h3>Get the finished file</h3>
+            <p>Leditor makes Word files for editors and EPUB or FB2 for readers.</p>
+            <ol>
+              <li>Open <b>Project</b> and choose <b>Export</b>.</li>
+              <li>Take the whole project, separate folders or a single chapter.</li>
+              <li>Set the font, spacing and margins, and save them for next time.</li>
+            </ol>
+            <img src="./src/shots/export.webp" alt="Export window with format and text settings" loading="lazy" />
+          </section>
+
+          <section id="safe">
+            <h3>Keep it safe</h3>
+            <p>Your book is yours. There is no account and nobody counts your words but you.</p>
+            <ul>
+              <li>Text saves a moment after you stop typing.</li>
+              <li>Backups are made when you open and close a project, and while you work. One click brings an old copy back.</li>
+              <li>Projects are ordinary folders. Copy them to a flash drive or keep them in your cloud folder.</li>
+              <li>Text leaves the computer only when you send it to an assistant yourself.</li>
+            </ul>
+          </section>
         </div>
-        <div class="win__body get">
-          <ul id="files"></ul>
-          <p data-t="unsigned"></p>
+      </div>
+
+      <section class="download" id="download">
+        <h2>Download Leditor</h2>
+        <p class="lead">Free, without ads or sign-up. The interface speaks 11 languages.</p>
+        <div class="systems" id="systems">
+          <article data-system="windows">
+            <h3>Windows</h3>
+            <p><a class="button" data-file="-setup.exe" href="https://github.com/yelem/Leditor/releases/latest">Installer</a></p>
+            <p>Windows may say it protected your PC, because the program has no paid signature. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+          </article>
+          <article data-system="mac">
+            <h3>macOS</h3>
+            <p><a class="button" data-file=".dmg" href="https://github.com/yelem/Leditor/releases/latest">Disk image</a></p>
+            <p>Works on Intel and Apple Silicon. If macOS stops the first start, open <b>System Settings, Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+          </article>
+          <article data-system="linux">
+            <h3>Linux</h3>
+            <p><a class="button" data-file="-amd64.deb" href="https://github.com/yelem/Leditor/releases/latest">.deb</a> <a class="button" data-file="-x86_64.AppImage" href="https://github.com/yelem/Leditor/releases/latest">AppImage</a></p>
+            <p>Take the .deb on Ubuntu, Debian and Mint. Anywhere else take the AppImage and make it executable.</p>
+          </article>
         </div>
       </section>
     </main>
 
-    <nav class="dock" data-label="links">
-      <button type="button" data-open="app"><img src="./src/icon.png" alt="" /><span>Leditor</span></button>
-      <button type="button" data-open="get" class="dock__get">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14" /></svg><span data-t="download"></span>
-      </button>
-      <a href="https://github.com/yelem/Leditor">
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="is-filled"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.26-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.39.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg><span>GitHub</span>
-      </a>
-      <a href="https://donatello.to/yehor_lem" class="dock__thanks">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.6C19.5 15.400 12 20 12 20Z" /></svg><span data-t="support"></span>
-      </a>
-    </nav>
+    <footer>
+      <svg class="nap" viewBox="0 0 300 130" aria-hidden="true">
+        <path d="M44 124C14 124 20 60 84 40C160 16 262 34 272 92C276 114 266 124 250 124Z" />
+        <path d="M34 82L30 46C30 40 35 39 39 42L58 56C68 53 80 53 90 56L109 42C113 39 118 40 118 46L114 82C116 106 98 120 74 120C50 120 32 106 34 82Z" />
+        <path class="open thin" d="M46 86q8 7 16 0M86 86q8 7 16 0M74 98q-4 6-10 4M74 98q4 6 10 4" />
+        <path class="nose" d="M70 93h8l-4 4z" />
+        <path class="open" d="M272 96C280 124 240 124 196 124H128" />
+      </svg>
+      <p>Leditor is free and open source. If it helps you write, you can <a href="https://donatello.to/yehor_lem">buy its author a coffee</a>.</p>
+      <p><a href="https://github.com/yelem/Leditor">Source code</a> <a href="https://github.com/yelem/Leditor/issues">Report a problem</a> <a href="https://github.com/yelem/Leditor/releases">All versions</a></p>
+    </footer>
   </body>
 </html>
