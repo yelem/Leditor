@@ -344,7 +344,7 @@ export interface AppEventsApi {
   /** Window is closing: pending autosaves must be written immediately. */
   onWillClose: (callback: () => void) => () => void
   /** Tell main that unsaved changes are written — the window may close. */
-  closeReady: () => Promise<void>
+  closeReady: (saved: boolean) => Promise<void>
   /**
    * Filesystem path of a dropped file or folder ('' when it has none). File.path
    * is gone since Electron 32; webUtils is the replacement and lives in preload.

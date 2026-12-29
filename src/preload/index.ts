@@ -104,7 +104,7 @@ const api: AppApi = {
       ipcRenderer.on(IpcChannels.appWillClose, listener)
       return () => ipcRenderer.removeListener(IpcChannels.appWillClose, listener)
     },
-    closeReady: () => ipcRenderer.invoke(IpcChannels.appCloseReady),
+    closeReady: (saved) => ipcRenderer.invoke(IpcChannels.appCloseReady, saved),
     setTheme: (theme, dim) => ipcRenderer.invoke(IpcChannels.appSetTheme, theme, dim),
     pathForFile: (file) => {
       try {

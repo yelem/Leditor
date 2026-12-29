@@ -1,6 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { DocumentContent } from '@shared/project-types'
-import { registerFlusher } from './flush-registry'
+import { registerFlusher, registerUnsaved } from './flush-registry'
+import { createWriteQueue } from './write-queue'
 
 /**
  * Reading and writing chapter files for the editor panes.
@@ -16,54 +17,39 @@ export interface ChapterEdit {
   path: string
   docId: string
   doc: PMNode
-  /** Set when a write failed: this is a retry, dropped if it is outdated. */
-  failed?: boolean
 }
 
 const keyOf = (path: string, docId: string): string => `${path}\n${docId}`
 
-/** The write under way, by chapter. */
-const writes = new Map<string, Promise<void>>()
-/** The newest text of a chapter until it is on the disk. */
-const unwritten = new Map<string, PMNode>()
+const queue = createWriteQueue<PMNode>((key, doc) => {
+  const at = key.lastIndexOf('\n')
+  return window.api.document.save(key.slice(0, at), key.slice(at + 1), doc.toJSON() as DocumentContent)
+})
 
-/** Save a chapter; rejects when the write failed. */
-export async function writeChapter(edit: ChapterEdit): Promise<void> {
-  const key = keyOf(edit.path, edit.docId)
-  if (edit.failed && unwritten.get(key) !== edit.doc) return
-  unwritten.set(key, edit.doc)
-  const write = async (): Promise<void> => {
-    // Newer text came while this one was waiting, and is written after it.
-    if (unwritten.get(key) !== edit.doc) return
-    await window.api.document.save(edit.path, edit.docId, edit.doc.toJSON() as DocumentContent)
-    if (unwritten.get(key) === edit.doc) unwritten.delete(key)
-  }
-  const before = writes.get(key)
-  const current = before ? before.catch(() => undefined).then(write) : write()
-  writes.set(key, current)
-  try {
-    await current
-  } catch (err) {
-    edit.failed = true
-    throw err
-  } finally {
-    if (writes.get(key) === current) writes.delete(key)
-  }
-}
+/** Save a chapter; rejects when the write failed (it is retried by itself). */
+export const writeChapter = (edit: ChapterEdit): Promise<void> => queue.save(keyOf(edit.path, edit.docId), edit.doc)
 
 export async function readChapter(path: string, docId: string): Promise<DocumentContent | null> {
   const key = keyOf(path, docId)
-  await writes.get(key)?.catch(() => undefined)
-  const kept = unwritten.get(key)
+  await queue.settled(key)
+  const kept = queue.waiting(key)
   return kept ? (kept.toJSON() as DocumentContent) : window.api.document.load(path, docId)
 }
 
-/** The files are about to be replaced from a backup: no retry may touch them. */
-export function dropUnwritten(): void {
-  unwritten.clear()
-}
+/** Some chapter, open or not, has text that is not on the disk. */
+export const chaptersUnsaved = queue.unsaved
 
-// A pane that has just closed is no longer registered, its write still counts.
-registerFlusher(async () => {
-  await Promise.allSettled(writes.values())
-})
+/** Some chapter, open or not, could not be written. */
+export const chaptersFailing = queue.failing
+
+/** Told about every write of a chapter, retries included. */
+export const onChapterWritten = (fn: () => void): (() => void) => queue.subscribe(fn)
+
+/** The files are about to be replaced from a backup: no retry may touch them. */
+export const takeUnwritten = queue.take
+/** The backup was not restored after all: what was taken is still to be written. */
+export const putBackUnwritten = queue.putBack
+
+// A pane that has just closed is no longer registered, its text still counts.
+registerFlusher(queue.retry)
+registerUnsaved(queue.unsaved)

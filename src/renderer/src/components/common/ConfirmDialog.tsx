@@ -30,12 +30,12 @@ export function ConfirmDialog({
   useEffect(() => {
     confirmRef.current?.focus()
     const onKey = (e: KeyboardEvent): void => {
+      // Enter presses whichever button has the focus.
       if (e.key === 'Escape') onCancel()
-      else if (e.key === 'Enter') onConfirm()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onConfirm, onCancel])
+  }, [onCancel])
 
   return (
     <div className="modal__backdrop" onMouseDown={onCancel}>

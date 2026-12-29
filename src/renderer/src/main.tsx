@@ -10,9 +10,10 @@ import './styles/index.css'
 // The window is closing: immediately write pending autosaves (chapter text,
 // notes) and confirm to main that closing may proceed.
 window.api.app.onWillClose(() => {
-  void flushAll().finally(() => {
-    void window.api.app.closeReady()
-  })
+  void flushAll().then(
+    (saved) => window.api.app.closeReady(saved),
+    () => window.api.app.closeReady(false)
+  )
 })
 
 installSelectEscape()

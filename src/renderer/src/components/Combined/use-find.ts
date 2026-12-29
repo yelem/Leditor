@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type ChapterEdit, writeChapter } from '@renderer/lib/chapter-io'
-import { registerFlusher } from '@renderer/lib/flush-registry'
 import type { Match } from '../Editor/search-extension'
 import { matchesIn, pageRange, pageText, replaceIn, type PageText } from './find-text'
 
@@ -9,7 +8,6 @@ import { matchesIn, pageRange, pageText, replaceIn, type PageText } from './find
 const SEARCH_DELAY_MS = 120
 /** With more matches than this the map shows none: it would be all marks. */
 const MAX_MARKS = 3000
-const RETRY_MS = 5000
 
 const ALL = 'combined-find'
 const CURRENT = 'combined-find-current'
@@ -31,24 +29,8 @@ interface Step {
   changes: Array<{ id: string; before: PMNode; after: PMNode }>
 }
 
-// Replaced text that could not be written: tried again, also when the window
-// closes and when the view is closed already.
-const failed = new Set<ChapterEdit>()
-async function save(edit: ChapterEdit, onError: () => void): Promise<void> {
-  try {
-    await writeChapter(edit)
-    failed.delete(edit)
-  } catch {
-    failed.add(edit)
-    onError()
-    setTimeout(() => {
-      if (failed.has(edit)) void save(edit, onError)
-    }, RETRY_MS)
-  }
-}
-registerFlusher(async () => {
-  await Promise.all([...failed].map((edit) => save(edit, () => undefined)))
-})
+// Text that could not be written is kept and tried again by chapter-io.
+const save = (edit: ChapterEdit, onError: () => void): Promise<void> => writeChapter(edit).catch(onError)
 
 interface Options {
   projectPath: string | null

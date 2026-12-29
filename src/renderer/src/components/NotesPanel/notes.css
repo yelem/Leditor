@@ -184,3 +184,11 @@
   pointer-events: none;
   color: var(--text-faint);
 }
+
+.notes__problem {
+  margin: 0;
+  padding: 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

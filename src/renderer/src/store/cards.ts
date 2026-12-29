@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { type ProjectCards, type StoryCard, defaultCards, rehomeCards } from '@shared/card-types'
 import type { TreeNode } from '@shared/project-types'
-import { flushAll, registerFlusher } from '@renderer/lib/flush-registry'
+import { flushAll, registerFlusher, registerUnsaved } from '@renderer/lib/flush-registry'
 
 /**
  * Story cards of the open project. One copy for the whole window: a card
@@ -48,6 +48,7 @@ function flush(): Promise<void> {
 }
 
 registerFlusher(flush)
+registerUnsaved(() => dirty)
 
 async function load(path: string): Promise<void> {
   const seq = ++loadSeq

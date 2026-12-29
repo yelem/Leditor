@@ -12,7 +12,8 @@ import type { NodeType, ProjectManifest, ProjectSettings } from '@shared/project
 import { findNode } from '@renderer/lib/tree'
 import { turnTo } from '@renderer/lib/center-transition'
 import { flushAll } from '@renderer/lib/flush-registry'
-import { dropUnwritten } from '@renderer/lib/chapter-io'
+import { putBackUnwritten, takeUnwritten } from '@renderer/lib/chapter-io'
+import { putBackNotes, takeUnwrittenNotes } from '@renderer/lib/note-io'
 import {
   type PaneLayout,
   activePane,
@@ -67,7 +68,7 @@ interface ProjectContextValue extends ProjectState {
   showImported: (project: { projectPath: string; manifest: ProjectManifest }, firstDocId: string | null) => void
   /** Open a project by a known path (drag-and-drop / association). */
   openProjectByPath: (path: string) => Promise<void>
-  closeProject: () => void
+  closeProject: () => Promise<void>
   selectDocument: (nodeId: string) => void
   /** Open a chapter next to a pane (the active one), side by side with it. */
   openBesidePane: (nodeId: string, paneId?: string, side?: 'before' | 'after') => void
@@ -231,7 +232,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     }
   }, [applyOpened])
 
+  // Another project, or none, only once everything of this one is written.
+  const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
+    if (!stateRef.current.projectPath || (await flushAll())) return true
+    setState((s) => ({ ...s, busy: false, error: tGlobal('editor.errUnsaved') }))
+    return false
+  }, [])
+
   const createProject = useCallback(async () => {
+    if (!(await saveBeforeLeaving())) return
     setState((s) => ({ ...s, busy: true, error: null }))
     try {
       const result = await window.api.project.create()
@@ -240,9 +249,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     } catch (err) {
       setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
     }
-  }, [applyOpened])
+  }, [applyOpened, saveBeforeLeaving])
 
   const openProject = useCallback(async () => {
+    if (!(await saveBeforeLeaving())) return
     setState((s) => ({ ...s, busy: true, error: null }))
     try {
       const result = await window.api.project.open()
@@ -251,10 +261,11 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     } catch (err) {
       setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
     }
-  }, [applyOpened])
+  }, [applyOpened, saveBeforeLeaving])
 
   const openProjectByPath = useCallback(
     async (path: string) => {
+      if (!(await saveBeforeLeaving())) return
       setState((s) => ({ ...s, busy: true, error: null }))
       try {
         applyOpened(await window.api.project.openPath(path))
@@ -262,7 +273,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
       }
     },
-    [applyOpened]
+    [applyOpened, saveBeforeLeaving]
   )
 
   const showImported = useCallback(
@@ -286,21 +297,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     [openProjectByPath]
   )
 
-  const closeProject = useCallback(() => {
+  const closeProject = useCallback(async () => {
     const path = stateRef.current.projectPath
-    // Pending edits are written before the on-close snapshot copies the files:
-    // flushAll starts every write before the state reset below unmounts the
-    // editor. The state is reset right away, so the banner is the only way a
-    // failed on-close snapshot can be reported at all.
-    const flushed = flushAll()
-    if (path) {
-      void flushed
-        .then(() => window.api.backup.projectClosing(path))
-        .catch(reportBackupError)
-    }
+    // Pending edits are written before the on-close snapshot copies the files.
+    if (!(await saveBeforeLeaving())) return
+    // Not waited for: the banner tells when the copy could not be made.
+    if (path) void window.api.backup.projectClosing(path).catch(reportBackupError)
     localStorage.removeItem(LAST_PROJECT_KEY)
     setState(INITIAL_STATE)
-  }, [reportBackupError])
+  }, [reportBackupError, saveBeforeLeaving])
 
   const restoreBackup = useCallback(async (id: string): Promise<void> => {
     const path = stateRef.current.projectPath
@@ -311,8 +316,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       // files are replaced and overwrite the restored state with old content.
       setState((s) => ({ ...s, layout: singlePane(null), canvasId: null }))
       await flushAll()
-      dropUnwritten()
-      const manifest = await window.api.backup.restore(path, id)
+      // Text that could not be written must not land on the restored files,
+      // nor be lost when nothing was restored.
+      const chapters = takeUnwritten()
+      const notes = takeUnwrittenNotes()
+      const manifest = await window.api.backup.restore(path, id).catch((err: unknown) => {
+        putBackUnwritten(chapters)
+        putBackNotes(notes)
+        throw err
+      })
       setState((s) => ({
         ...s,
         manifest,

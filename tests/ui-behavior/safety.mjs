@@ -1,0 +1,244 @@
+// Nothing that is written may get lost: unreadable chapters, a disk that
+// refuses, leaving and closing in the middle of it. See README.md.
+// Usage: node tests/ui-behavior/safety.mjs [case-regex]   (after npm run build)
+import { _electron as electron } from 'playwright-core'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { createRequire } from 'node:module'
+import { buildProject } from '../editor-e2e/fixture.mjs'
+import { writeLauncher } from '../launch.mjs'
+
+const REPO = path.resolve(import.meta.dirname, '../..')
+const ELECTRON = createRequire(path.join(REPO, 'package.json'))('electron')
+const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'leditor-safety-'))
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** A program of its own for every case: some of them end it. */
+async function start(name, prepare = () => undefined) {
+  const dir = path.join(WORK, name)
+  fs.mkdirSync(dir)
+  const project = path.join(dir, 'book.bookproj')
+  buildProject(project)
+  const file = (id) => path.join(project, 'content', `t-${id}.json`)
+  prepare({ project, file })
+  const app = await electron.launch({
+    executablePath: ELECTRON,
+    args: [writeLauncher(path.join(dir, 'launcher.js'), path.join(dir, 'udata')), project]
+  })
+  const page = await app.firstWindow()
+  page.setDefaultTimeout(6000)
+  await page.waitForSelector('.tree__label')
+  await wait(400)
+  const row = (title) => page.locator('.tree__label', { hasText: new RegExp(`^${title}$`) }).first()
+  const prose = page.locator('.editor__pane .ProseMirror').first()
+  const status = page.locator('.editor__status-save')
+  const open = async (title) => {
+    await row(title).click()
+    await page.waitForFunction(
+      (t) => document.querySelector('.editor__doc-title')?.textContent === t && document.querySelector('.editor__scroll').dataset.ready,
+      title
+    )
+  }
+  const type = async (text) => {
+    await prose.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(text)
+  }
+  /** Answers of the message boxes to come, by button number. */
+  const answer = (...buttons) =>
+    app.evaluate(({ dialog }, list) => {
+      globalThis.asked = 0
+      dialog.showMessageBox = async () => {
+        globalThis.asked++
+        return { response: list.length > 1 ? list.shift() : list[0], checkboxChecked: false }
+      }
+    }, buttons)
+  const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+  const text = (id) => fs.readFileSync(file(id), 'utf8')
+  return { app, page, project, file, row, prose, status, open, type, answer, closeWindow, text }
+}
+
+const results = []
+async function run(name, prepare, fn) {
+  if (ONLY && !ONLY.test(name)) return
+  const fails = []
+  const eq = (got, want, what) => got === want || fails.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`)
+  let it
+  try {
+    it = await start(name, prepare)
+    await fn({ ...it, eq })
+  } catch (e) {
+    fails.push(`error: ${e.message.split('\n')[0]}`)
+    await it?.page.screenshot({ path: path.join(WORK, `fail-${name}.png`) }).catch(() => {})
+  }
+  await it?.answer(1).catch(() => {})
+  await it?.app.close().catch(() => {})
+  results.push(fails)
+  console.log(`${fails.length ? 'FAIL' : 'ok  '} ${name}`)
+  for (const f of fails) console.log(`       ${f}`)
+}
+const none = () => undefined
+const lock = (file) => fs.chmodSync(file, 0o444)
+const unlock = (file) => fs.chmodSync(file, 0o666)
+
+const cases = [
+  ['damaged-chapter', ({ file }) => fs.writeFileSync(file('multi'), '{"type":"do'), async ({ open, row, page, prose, text, eq }) => {
+    await open('Target')
+    await row('Multi').click()
+    await page.waitForSelector('.editor__problem')
+    eq(await prose.isVisible(), false, 'the text of another chapter is shown')
+    await page.keyboard.type('X')
+    await wait(900)
+    eq(text('multi'), '{"type":"do', 'the damaged file')
+    await open('Target')
+    eq(await prose.isVisible(), true, 'the next chapter is shown')
+    eq(await prose.getAttribute('contenteditable'), 'true', 'it can be edited')
+  }],
+  ['unknown-block', ({ file }) => {
+    const doc = JSON.parse(fs.readFileSync(file('multi'), 'utf8'))
+    doc.content.push({ type: 'fromTheFuture', content: [] })
+    fs.writeFileSync(file('multi'), JSON.stringify(doc))
+  }, async ({ row, page, text, eq }) => {
+    await row('Multi').click()
+    await page.waitForSelector('.editor__problem')
+    eq(text('multi').includes('fromTheFuture'), true, 'the file is as it was')
+  }],
+  ['missing-chapter', ({ file }) => fs.rmSync(file('multi')), async ({ row, page, type, text, file, eq }) => {
+    await row('Multi').click()
+    await page.waitForSelector('.editor__problem')
+    eq(fs.existsSync(file('multi')), false, 'no empty file is made')
+    await page.locator('.editor__problem .btn').last().click()
+    await page.waitForSelector('.editor__problem', { state: 'detached' })
+    await type('Anew')
+    await wait(1200)
+    eq(text('multi').includes('Anew'), true, 'written anew')
+  }],
+  ['refused-then-another-chapter', none, async ({ open, type, status, file, text, eq }) => {
+    await open('Multi')
+    lock(file('multi'))
+    await type('FIRST')
+    await wait(1200)
+    eq(await status.textContent(), 'Save error, retrying…', 'the status')
+    await open('Target')
+    await type('SECOND')
+    await wait(1200)
+    eq(text('target').includes('SECOND'), true, 'the second chapter is saved')
+    eq(await status.textContent(), 'Save error, retrying…', 'the status in the next chapter')
+    unlock(file('multi'))
+    await wait(5500)
+    eq(text('multi').includes('FIRST'), true, 'the first chapter is saved later')
+    eq(await status.textContent(), 'Saved', 'the status at the end')
+  }],
+  ['refused-on-close', none, async ({ app, open, type, answer, closeWindow, file, text, page, eq }) => {
+    await open('Multi')
+    lock(file('multi'))
+    await type('KEEPME')
+    await answer(0)
+    await closeWindow()
+    await wait(1500)
+    eq(await app.evaluate(() => globalThis.asked), 1, 'questions')
+    eq(await page.locator('.ProseMirror').first().isVisible(), true, 'the window stays')
+    unlock(file('multi'))
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await closeWindow().catch(() => {})
+    await closed
+    eq(text('multi').includes('KEEPME'), true, 'written at the second try')
+  }],
+  ['refused-then-close-anyway', none, async ({ app, open, type, answer, file, eq }) => {
+    await open('Multi')
+    lock(file('multi'))
+    await type('GONE')
+    await answer(1)
+    const closed = app.waitForEvent('close', { timeout: 15_000 }).then(() => true)
+    await app.evaluate(({ app: a }) => a.quit()).catch(() => {})
+    eq(await closed, true, 'closed when told to')
+    unlock(file('multi'))
+  }],
+  ['close-while-typing', none, async ({ app, open, type, closeWindow, text }) => {
+    await open('Multi')
+    await type('LASTWORD')
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await closeWindow().catch(() => {})
+    await closed
+    if (!text('multi').includes('LASTWORD')) throw new Error('the last word is lost')
+  }],
+  ['typing-without-a-pause', none, async ({ open, prose, page, text, eq }) => {
+    await open('Multi')
+    await prose.click()
+    const end = Date.now() + 7000
+    while (Date.now() < end) await page.keyboard.type('ab ', { delay: 60 })
+    eq(text('multi').includes('ab ab'), true, 'saved in the middle of it')
+  }],
+  ['undo-after-leaving', none, async ({ open, prose, page, eq }) => {
+    await open('Multi')
+    const before = await prose.innerText()
+    await prose.click()
+    await page.keyboard.press('Control+KeyA')
+    await page.keyboard.press('Delete')
+    await wait(900)
+    await open('Target')
+    const target = await prose.innerText()
+    await prose.click()
+    await page.keyboard.press('Control+KeyZ')
+    eq(await prose.innerText(), target, 'the other chapter after Ctrl+Z')
+    await open('Multi')
+    await page.locator('.center-tabs__tab').nth(1).click()
+    await page.waitForSelector('.canvas__bar')
+    await page.locator('.center-tabs__tab').nth(0).click()
+    await open('Multi')
+    await prose.click()
+    await page.keyboard.press('Control+KeyZ')
+    eq(await prose.innerText(), before, 'the chapter after Ctrl+Z')
+  }],
+  ['enter-on-cancel', none, async ({ row, page, eq }) => {
+    const n = await page.locator('.tree__label').count()
+    await row('Multi').click({ button: 'right' })
+    await page.locator('.ctx__item--danger').click()
+    await page.waitForSelector('.modal')
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await wait(300)
+    eq(await page.locator('.modal').count(), 0, 'the question is closed')
+    eq(await page.locator('.tree__label').count(), n, 'chapters')
+    // On the button that has the focus at first, Enter still confirms.
+    await row('Multi').click({ button: 'right' })
+    await page.locator('.ctx__item--danger').click()
+    await page.waitForSelector('.modal')
+    await page.keyboard.press('Enter')
+    await wait(400)
+    eq(await page.locator('.tree__label').count(), n - 1, 'chapters after a yes')
+  }],
+  ['delete-in-a-name', none, async ({ row, page, eq }) => {
+    await row('Multi').click()
+    await row('Multi').press('F2').catch(() => {})
+    if (!(await page.locator('.tree__input').count())) {
+      await page.locator('.tree').first().press('F2')
+    }
+    await page.locator('.tree__input').press('Home')
+    await page.keyboard.press('Delete')
+    eq(await page.locator('.modal').count(), 0, 'questions')
+    eq(await page.locator('.tree__input').inputValue(), 'ulti', 'the name')
+  }],
+  ['damaged-note', ({ project }) => {
+    fs.mkdirSync(path.join(project, 'notes'), { recursive: true })
+    fs.writeFileSync(path.join(project, 'notes', 't-multi.json'), '"cut of')
+  }, async ({ open, page, project, eq }) => {
+    await open('Multi')
+    await page.locator('.panel--right .dock__tab').nth(1).click()
+    await page.waitForSelector('.notes__problem')
+    eq(fs.readFileSync(path.join(project, 'notes', 't-multi.json'), 'utf8'), '"cut of', 'the damaged note')
+    await open('Target')
+    await page.locator('.notes__prose').click()
+    await page.keyboard.type('A note')
+    await wait(900)
+    eq(fs.readFileSync(path.join(project, 'notes', 't-target.json'), 'utf8').includes('A note'), true, 'the next note is saved')
+  }]
+]
+// Three at a time: every case waits for timers more than it works.
+const queue = [...cases]
+await Promise.all([1, 2, 3].map(async () => { for (let c; (c = queue.shift()); ) await run(...c) }))
+const bad = results.filter((f) => f.length).length
+console.log(`\n${results.length - bad}/${results.length} passed. Files: ${WORK}`)
+process.exit(bad ? 1 : 0)

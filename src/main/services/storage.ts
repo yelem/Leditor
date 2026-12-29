@@ -79,12 +79,14 @@ async function readJson<T>(filePath: string): Promise<T> {
   return JSON.parse(raw) as T
 }
 
-async function pathExists(target: string): Promise<boolean> {
+/** Only "there is no such file" is a no; a file that cannot be reached is an error. */
+export async function pathExists(target: string): Promise<boolean> {
   try {
     await fs.access(target)
     return true
-  } catch {
-    return false
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
   }
 }
 
@@ -104,6 +106,10 @@ export async function createProject(
   projectPath: string,
   manifest: ProjectManifest
 ): Promise<void> {
+  // Whatever the dialog allowed: a book that is there is never written over.
+  if (await pathExists(manifestPath(projectPath))) {
+    throw new Error(tMain('main.errProjectExists', { name: basename(projectPath) }))
+  }
   await fs.mkdir(projectPath, { recursive: true })
   await fs.mkdir(contentDir(projectPath), { recursive: true })
   await fs.mkdir(join(projectPath, BACKUPS_DIRNAME), { recursive: true })
@@ -180,16 +186,13 @@ export async function deleteDocument(projectPath: string, nodeId: string): Promi
 const notePath = (projectPath: string, nodeId: string): string =>
   join(projectPath, NOTES_DIRNAME, `${safeNodeId(nodeId)}.json`)
 
-/** Read a chapter note (or an empty string). */
+/** Read a chapter note (or an empty string). A damaged one is an error, as with canvases. */
 export async function readNote(projectPath: string, nodeId: string): Promise<string> {
   const file = notePath(projectPath, nodeId)
   if (!(await pathExists(file))) return ''
-  try {
-    const data = await readJson<string>(file)
-    return typeof data === 'string' ? data : ''
-  } catch {
-    return ''
-  }
+  const data = await readJson<unknown>(file)
+  if (typeof data !== 'string') throw new Error('Not a note')
+  return data
 }
 
 /** Write a chapter note. */

@@ -276,10 +276,11 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         const manifest = await readManifest(projectPath)
         const node = createNode(type, title)
         const tree = insertNode(manifest.tree, node, parentId, index)
-        const saved = await writeManifest(projectPath, { ...manifest, tree })
+        // The file first: a chapter in the tree always has one.
         if (type === 'document') {
           await writeDocument(projectPath, node.id, createEmptyDocument())
         }
+        const saved = await writeManifest(projectPath, { ...manifest, tree })
         return { manifest: saved, nodeId: node.id }
       })
   )
@@ -346,16 +347,18 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
         const loc =
           locateNode(manifest.tree, nodeId) ?? { parentId: null, index: manifest.tree.length - 1 }
         const tree = insertNode(manifest.tree, copy, loc.parentId, loc.index + 1)
-        const saved = await writeManifest(projectPath, { ...manifest, tree })
 
-        // Copy each document's contents from the original to the duplicate.
+        // The contents first: a copy that could not be finished must not show
+        // up in the tree. A chapter without a file is not copied as an empty one.
         for (const [fromId, toId] of pairNodeIds(original, copy, 'document')) {
-          const content = (await readDocument(projectPath, fromId)) ?? createEmptyDocument()
+          const content = await readDocument(projectPath, fromId)
+          if (!content) throw new Error(tMain('main.errNodeNotFound'))
           await writeDocument(projectPath, toId, content)
         }
         for (const [fromId, toId] of pairNodeIds(original, copy, 'canvas')) {
           await writeCanvas(projectPath, toId, await readCanvas(projectPath, fromId))
         }
+        const saved = await writeManifest(projectPath, { ...manifest, tree })
         return { manifest: saved, nodeId: copy.id }
       })
   )

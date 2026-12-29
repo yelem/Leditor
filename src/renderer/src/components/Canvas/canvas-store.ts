@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { type CanvasItem, dropLooseLinks } from '@shared/canvas-types'
-import { registerFlusher } from '@renderer/lib/flush-registry'
+import { registerFlusher, registerUnsaved } from '@renderer/lib/flush-registry'
 
 /**
  * Open canvases with their undo history. They live outside the view: going to
@@ -71,6 +71,7 @@ function flush(): Promise<void> {
 }
 
 registerFlusher(flush)
+registerUnsaved(() => dirty.size > 0)
 
 /** Sessions belong to one project, as it is on disk now. */
 function enter(path: string | null, version: number): void {

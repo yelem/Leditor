@@ -38,6 +38,7 @@
     "test:tree": "electron-vite build && node tests/ui-behavior/tree.mjs",
     "test:panes": "electron-vite build && node tests/ui-behavior/panes.mjs",
     "test:first": "electron-vite build && node tests/ui-behavior/first-start.mjs",
+    "test:safety": "electron-vite build && node tests/ui-behavior/safety.mjs",
     "test:ai": "node tests/ai-unit/run.mjs",
     "demo:dev": "vite -c site/demo/vite.config.ts",
     "demo:build": "vite build -c site/demo/vite.config.ts",

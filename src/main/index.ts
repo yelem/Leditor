@@ -69,31 +69,57 @@ let pendingProjectPath: string | null = null
 // and wait for confirmation (appCloseReady) — otherwise the last edits are lost.
 
 let rendererFlushed = false
-let flushWaiters: Array<() => void> = []
+let flushWaiters: Array<(saved: boolean) => void> = []
 // Set once app quit has started (Cmd+Q, menu Quit, app.quit()).
 let isQuitting = false
 
-function resolveRendererFlush(): void {
-  rendererFlushed = true
+function resolveRendererFlush(saved: boolean): void {
+  rendererFlushed = saved
   const waiters = flushWaiters
   flushWaiters = []
-  for (const resolve of waiters) resolve()
+  for (const resolve of waiters) resolve(saved)
 }
 
 /**
- * Ask the renderer to flush unsaved changes and wait for confirmation.
- * Timeout safety net: a hung/unresponsive renderer must not block closing.
+ * Ask the renderer to flush unsaved changes; true when all of them are written.
+ * No answer in time counts as not written: a slow disk, or a hung window.
  */
-function flushRendererBeforeExit(timeoutMs = 1500): Promise<void> {
+function flushRendererBeforeExit(timeoutMs = 5000): Promise<boolean> {
   const win = mainWindow
-  if (rendererFlushed || !win || win.isDestroyed() || win.webContents.isLoading()) {
-    return Promise.resolve()
+  if (rendererFlushed || !win || win.isDestroyed() || win.webContents.isLoading() || win.webContents.isCrashed()) {
+    return Promise.resolve(true)
   }
   return new Promise((resolve) => {
     flushWaiters.push(resolve)
     win.webContents.send(IpcChannels.appWillClose)
-    setTimeout(resolve, timeoutMs)
+    setTimeout(() => resolve(false), timeoutMs)
   })
+}
+
+let asking: Promise<boolean> | null = null
+
+/** Write everything; if that fails, ask. True when the window may close. */
+function mayClose(): Promise<boolean> {
+  // The window's own closing and a quit may both ask at the same time.
+  asking ??= (async () => {
+    if (await flushRendererBeforeExit()) return true
+    const win = mainWindow
+    if (!win || win.isDestroyed()) return true
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: tMain('main.unsavedTitle'),
+      detail: tMain('main.unsavedDetail'),
+      buttons: [tMain('main.unsavedBack'), tMain('main.unsavedClose')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    })
+    rendererFlushed = response === 1
+    return rendererFlushed
+  })().finally(() => {
+    asking = null
+  })
+  return asking
 }
 
 /** Find a *.bookproj folder path among command-line arguments. */
@@ -185,7 +211,11 @@ function createWindow(): void {
   win.on('close', (event) => {
     if (flushedBeforeClose) return
     event.preventDefault()
-    void flushRendererBeforeExit().then(() => {
+    void mayClose().then((may) => {
+      if (!may) {
+        isQuitting = false
+        return
+      }
       flushedBeforeClose = true
       // destroy() closes the window without emitting another close event.
       if (!win.isDestroyed()) win.destroy()
@@ -312,8 +342,8 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IpcChannels.ping, () => 'pong')
 
   // The renderer wrote its unsaved changes — closing/quitting may continue.
-  ipcMain.handle(IpcChannels.appCloseReady, () => {
-    resolveRendererFlush()
+  ipcMain.handle(IpcChannels.appCloseReady, (_event, saved: unknown) => {
+    resolveRendererFlush(saved === true)
   })
 
   // Theme changed in the renderer: recolor the window frame.
@@ -506,12 +536,18 @@ app.on('before-quit', (event) => {
   if (quitHandled) return
   event.preventDefault()
   quitHandled = true
-  // Release the single-instance lock right away: while the on-close snapshot
-  // is being written, a relaunch must not hit the held lock and silently exit.
-  app.releaseSingleInstanceLock()
   // First flush unsaved changes in the renderer, then snapshot — otherwise
   // the on-quit snapshot captures stale (not-yet-saved) state.
-  void flushRendererBeforeExit()
-    .then(() => snapshotOnQuitIfNeeded())
-    .finally(() => app.quit())
+  void mayClose().then(async (may) => {
+    if (!may) {
+      isQuitting = false
+      quitHandled = false
+      return
+    }
+    // While the on-close snapshot is being written, a relaunch must not hit
+    // the held lock and silently exit.
+    app.releaseSingleInstanceLock()
+    await snapshotOnQuitIfNeeded().catch(() => undefined)
+    app.quit()
+  })
 })

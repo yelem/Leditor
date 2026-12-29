@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { type ChapterEdit, dropUnwritten, readChapter, writeChapter } from '../../src/renderer/src/lib/chapter-io'
+import { type ChapterEdit, chaptersUnsaved, putBackUnwritten, readChapter, takeUnwritten, writeChapter } from '../../src/renderer/src/lib/chapter-io'
 import { flushAll } from '../../src/renderer/src/lib/flush-registry'
 
 // A disk whose writes finish, or fail, when the test says so.
@@ -24,7 +24,7 @@ const tick = (): Promise<void> => new Promise((r) => setImmediate(r))
 const reset = (): void => {
   disk.clear()
   waiting = []
-  dropUnwritten()
+  takeUnwritten()
 }
 
 test('a read waits for the write under way', async () => {
@@ -57,7 +57,7 @@ test('writes of one chapter keep their order, a skipped one is newer anyway', as
   assert.equal(disk.get('a'), '3')
 })
 
-test('text that could not be written is handed over, and its old retry is dropped', async () => {
+test('text that could not be written is handed over, and newer text replaces it', async () => {
   reset()
   disk.set('a', 'old')
   const lost = edit('mine')
@@ -69,7 +69,8 @@ test('text that could not be written is handed over, and its old retry is droppe
   const next = writeChapter(edit('mine, and more'))
   waiting[1].finish()
   await next
-  await writeChapter(lost)
+  // Nothing is left to try again.
+  await flushAll()
   assert.equal(waiting.length, 2)
   assert.equal(disk.get('a'), 'mine, and more')
 })
@@ -80,11 +81,38 @@ test('no retry touches the files of a restored backup', async () => {
   const failing = writeChapter(lost)
   waiting[0].fail()
   await assert.rejects(failing)
-  dropUnwritten()
+  const taken = takeUnwritten()
   disk.set('a', 'restored')
-  await writeChapter(lost)
+  assert.equal(await flushAll(), true)
   assert.equal(waiting.length, 1)
   assert.equal(await readChapter('P', 'a'), 'restored')
+  // Nothing was restored after all: the text is written.
+  putBackUnwritten(taken)
+  await tick()
+  waiting[1].finish()
+  assert.equal(await flushAll(), true)
+  assert.equal(disk.get('a'), 'mine')
+})
+
+test('a failed chapter is retried whatever is written after it, and a flush tells the truth', async () => {
+  reset()
+  const failing = writeChapter(edit('A'))
+  waiting[0].fail()
+  await assert.rejects(failing)
+  const other = writeChapter({ path: 'P', docId: 'b', doc: { toJSON: () => 'B' } as never })
+  waiting[1].finish()
+  await other
+  assert.equal(chaptersUnsaved(), true)
+  const first = flushAll()
+  await tick()
+  waiting[2].fail()
+  assert.equal(await first, false)
+  const second = flushAll()
+  await tick()
+  waiting[3].finish()
+  assert.equal(await second, true)
+  assert.equal(disk.get('a'), 'A')
+  assert.equal(disk.get('b'), 'B')
 })
 
 test('a flush waits for writes of panes that are closed already', async () => {

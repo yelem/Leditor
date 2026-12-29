@@ -9,7 +9,7 @@ import {
 import { useProject, useSettings, useUi } from '@renderer/store'
 import { findNodeTitle } from '@renderer/lib/tree'
 import { registerFlusher } from '@renderer/lib/flush-registry'
-import { type ChapterEdit, readChapter, writeChapter } from '@renderer/lib/chapter-io'
+import { type ChapterEdit, chaptersFailing, chaptersUnsaved, onChapterWritten, readChapter, writeChapter } from '@renderer/lib/chapter-io'
 import type { Pane } from '@renderer/store/panes'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -19,7 +19,7 @@ import { clipboardFragment } from './clipboard-fragment'
 import { sliceToPlainText } from './plain-text-clipboard'
 import { setPagination } from './pagination'
 import { setImageContext } from './image'
-import { resetEditorContent } from '@renderer/lib/editor-reset'
+import { recallHistory, rememberHistory, resetEditorContent } from '@renderer/lib/editor-reset'
 import { DocTitle } from './DocTitle'
 import { FindBar } from './FindBar'
 import { SuggestionsReview } from './SuggestionsReview'
@@ -44,10 +44,17 @@ import { isRealEdit } from '@shared/grammar-filter'
 import { locateEdits } from '@shared/edit-locate'
 import { type PlacedEdits, takeTask, useWaitingTask } from './editor-tasks'
 import { useZoom } from './use-zoom'
+import { LoadProblem } from './LoadProblem'
 import { Icon as UiIcon } from '@renderer/components/common/Icon'
 import { formatShortcut } from '@renderer/components/Palette/commands'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+
+/** Someone who types without a pause is still saved this often. */
+const LONGEST_UNSAVED_MS = 5000
+
+/** The tree has the chapter, the folder has no file for it. */
+class MissingChapter extends Error {}
 
 interface EditorPaneProps {
   pane: Pane
@@ -72,7 +79,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     bumpDocVersion
   } = useProject()
   const chapterId = pane.docId
-  const { focusMode, toggleFocus, pendingFind, setPendingFind } = useUi()
+  const { focusMode, toggleFocus, pendingFind, setPendingFind, openDialog } = useUi()
   const { settings: globalSettings } = useSettings()
   const autosaveDelay = globalSettings.autosaveDelayMs
 
@@ -104,6 +111,11 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     index: number
   } | null>(null)
   const [findSeq, setFindSeq] = useState(0)
+  /** Why the chapter cannot be shown, if it cannot. */
+  const [loadProblem, setLoadProblem] = useState<'missing' | 'unreadable' | null>(null)
+  const [loadTry, setLoadTry] = useState(0)
+  /** A chapter without a file that the user agreed to begin anew. */
+  const startEmptyRef = useRef<string | null>(null)
   // Same as loadedDocIdRef, as state: a pending search hit waits for it.
   const [loadedDocId, setLoadedDocId] = useState<string | null>(null)
 
@@ -127,6 +139,8 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   // old chapter into the new project's folder.
   const pendingRef = useRef<ChapterEdit | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** When the first edit that is not written yet was made. */
+  const dirtySinceRef = useRef<number | null>(null)
   const countTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathRef = useRef(projectPath)
   pathRef.current = projectPath
@@ -149,26 +163,29 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
+    dirtySinceRef.current = null
     const pending = pendingRef.current
     pendingRef.current = null
     if (!pending) return
     try {
       await writeChapter(pending)
-      setStatus('saved')
       refreshProjectStats()
       bumpDocVersion()
     } catch {
-      // The write failed (disk/permissions/antivirus): put the edits back in
-      // the queue unless newer ones arrived meanwhile, and retry later.
-      if (!pendingRef.current) pendingRef.current = pending
-      setStatus('error')
-      if (!timerRef.current) {
-        timerRef.current = setTimeout(() => {
-          void flushSave()
-        }, 5000)
-      }
+      // Kept and retried by chapter-io; the status is set below.
     }
   }, [refreshProjectStats, bumpDocVersion])
+
+  // Told about every write, also of a chapter that was open here before:
+  // "Saved" is said only when nothing at all is left to write.
+  useEffect(
+    () =>
+      onChapterWritten(() => {
+        if (chaptersFailing()) setStatus('error')
+        else if (!chaptersUnsaved() && !pendingRef.current) setStatus('saved')
+      }),
+    []
+  )
 
   const updateDocCount = useCallback((editor: TipTapEditor) => {
     const cc = editor.storage.characterCount as {
@@ -214,9 +231,12 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     pendingRef.current = { path, docId, doc: ed.state.doc }
     setStatus('saving')
     if (timerRef.current) clearTimeout(timerRef.current)
+    // After a pause in typing, but someone who never pauses is saved too.
+    dirtySinceRef.current ??= Date.now()
+    const left = dirtySinceRef.current + LONGEST_UNSAVED_MS - Date.now()
     timerRef.current = setTimeout(() => {
       void flushSave()
-    }, autosaveDelay)
+    }, Math.max(0, Math.min(autosaveDelay, left)))
   }
 
   // Pictures: which project they are stored in, where their errors show.
@@ -268,17 +288,26 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     if (!editor) return
     loadedDocIdRef.current = null
     setLoadedDocId(null)
+    setLoadProblem(null)
     if (!projectPath || !chapterId) {
       resetEditorContent(editor, createEmptyDocument())
       setDocCount({ words: 0, chars: 0 })
       return
     }
     let cancelled = false
-    setStatus('idle')
+    setStatus(chaptersFailing() ? 'error' : 'idle')
     readChapter(projectPath, chapterId)
       .then((doc) => {
         if (cancelled || editor.isDestroyed) return
-        resetEditorContent(editor, doc ?? createEmptyDocument(), getSavedSelection(projectPath, chapterId))
+        if (!doc && startEmptyRef.current !== chapterId) throw new MissingChapter()
+        startEmptyRef.current = null
+        resetEditorContent(
+          editor,
+          doc ?? createEmptyDocument(),
+          getSavedSelection(projectPath, chapterId),
+          recallHistory(projectPath, chapterId)
+        )
+        editor.setEditable(true, false)
         // Page view: lay out the pages now. The saved offset was taken with
         // the page gaps in place; restored onto the text without them, the
         // view showed another passage for a frame and then slid when the
@@ -294,14 +323,26 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
         // Restore unfinished suggestions from the document.
         setSuggestions(collectSuggestions(editor, reasonsRef.current))
       })
-      .catch(() => undefined)
+      .catch((err: unknown) => {
+        if (cancelled || editor.isDestroyed) return
+        // Never the text of another chapter under this title, and nothing may
+        // be typed: it would have nowhere to go, or replace what is there.
+        resetEditorContent(editor, createEmptyDocument())
+        editor.setEditable(false, false)
+        setDocCount({ words: 0, chars: 0 })
+        setSuggestions([])
+        setLoadProblem(err instanceof MissingChapter ? 'missing' : 'unreadable')
+      })
     return () => {
       cancelled = true
+      if (loadedDocIdRef.current === chapterId && !editor.isDestroyed) {
+        rememberHistory(projectPath, chapterId, editor.state)
+      }
       loadedDocIdRef.current = null
       // Still holds this chapter's edits: the next one is not loaded yet.
       void flushSave()
     }
-  }, [editor, projectPath, chapterId, flushSave, updateDocCount])
+  }, [editor, projectPath, chapterId, loadTry, flushSave, updateDocCount])
 
   // Track the scroll offset of the chapter on screen. Ignored while a chapter
   // is being swapped in — the browser clamps the offset to the new length and
@@ -672,7 +713,20 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
               title={docTitle ?? t('editor.document')}
               onLeave={() => editor?.commands.focus('start')}
             />
-            <EditorContent editor={editor} />
+            {loadProblem && (
+              <LoadProblem
+                kind={loadProblem}
+                onRetry={() => setLoadTry((n) => n + 1)}
+                onBackups={() => openDialog('backups')}
+                onStartEmpty={() => {
+                  startEmptyRef.current = chapterId
+                  setLoadTry((n) => n + 1)
+                }}
+              />
+            )}
+            <div hidden={loadProblem !== null}>
+              <EditorContent editor={editor} />
+            </div>
           </div>
         ) : (
           <div className="editor__hint">{t('editor.pickDocument')}</div>
@@ -685,10 +739,10 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
         {!split && (
           <span className="editor__status-project">{t('editor.projectWords', { n: projectCount.words })}</span>
         )}
-        <span className={`editor__status-save is-${status === 'error' ? 'error' : status === 'saving' ? 'saving' : 'saved'}`}>
+        {!loadProblem && <span className={`editor__status-save is-${status === 'error' ? 'error' : status === 'saving' ? 'saving' : 'saved'}`}>
           {status !== 'saving' && status !== 'error' && <UiIcon name="check" size={12} />}
           {statusLabel}
-        </span>
+        </span>}
         <button
           type="button"
           className="editor__status-btn editor__status-zoom"

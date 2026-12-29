@@ -464,6 +464,26 @@
   font-size: 13px;
 }
 
+/* A chapter that could not be read. */
+.editor__problem {
+  padding: 24px 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.editor__problem h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.editor__problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 /* The paper sheet: text width = editorWidth (content-box), plus padding and shadow. */
 .editor__page {
   box-sizing: content-box;

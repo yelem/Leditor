@@ -344,7 +344,8 @@ export function FileTree(): JSX.Element {
 
   // Tree hotkeys (when the panel is focused).
   const onTreeKeyDown = (e: React.KeyboardEvent): void => {
-    if (!manifest) return
+    // While a name is being typed the keys belong to it.
+    if (!manifest || e.target instanceof HTMLInputElement) return
     const primaryId = anchorId ?? [...selectedIds][0] ?? null
     const sel = primaryId ? idx.nodeOf.get(primaryId) : null
 
@@ -480,6 +481,8 @@ export function FileTree(): JSX.Element {
               onClick={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
+                // Enter that picks a word in an input method is not ours.
+                if (e.nativeEvent.isComposing) return
                 if (e.key === 'Enter') submitRename()
                 else if (e.key === 'Escape') cancelRename()
               }}

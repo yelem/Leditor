@@ -6,6 +6,7 @@ import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { useProject } from '@renderer/store'
 import { findNodeTitle } from '@renderer/lib/tree'
 import { registerFlusher } from '@renderer/lib/flush-registry'
+import { notesFailing, notesUnsaved, onNoteWritten, readNote, writeNote } from '@renderer/lib/note-io'
 import { useT, tGlobal } from '@renderer/lib/i18n'
 import { NumberField, FONT_PX_PRESETS } from '@renderer/components/common/NumberField'
 import { Icon, type IconName } from '../Editor/Icons'
@@ -58,7 +59,8 @@ export function NotesPanel(): JSX.Element {
   const t = useT()
   const { projectPath, manifest, activeDocId, updateSettings } = useProject()
   const notesFontSize = manifest?.settings.notesFontSize ?? DEFAULT_PROJECT_SETTINGS.notesFontSize
-  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [unreadable, setUnreadable] = useState(false)
   const [fontSizeOpen, setFontSizeOpen] = useState(false)
   const [selFontSizeOpen, setSelFontSizeOpen] = useState(false)
   const fontSizeRef = useRef<HTMLDivElement>(null)
@@ -82,15 +84,18 @@ export function NotesPanel(): JSX.Element {
     const p = pendingRef.current
     pendingRef.current = null
     if (!p) return
-    try {
-      await window.api.workspace.saveNote(p.path, p.id, p.html)
-      setStatus('saved')
-    } catch {
-      // Put it back in the queue unless something newer arrived during the write.
-      if (!pendingRef.current) pendingRef.current = p
-      setStatus('idle')
-    }
+    // A failed write is kept and retried by note-io.
+    await writeNote(p.path, p.id, p.html).catch(() => undefined)
   }, [])
+
+  useEffect(
+    () =>
+      onNoteWritten(() => {
+        if (notesFailing()) setStatus('error')
+        else if (!notesUnsaved() && !pendingRef.current) setStatus('saved')
+      }),
+    []
+  )
 
   const editor = useEditor({
     extensions: notesExtensions,
@@ -134,12 +139,24 @@ export function NotesPanel(): JSX.Element {
       resetEditorContent(editor, '')
       return
     }
-    ctxRef.current = { path: projectPath, id: activeDocId }
     let cancelled = false
     setStatus('idle')
-    window.api.workspace.loadNote(projectPath, activeDocId).then((raw) => {
-      if (!cancelled) resetEditorContent(editor, noteToHtml(raw))
-    })
+    ctxRef.current = null
+    readNote(projectPath, activeDocId)
+      .then((raw) => {
+        if (cancelled) return
+        resetEditorContent(editor, noteToHtml(raw))
+        editor.setEditable(true, false)
+        setUnreadable(false)
+        ctxRef.current = { path: projectPath, id: activeDocId }
+      })
+      .catch(() => {
+        if (cancelled) return
+        // Not shown as an empty note: the first key would write over the file.
+        resetEditorContent(editor, '')
+        editor.setEditable(false, false)
+        setUnreadable(true)
+      })
     return () => {
       cancelled = true
     }
@@ -215,7 +232,13 @@ export function NotesPanel(): JSX.Element {
       <div className="notes__head">
         <span className="notes__title">{t('notes.title', { title: title ?? t('notes.chapter') })}</span>
         <span className="notes__status">
-          {status === 'saving' ? t('editor.statusSaving') : status === 'saved' ? t('editor.statusSaved') : ''}
+          {status === 'saving'
+            ? t('editor.statusSaving')
+            : status === 'saved'
+              ? t('editor.statusSaved')
+              : status === 'error'
+                ? t('editor.statusError')
+                : ''}
         </span>
       </div>
 
@@ -292,7 +315,8 @@ export function NotesPanel(): JSX.Element {
       </div>
 
       <div className="notes__editor" style={{ '--notes-font-size': `${notesFontSize}px` } as CSSProperties}>
-        <EditorContent editor={editor} />
+        {unreadable && <p className="notes__problem">{t('notes.unreadable')}</p>}
+        <EditorContent editor={editor} hidden={unreadable} />
       </div>
     </div>
   )
