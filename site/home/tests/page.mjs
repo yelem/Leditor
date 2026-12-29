@@ -102,6 +102,13 @@ const checks = {
     assert.equal(files.length, 4)
     for (const file of files) assert.match(file, /releases\/download\/v\d+\.\d+\.\d+\/leditor-\d/)
   },
+  'a film without an address is not shown': async () => {
+    const it = await open()
+    const seen = await it.page.evaluate(() =>
+      [...document.querySelectorAll('.film')].filter((f) => !f.dataset.youtube && f.offsetHeight > 0).length
+    )
+    assert.equal(seen, 0)
+  },
   'the guide marks the topic being read': async () => {
     const it = await open()
     await it.page.locator('.topics a[href="#cards"]').click()

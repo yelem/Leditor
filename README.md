@@ -11,7 +11,7 @@ else works without AI at all.
 
 ![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-film.webp)
 
-**[Download Leditor for Windows, macOS or Linux](../../releases/latest)**, or watch the full video with sound (75 seconds):
+**[Try it in the browser](https://yelem.github.io/Leditor/)** or **[download Leditor for Windows, macOS or Linux](../../releases/latest)**. Watch the full video with sound (75 seconds):
 
 https://github.com/user-attachments/assets/bb0475ee-73c6-4a1d-afc3-70a8587cfb85
 

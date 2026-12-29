@@ -164,6 +164,7 @@ kbd {
 
 /* --- Films --- */
 
+[hidden] { display: none !important; }
 .film { padding-top: 100px; }
 .film--fun { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 56px; padding-top: 130px; }
 .film--fun p { margin-top: 16px; font-size: 19px; }
@@ -229,6 +230,11 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .systems h3 { font-size: 25px; font-weight: 700; }
 .systems p { margin-top: 16px; font-size: 17px; line-height: 1.5; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* The plain truth about the state of the program. */
+.end .raw { margin-top: 64px; font-size: 21px; font-weight: 600; line-height: 1.45; }
+.raw a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.raw a:hover { text-decoration-thickness: 2px; }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 72px !important; padding-top: 28px; border-top: 2px solid rgb(43 38 32 / 0.25); }
 footer p { max-width: 30em; }
