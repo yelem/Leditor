@@ -297,7 +297,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
               </div>
             </section>
 
-            <section>
+            <section data-desktop>
               <h3 className="export__heading">{t('export.destination')}</h3>
               <div className="export__card export__dir">
                 <Icon name="folder" className="export__dir-icon" />
@@ -543,6 +543,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
                 <button
                   type="button"
                   className="export__link"
+                  data-desktop
                   onClick={() => void window.api.dialog.openPath(outputDir)}
                 >
                   {t('export.openFolder')}

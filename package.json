@@ -18,7 +18,8 @@
     "build": "electron-vite build",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "typecheck:site": "tsc -p tsconfig.site.json",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:site",
     "icons": "node scripts/make-icons.mjs",
     "sign:mac": "node scripts/adhoc-sign-mac.mjs",
     "dist:win": "electron-vite build && electron-builder --win",
@@ -37,7 +38,10 @@
     "test:tree": "electron-vite build && node tests/ui-behavior/tree.mjs",
     "test:panes": "electron-vite build && node tests/ui-behavior/panes.mjs",
     "test:first": "electron-vite build && node tests/ui-behavior/first-start.mjs",
-    "test:ai": "node tests/ai-unit/run.mjs"
+    "test:ai": "node tests/ai-unit/run.mjs",
+    "demo:dev": "vite -c site/demo/vite.config.ts",
+    "demo:build": "vite build -c site/demo/vite.config.ts",
+    "test:demo": "npm run demo:build && node site/demo/tests/demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
@@ -65,13 +69,17 @@
     "react-markdown": "^9.1.0"
   },
   "devDependencies": {
+    "@noble/hashes": "^1.8.2",
     "@types/node": "^22.20.3",
+    "@types/path-browserify": "^1.0.3",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "buffer": "^6.0.3",
     "electron": "^44.10.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^5.0.0",
+    "path-browserify": "^1.0.1",
     "playwright-core": "^1.55.0",
     "png2icons": "^2.0.1",
     "react": "^18.3.1",

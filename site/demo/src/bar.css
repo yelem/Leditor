@@ -1,0 +1,82 @@
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Things of the desktop program that a web page cannot do. */
+[data-desktop] {
+  display: none !important;
+}
+
+.demo-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 6px 12px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 13px;
+}
+
+.demo-bar button,
+.demo-bar a {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.demo-bar :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.demo-pick {
+  min-width: 300px;
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.demo-pick::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.demo-pick h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.demo-pick button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.demo-pick button:hover,
+.demo-pick button:focus-visible {
+  background: var(--bg-hover);
+}

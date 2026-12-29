@@ -1,0 +1,1363 @@
+{
+ "canvases/cv1.json": {
+  "version": 1,
+  "items": [
+   {
+    "id": "i1",
+    "type": "frame",
+    "x": 40,
+    "y": 40,
+    "w": 1180,
+    "h": 575,
+    "title": "Who and why",
+    "color": "orange"
+   },
+   {
+    "id": "i2",
+    "type": "frame",
+    "x": 1270,
+    "y": 40,
+    "w": 560,
+    "h": 575,
+    "title": "The island",
+    "color": "green"
+   },
+   {
+    "id": "i3",
+    "type": "frame",
+    "x": 40,
+    "y": 690,
+    "w": 1790,
+    "h": 215,
+    "title": "Part One, chapter by chapter",
+    "color": "blue"
+   },
+   {
+    "id": "on-c-edmund",
+    "type": "card",
+    "cardId": "c-edmund",
+    "x": 90,
+    "y": 90,
+    "w": 250,
+    "h": 150
+   },
+   {
+    "id": "on-c-wreck",
+    "type": "card",
+    "cardId": "c-wreck",
+    "x": 505,
+    "y": 90,
+    "w": 250,
+    "h": 150
+   },
+   {
+    "id": "on-c-pell",
+    "type": "card",
+    "cardId": "c-pell",
+    "x": 925,
+    "y": 90,
+    "w": 250,
+    "h": 150
+   },
+   {
+    "id": "on-c-mara",
+    "type": "card",
+    "cardId": "c-mara",
+    "x": 90,
+    "y": 385,
+    "w": 250,
+    "h": 185
+   },
+   {
+    "id": "on-c-ledger",
+    "type": "card",
+    "cardId": "c-ledger",
+    "x": 505,
+    "y": 402,
+    "w": 250,
+    "h": 150
+   },
+   {
+    "id": "on-c-tomas",
+    "type": "card",
+    "cardId": "c-tomas",
+    "x": 925,
+    "y": 385,
+    "w": 250,
+    "h": 185
+   },
+   {
+    "id": "i4",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-edmund"
+    },
+    "to": {
+     "item": "on-c-wreck"
+    },
+    "label": "let the lamp go out",
+    "color": "red",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i5",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-pell"
+    },
+    "to": {
+     "item": "on-c-wreck"
+    },
+    "label": "saw it",
+    "color": "gray",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i6",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-edmund"
+    },
+    "to": {
+     "item": "on-c-mara"
+    },
+    "label": "father",
+    "color": "gray",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i7",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-pell"
+    },
+    "to": {
+     "item": "on-c-tomas"
+    },
+    "label": "knows why he left",
+    "color": "gray",
+    "size": 2,
+    "dash": true,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i8",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-tomas"
+    },
+    "to": {
+     "item": "on-c-ledger"
+    },
+    "label": "finds",
+    "color": "gray",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i9",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-mara"
+    },
+    "to": {
+     "item": "on-c-ledger"
+    },
+    "label": "hides",
+    "color": "red",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i10",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-c-ledger"
+    },
+    "to": {
+     "item": "on-c-wreck"
+    },
+    "label": "proves",
+    "color": "purple",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i11",
+    "type": "stroke",
+    "brush": "marker",
+    "color": "green",
+    "size": 20,
+    "opacity": 0.35,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1341.6156903050912,
+    "y": 157.90884328281444,
+    "w": 270.6126072839845,
+    "h": 170.95065189066068,
+    "points": "0,902,50;7,853,52;13,807,55;33,754,57;47,705,59;68,658,62;97,608,64;131,558,65;163,510,67;196,467,69;227,422,70;270,388,71;304,351,71;344,320,72;388,285,72;434,254,72;489,234,72;541,206,71;594,183,70;650,162,69;700,142,67;761,132,66;811,113,64;861,103,62;903,102,60;949,98,58;990,111,56;1024,118,53;1061,136,51;1099,158,48;1132,175,46;1173,196,43;1206,219,41;1245,231,39;1274,247,37;1317,252,35;1353,247,33;1394,246,32;1430,226,31;1473,201,30;1515,174,29;1558,145,28;1600,118,28;1643,89,28;1683,60,28;1723,35,29;1768,13,30;1809,0,31;1855,4,32;1902,10,34;1945,18,35;1996,36,37;2041,53,39;2095,79,42;2140,102,44;2187,132,46;2239,163,49;2286,196,51;2325,230,54;2363,270,56;2400,298,58;2439,333,60;2473,375,63;2507,410,64;2539,455,66;2574,492,68;2603,538,69;2630,584,70;2649,629,71;2670,667,72;2688,713,72;2699,757,72;2701,800,72;2705,845,71;2706,887,71;2700,935,70;2690,983,68;2670,1033,67;2657,1072,65;2640,1121,63;2612,1167,61;2591,1203,59;2560,1241,57;2537,1276,54;2503,1299,52;2472,1322,50;2435,1338,47;2385,1350,45;2340,1357,42;2295,1357,40;2248,1363,38;2191,1368,36;2139,1367,34;2089,1373,33;2046,1376,31;2001,1390,30;1955,1403,29;1911,1419,29;1872,1445,28;1843,1473,28;1805,1503,28;1772,1534,29;1733,1560,29;1703,1592,30;1663,1624,31;1626,1651,33;1591,1674,34;1547,1688,36;1505,1702,38;1458,1710,40;1405,1709,43;1350,1704,45;1301,1697,47;1240,1688,50;1182,1676,52;1131,1665,55;1068,1655,57;1015,1638,59;956,1627,61;903,1614,63;850,1605,65;805,1591,67;750,1580,68;706,1580,70;650,1570,71;605,1560,71;553,1556,72;513,1547,72;464,1532,72;421,1514,72;380,1502,71;344,1480,70;305,1453,69;271,1416,68;230,1382,66;194,1342,64;167,1298,62;131,1252,60;103,1200,58;75,1147,56;47,1098,53;32,1052,51;17,995,48;11,950,46;4,901,35"
+   },
+   {
+    "id": "i12",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "ink",
+    "size": 4,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1339.6156777829005,
+    "y": 154.71411295054207,
+    "w": 270.2730008762694,
+    "h": 171.1148343768101,
+    "points": "0,902,50;3,856,52;12,806,55;32,761,57;52,708,59;69,659,62;99,610,64;130,560,65;160,512,67;190,468,69;229,429,70;269,391,71;306,352,71;342,320,72;390,291,72;436,260,72;485,235,72;537,210,71;591,181,70;650,166,69;705,144,67;758,129,66;808,114,64;859,107,62;907,105,60;945,101,58;986,108,56;1027,125,53;1061,140,51;1101,158,48;1133,176,46;1173,201,43;1206,221,41;1241,232,39;1275,248,37;1317,256,35;1356,250,33;1393,248,32;1431,227,31;1477,206,30;1518,182,29;1558,152,28;1594,117,28;1639,88,28;1683,64,28;1728,32,29;1771,15,30;1807,4,31;1857,0,32;1898,5,34;1945,20,35;1991,35,37;2046,54,39;2090,81,42;2139,104,44;2188,138,46;2239,167,49;2284,201,51;2323,237,54;2368,270,56;2407,303,58;2439,337,60;2472,374,63;2508,416,64;2545,452,66;2568,499,68;2600,537,69;2624,587,70;2649,628,71;2668,672,72;2687,716,72;2698,764,72;2701,803,72;2703,846,71;2702,889,71;2701,938,70;2688,982,68;2673,1033,67;2655,1080,65;2638,1126,63;2616,1170,61;2593,1209,59;2560,1245,57;2538,1276,54;2504,1302,52;2470,1326,50;2434,1338,47;2392,1354,45;2344,1357,42;2291,1359,40;2242,1366,38;2194,1371,36;2145,1373,34;2094,1377,33;2042,1380,31;1994,1392,30;1953,1400,29;1915,1422,29;1873,1445,28;1836,1470,28;1802,1501,28;1772,1537,29;1736,1565,29;1702,1593,30;1669,1627,31;1625,1655,33;1592,1672,34;1549,1695,36;1500,1700,38;1454,1711,40;1407,1710,43;1350,1705,45;1298,1700,47;1245,1695,50;1187,1679,52;1125,1669,55;1067,1655,57;1015,1640,59;960,1630,61;906,1616,63;852,1599,65;805,1596,67;752,1587,68;706,1579,70;656,1570,71;605,1562,71;557,1554,72;508,1550,72;469,1531,72;425,1519,72;377,1498,71;343,1481,70;300,1452,69;268,1423,68;236,1385,66;195,1345,64;161,1296,62;128,1250,60;99,1205,58;76,1152,56;52,1100,53;29,1046,51;13,1000,48;9,954,46;4,903,35"
+   },
+   {
+    "id": "i13",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "ink",
+    "size": 3.5,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1514,
+    "y": 171.7490673636486,
+    "w": 28.33902405660183,
+    "h": 52.02414833963934,
+    "points": "6,479,50;9,459,52;13,434,55;11,397,57;16,354,59;13,315,62;22,265,64;25,222,65;23,179,67;32,141,69;39,105,70;45,78,71;49,55,71;64,39,72;78,22,72;90,11,72;108,8,72;119,0,71;138,1,70;154,2,69;172,2,67;190,14,66;203,22,64;218,35,62;229,55,60;243,74,58;249,107,56;257,136,53;261,178,51;272,219,48;277,263,46;283,308,43;283,358,41;283,394,39;283,430,37;277,458,35;267,484,33;257,501,32;243,506,31;214,514,30;194,519,29;168,520,28;137,511,28;109,513,28;85,503,28;55,502,29;29,497,30;12,497,31;0,493,35"
+   },
+   {
+    "id": "i14",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "ink",
+    "size": 3.5,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1514.611307538306,
+    "y": 161.10669785649827,
+    "w": 27.388692461694063,
+    "h": 15.939098452748311,
+    "points": "0,159,50;11,149,52;15,137,55;31,119,57;40,102,59;49,84,62;62,68,64;73,52,65;82,38,67;97,22,69;114,7,70;124,1,71;131,0,71;142,5,72;157,8,72;168,20,72;189,36,72;198,53,71;212,66,70;227,90,69;234,105,67;245,123,66;260,136,64;269,152,62;274,159,35"
+   },
+   {
+    "id": "i15",
+    "type": "stroke",
+    "brush": "marker",
+    "color": "yellow",
+    "size": 20,
+    "opacity": 0.45,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1545.6115016322638,
+    "y": 129,
+    "w": 136.38849836773625,
+    "h": 40.1079334551971,
+    "points": "0,401,50;31,387,52;74,368,55;116,347,57;170,324,59;221,301,62;279,279,64;337,249,65;404,225,67;462,205,69;529,180,70;589,156,71;643,144,71;707,122,72;765,105,72;833,91,72;902,77,72;972,70,71;1041,54,70;1111,39,69;1177,35,67;1233,26,66;1287,14,64;1327,4,62;1364,0,35"
+   },
+   {
+    "id": "i16",
+    "type": "stroke",
+    "brush": "pencil",
+    "color": "gray",
+    "size": 3,
+    "opacity": 0.8,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1404.6118334703203,
+    "y": 213.3163117102889,
+    "w": 73.38816652967967,
+    "h": 17.683688289711114,
+    "points": "0,168,50;10,160,52;29,147,55;44,125,57;59,111,59;77,93,62;93,71,64;108,51,65;131,36,67;152,19,69;166,5,70;185,1,71;202,0,71;222,2,72;233,5,72;251,19,72;262,35,72;278,50,71;297,70,70;307,88,69;329,102,67;343,124,66;354,133,64;372,140,62;383,149,60;400,148,58;412,139,56;423,129,53;441,114,51;454,98,48;471,82,46;485,68,43;499,50,41;507,35,39;523,24,37;538,15,35;555,14,33;567,23,32;585,30,31;600,42,30;620,58,29;641,68,28;658,91,28;671,103,28;691,124,28;703,145,29;714,153,30;723,171,31;734,177,35"
+   },
+   {
+    "id": "i17",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1609.6112950161153,
+    "y": 262.83533584821754,
+    "w": 11.388704983884736,
+    "h": 3.1646641517824605,
+    "points": "0,0,50;6,2,52;14,1,55;29,9,57;36,8,59;50,10,62;55,16,64;70,20,65;83,26,67;93,26,69;98,32,70;108,30,71;114,32,35"
+   },
+   {
+    "id": "i18",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1631.6114327602143,
+    "y": 271.75040091953724,
+    "w": 11.388567239785743,
+    "h": 3.47671668997657,
+    "points": "0,0,50;11,4,52;20,9,55;29,9,57;36,13,59;46,14,62;58,15,64;71,18,65;81,20,67;88,23,69;99,25,70;108,35,71;114,32,35"
+   },
+   {
+    "id": "i19",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1653.611570504313,
+    "y": 280.66546599085694,
+    "w": 11.388429495686978,
+    "h": 3.3345340091430558,
+    "points": "0,0,50;8,6,52;18,8,55;30,10,57;35,11,59;49,18,62;60,21,64;73,25,65;80,22,67;92,27,69;101,27,70;108,31,71;114,33,35"
+   },
+   {
+    "id": "i20",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1675.611708248412,
+    "y": 290.29511124636906,
+    "w": 11.388291751587985,
+    "h": 2.883370977564141,
+    "points": "0,1,50;13,0,52;15,0,55;30,3,57;35,9,59;45,7,62;62,13,64;74,15,65;78,17,67;95,25,69;102,22,70;107,29,71;114,27,35"
+   },
+   {
+    "id": "i21",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1697.611845992511,
+    "y": 299.17773553730865,
+    "w": 11.388154007488993,
+    "h": 2.8222644626913507,
+    "points": "0,1,50;10,2,52;21,0,55;22,4,57;34,7,59;48,12,62;56,13,64;67,14,65;84,20,67;91,22,69;104,24,70;107,26,71;114,28,35"
+   },
+   {
+    "id": "i22",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "orange",
+    "size": 7,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1719.61198373661,
+    "y": 308.03141721668305,
+    "w": 11.38801626339,
+    "h": 3.0984296216694815,
+    "points": "0,2,50;7,4,52;19,0,55;23,5,57;34,5,59;44,9,62;59,12,64;69,21,65;82,23,67;94,27,69;97,26,70;107,31,71;114,30,35"
+   },
+   {
+    "id": "i23",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "ink",
+    "size": 4,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1744.2993176251182,
+    "y": 214.8240746841878,
+    "w": 18.031069810490408,
+    "h": 142.1759253158122,
+    "points": "133,0,50;129,22,52;117,54,55;108,87,57;91,123,59;76,161,62;54,199,64;42,247,65;23,289,67;15,332,69;7,377,70;1,416,71;0,454,71;1,485,72;14,521,72;27,553,72;42,585,72;66,612,71;87,642,70;109,672,69;125,708,67;148,743,66;158,780,64;171,813,62;175,852,60;180,893,58;171,947,56;169,994,53;151,1049,51;139,1110,48;127,1163,46;117,1217,43;98,1264,41;83,1317,39;77,1356,37;64,1393,35;57,1422,35"
+   },
+   {
+    "id": "i24",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "blue",
+    "size": 3,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1639.613304827741,
+    "y": 192.85749242618672,
+    "w": 48.3866951722589,
+    "h": 7.156747417195902,
+    "points": "0,72,50;11,69,52;14,60,55;29,56,57;35,46,59;49,42,62;59,32,64;69,25,65;77,16,67;93,7,69;100,5,70;114,0,71;121,3,71;133,3,72;148,3,72;153,14,72;166,22,72;171,28,71;183,35,70;198,44,69;208,57,67;215,64,66;224,66,64;232,66,62;244,70,60;256,67,58;262,64,56;273,63,53;287,53,51;290,47,48;303,33,46;311,31,43;325,21,41;334,15,39;348,8,37;350,1,35;366,4,33;376,6,32;386,5,31;394,12,30;405,16,29;422,28,28;428,34,28;442,40,28;456,46,28;463,59,29;474,64,30;475,69,31;484,71,35"
+   },
+   {
+    "id": "i25",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "blue",
+    "size": 3,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1681.6135677937482,
+    "y": 215.771644522776,
+    "w": 48.38643220625181,
+    "h": 7.391168313954296,
+    "points": "0,69,50;9,72,52;17,63,55;29,53,57;31,49,59;42,42,62;58,36,64;71,28,65;78,19,67;94,14,69;104,5,70;112,1,71;125,5,71;132,0,72;144,7,72;155,15,72;166,23,72;171,27,71;187,34,70;194,47,69;203,52,67;210,62,66;227,67,64;236,68,62;248,74,60;258,69,58;262,69,56;274,64,53;282,52,51;292,44,48;303,36,46;316,27,43;320,20,41;336,14,39;346,10,37;350,3,35;363,0,33;378,3,32;382,7,31;394,8,30;411,19,29;419,28,28;431,31,28;442,45,28;455,49,28;461,59,29;472,61,30;482,66,31;484,72,35"
+   },
+   {
+    "id": "i26",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "blue",
+    "size": 3,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1329.6113638881648,
+    "y": 349.9005850551187,
+    "w": 48.38863611183524,
+    "h": 7.2922833287586855,
+    "points": "0,73,50;9,67,52;21,61,55;25,52,57;38,47,59;42,42,62;54,34,64;64,23,65;77,20,67;94,9,69;104,5,70;117,4,71;126,0,71;137,5,72;140,7,72;152,11,72;163,16,72;178,29,71;182,39,70;196,41,69;203,51,67;215,59,66;224,69,64;233,72,62;248,68,60;251,66,58;264,69,56;270,58,53;280,51,51;292,48,48;307,38,46;310,24,43;326,20,41;330,13,39;341,9,37;356,0,35;367,2,33;374,6,32;388,9,31;394,14,30;408,17,29;422,24,28;434,33,28;440,41,28;449,50,28;460,59,29;468,62,30;481,67,31;484,71,35"
+   },
+   {
+    "id": "i27",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "blue",
+    "size": 3,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1519.612553496292,
+    "y": 355.7631769393399,
+    "w": 48.387446503707906,
+    "h": 7.423435242298751,
+    "points": "0,74,50;14,69,52;15,59,55;24,53,57;39,46,59;49,41,62;53,32,64;65,22,65;81,17,67;93,8,69;99,11,70;117,4,71;124,2,71;133,1,72;141,11,72;151,11,72;162,18,72;177,26,71;183,38,70;190,46,69;202,50,67;217,61,66;222,69,64;233,74,62;246,68,60;256,74,58;266,65,56;272,64,53;284,57,51;298,45,48;307,38,46;311,30,43;322,20,41;335,17,39;342,10,37;357,1,35;364,0,33;371,1,32;387,6,31;399,10,30;411,17,29;422,24,28;434,31,28;439,41,28;456,50,28;463,54,29;473,60,30;476,66,31;484,72,35"
+   },
+   {
+    "id": "i28",
+    "type": "stroke",
+    "brush": "pen",
+    "color": "blue",
+    "size": 3,
+    "opacity": 1,
+    "smooth": 0.5,
+    "simulate": false,
+    "x": 1299.6111760553024,
+    "y": 167.73130715048467,
+    "w": 48.388823944697606,
+    "h": 7.664180119272402,
+    "points": "0,75,50;12,70,52;21,66,55;29,59,57;35,49,59;46,39,62;55,35,64;67,26,65;75,20,67;90,10,69;100,10,70;112,6,71;123,3,71;131,2,72;144,9,72;157,14,72;164,23,72;177,32,71;182,35,70;190,43,69;208,57,67;217,64,66;228,69,64;234,69,62;246,77,60;251,73,58;263,69,56;272,59,53;283,53,51;297,43,48;306,38,46;315,29,43;321,23,41;330,17,39;346,9,37;356,6,35;365,0,33;375,0,32;386,6,31;395,15,30;410,20,29;419,29,28;434,35,28;440,44,28;449,46,28;460,59,29;471,61,30;475,65,31;484,73,35"
+   },
+   {
+    "id": "i29",
+    "type": "text",
+    "x": 1395,
+    "y": 262,
+    "w": 130,
+    "h": 24,
+    "color": "ink",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 16,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Carrow Island"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "i30",
+    "type": "text",
+    "x": 1710,
+    "y": 368,
+    "w": 100,
+    "h": 24,
+    "color": "ink",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 16,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "mainland"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "i31",
+    "type": "text",
+    "x": 1618,
+    "y": 322,
+    "w": 120,
+    "h": 21,
+    "color": "orange",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 14,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the causeway"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "i32",
+    "type": "note",
+    "x": 1310,
+    "y": 440,
+    "w": 230,
+    "h": 135,
+    "fill": "yellow",
+    "color": "ink",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 16,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Low tide twice a day:"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "nobody leaves in a storm!"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "i33",
+    "type": "note",
+    "x": 1570,
+    "y": 440,
+    "w": 220,
+    "h": 135,
+    "fill": "pink",
+    "color": "ink",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 16,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "What if Mara read the entry years ago?"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "on-ch1",
+    "type": "chapter",
+    "docId": "ch1",
+    "x": 90,
+    "y": 742,
+    "w": 235,
+    "h": 112
+   },
+   {
+    "id": "on-ch2",
+    "type": "chapter",
+    "docId": "ch2",
+    "x": 420,
+    "y": 742,
+    "w": 235,
+    "h": 112
+   },
+   {
+    "id": "on-ch3",
+    "type": "chapter",
+    "docId": "ch3",
+    "x": 750,
+    "y": 742,
+    "w": 235,
+    "h": 112
+   },
+   {
+    "id": "on-ch4",
+    "type": "chapter",
+    "docId": "ch4",
+    "x": 1080,
+    "y": 742,
+    "w": 235,
+    "h": 112
+   },
+   {
+    "id": "i34",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-ch1"
+    },
+    "to": {
+     "item": "on-ch2"
+    },
+    "label": "",
+    "color": "blue",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i35",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-ch2"
+    },
+    "to": {
+     "item": "on-ch3"
+    },
+    "label": "",
+    "color": "blue",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i36",
+    "type": "link",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "from": {
+     "item": "on-ch3"
+    },
+    "to": {
+     "item": "on-ch4"
+    },
+    "label": "",
+    "color": "blue",
+    "size": 2,
+    "dash": false,
+    "arrows": "end",
+    "curve": "straight"
+   },
+   {
+    "id": "i37",
+    "type": "note",
+    "x": 1450,
+    "y": 742,
+    "w": 330,
+    "h": 100,
+    "fill": "blue",
+    "color": "ink",
+    "align": "left",
+    "fontFamily": "Segoe Print, cursive",
+    "fontSize": 16,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Midpoint: the ledger is found."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "From here Mara has to choose."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "cards.json": {
+  "version": 1,
+  "kinds": {
+   "character": {
+    "color": "orange",
+    "fields": [
+     {
+      "id": "role"
+     },
+     {
+      "id": "appearance"
+     },
+     {
+      "id": "personality"
+     },
+     {
+      "id": "goal"
+     },
+     {
+      "id": "background"
+     },
+     {
+      "id": "notes"
+     }
+    ]
+   },
+   "place": {
+    "color": "green",
+    "fields": [
+     {
+      "id": "description"
+     },
+     {
+      "id": "atmosphere"
+     },
+     {
+      "id": "notes"
+     }
+    ]
+   },
+   "item": {
+    "color": "blue",
+    "fields": [
+     {
+      "id": "description"
+     },
+     {
+      "id": "meaning"
+     },
+     {
+      "id": "notes"
+     }
+    ]
+   },
+   "event": {
+    "color": "purple",
+    "fields": [
+     {
+      "id": "when"
+     },
+     {
+      "id": "description"
+     },
+     {
+      "id": "consequences"
+     },
+     {
+      "id": "notes"
+     }
+    ]
+   }
+  },
+  "cards": [
+   {
+    "id": "c-mara",
+    "kind": "character",
+    "name": "Mara Vane",
+    "aliases": [
+     "Mara"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "role": "Keeper of Carrow Light since her father died",
+     "personality": "Practical and stubborn. Hides a hurt behind work.",
+     "goal": "To keep the light burning, and to be asked why she stayed."
+    },
+    "sources": [
+     {
+      "field": "role",
+      "docId": "ch3",
+      "quote": "“Somebody had to,” said Mara"
+     },
+     {
+      "field": "personality",
+      "docId": "ch3",
+      "quote": "took the bag from him before he could refuse"
+     }
+    ]
+   },
+   {
+    "id": "c-tomas",
+    "kind": "character",
+    "name": "Tomas Vane",
+    "aliases": [
+     "Tomas"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "role": "Her brother, back after eleven years in the city",
+     "appearance": "Tall, grey eyes, a coat too thin for the season",
+     "goal": "To learn what happened on the fourth of March"
+    },
+    "sources": [
+     {
+      "field": "role",
+      "docId": "ch1",
+      "quote": "Tomas had been gone eleven years"
+     },
+     {
+      "field": "appearance",
+      "docId": "ch3",
+      "quote": "a tall man in a coat too thin for the season"
+     }
+    ]
+   },
+   {
+    "id": "c-edmund",
+    "kind": "character",
+    "name": "Edmund Vane",
+    "aliases": [],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "role": "Their father, keeper for thirty years",
+     "background": "Let the lamp go out on the night of the wreck and told only the ledger"
+    },
+    "sources": [
+     {
+      "field": "background",
+      "docId": "ch4",
+      "quote": "Lamp out from two until four. God forgive me."
+     }
+    ]
+   },
+   {
+    "id": "c-pell",
+    "kind": "character",
+    "name": "Old Pell",
+    "aliases": [
+     "Pell"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "role": "Boatman. The only witness of that night",
+     "appearance": "Three fingers on the left hand"
+    },
+    "sources": [
+     {
+      "field": "appearance",
+      "docId": "ch2",
+      "quote": "with the three fingers the winch had left him"
+     }
+    ]
+   },
+   {
+    "id": "c-light",
+    "kind": "place",
+    "name": "Carrow Light",
+    "aliases": [
+     "the lighthouse"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "description": "A hundred and twelve steps, a brass lamp, a green beam"
+    },
+    "sources": [
+     {
+      "field": "description",
+      "docId": "ch1",
+      "quote": "She climbed the hundred and twelve steps to the lamp room"
+     }
+    ]
+   },
+   {
+    "id": "c-cause",
+    "kind": "place",
+    "name": "The causeway",
+    "aliases": [],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "description": "A spine of stones, dry twice a day"
+    },
+    "sources": []
+   },
+   {
+    "id": "c-ledger",
+    "kind": "item",
+    "name": "The ledger",
+    "aliases": [
+     "the log"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "description": "Edmund's log, in a hand almost like a code",
+     "meaning": "Proof that the wreck was no accident of weather"
+    },
+    "sources": [
+     {
+      "field": "description",
+      "docId": "ch4",
+      "quote": "Their father had kept the log in a hand so small it was almost a code"
+     }
+    ]
+   },
+   {
+    "id": "c-wreck",
+    "kind": "event",
+    "name": "Wreck of the Halcyon",
+    "aliases": [
+     "the Halcyon"
+    ],
+    "workId": "book",
+    "image": null,
+    "fields": {
+     "when": "The fourth of March, eleven years ago",
+     "consequences": "Eleven men lost. Tomas leaves within the week."
+    },
+    "sources": [
+     {
+      "field": "consequences",
+      "docId": "ch5",
+      "quote": "eleven men, and the lamp dark above them"
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch1.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tThe letter had come on the supply boat, folded twice and smelling of tar. Mara read it standing in the doorway, with the wind tugging at the page as if it wanted the news for itself. "
+     },
+     {
+      "type": "text",
+      "text": "Her brother was coming home.",
+      "marks": [
+       {
+        "type": "italic"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tShe climbed the hundred and twelve steps to the lamp room before she let herself think about it. Up there the world made sense: brass to polish, wicks to trim, the slow green sweep of the beam across the water. Down below, the island was all rock and gulls and the long silence her father had left behind."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tTomas had been gone eleven years. He had received every one of her letters, she supposed, though he had answered only three. The last one had said nothing at all except that the city was loud and that he was well, which she had not believed then and did not believe now."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tBy the time the light was lit the sea had turned the colour of slate. Mara sat on the gallery with her knees drawn up and watched the mainland lamps come on one by one, small and steady, like a row of people waiting for someone to arrive."
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch2.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tThe causeway showed itself twice a day, a crooked spine of stones that the tide covered and uncovered without hurry. Old Pell said you could walk it in forty minutes if you were young and in a mood to be foolish."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tMara was neither, but she walked it anyway."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tPell was mending nets on the slip. He raised his left hand to her, with the three fingers the winch had left him, and went on working with the other. “Wind is going round to the north,” he said. “Your brother picked a week for it.”"
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch3.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tHe came in on the evening boat after all, a tall man in a coat too thin for the season, carrying a single bag and looking at the lighthouse as if he had expected it to be smaller."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tHis grey eyes went over the roof, the rail, the new glass in the lantern, and came to Mara last."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\t“You kept the light,” said Tomas."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\t“Somebody had to,” said Mara, and took the bag from him before he could refuse."
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch4.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tTheir father had kept the log in a hand so small it was almost a code. Edmund Vane had written down everything: the oil, the wind, the names of ships, the price of a pane of glass."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tTomas read by the stove until his brown eyes watered. Mara watched him turn the pages and did not tell him which one she had never been able to read twice."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tThe entry for the fourth of March was one line long. Lamp out from two until four. God forgive me."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tPell came in without knocking and held his hands to the stove, all ten fingers red with cold. “So you found it,” he said."
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch5.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tFor three days the island disappeared. Mara rang the bell on the hour, and Tomas, who had sworn he had forgotten how, took the nights."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tOn the second evening Pell told them about the Halcyon: eleven men, and the lamp dark above them."
+     }
+    ]
+   }
+  ]
+ },
+ "content/ch6.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": []
+   }
+  ]
+ },
+ "content/ch7.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": []
+   }
+  ]
+ },
+ "content/ideas.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "Fresnel lens, first order. Check how long a wick lasted in 1890s lamps."
+     }
+    ]
+   }
+  ]
+ },
+ "content/st1.json": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "\tEvery clock in the shop told a different time, and Mr. Aldous believed all of them."
+     }
+    ]
+   }
+  ]
+ },
+ "notes/ch1.json": "<p><strong>Mara</strong> — 34, keeper since her father died. Practical, stubborn, talks to the gulls.</p><p><strong>Tomas</strong> — 38, left at 27. Works for a shipping office in the city.</p><p>Keep the letter itself offstage until chapter 4.</p>",
+ "project.json": {
+  "schemaVersion": 1,
+  "title": "My Books",
+  "createdAt": "2026-12-01T09:00:00.000Z",
+  "updatedAt": "2026-12-01T09:00:00.000Z",
+  "tree": [
+   {
+    "id": "book",
+    "type": "folder",
+    "title": "The Keeper's Daughter",
+    "children": [
+     {
+      "id": "part1",
+      "type": "folder",
+      "title": "Part One: The Island",
+      "children": [
+       {
+        "id": "ch1",
+        "type": "document",
+        "title": "The Lamp Room",
+        "synopsis": "Mara keeps the light alone. A letter: Tomas is coming home after eleven years.",
+        "children": []
+       },
+       {
+        "id": "ch2",
+        "type": "document",
+        "title": "Low Tide",
+        "synopsis": "Mara walks the causeway to the village. Pell warns her about the weather.",
+        "children": []
+       },
+       {
+        "id": "ch3",
+        "type": "document",
+        "title": "The Boat",
+        "synopsis": "Tomas arrives. Neither of them knows what to say.",
+        "children": []
+       },
+       {
+        "id": "ch4",
+        "type": "document",
+        "title": "What the Ledger Said",
+        "synopsis": "Tomas finds their father's log and the entry for the night of the wreck.",
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": "part2",
+      "type": "folder",
+      "title": "Part Two: The Mainland",
+      "children": [
+       {
+        "id": "ch5",
+        "type": "document",
+        "title": "Fog",
+        "synopsis": "Cut off by fog. Old quarrels come back.",
+        "children": []
+       },
+       {
+        "id": "ch6",
+        "type": "document",
+        "title": "The Storm Signal",
+        "synopsis": "A ship in trouble; the lamp fails at the worst moment.",
+        "children": []
+       },
+       {
+        "id": "ch7",
+        "type": "document",
+        "title": "Landfall",
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": "cv1",
+      "type": "canvas",
+      "title": "Story map",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "stories",
+    "type": "folder",
+    "title": "Short Stories",
+    "children": [
+     {
+      "id": "st1",
+      "type": "document",
+      "title": "The Clockmaker of Wren Street",
+      "synopsis": "A shop where every clock is right.",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "ideas",
+    "type": "document",
+    "title": "Ideas and research",
+    "children": []
+   }
+  ],
+  "trash": [],
+  "settings": {
+   "fontFamily": "Georgia",
+   "fontSize": 18,
+   "lineHeight": 1.6,
+   "editorWidth": 700,
+   "typewriterMode": false,
+   "notesFontSize": 13
+  }
+ }
+}

@@ -15,14 +15,18 @@ import { useFrameDim } from '@renderer/lib/frame-dim'
 
 type TabId = 'appearance' | 'typography' | 'export' | 'saving' | 'ai' | 'spell' | 'update'
 
-const TABS: Array<{ id: TabId; labelKey: TranslationKey }> = [
+/**
+ * `desktop`: makes no sense in a web page. Elements marked with data-desktop are
+ * hidden by the browser demo (site/demo) and mean nothing in the program.
+ */
+const TABS: Array<{ id: TabId; labelKey: TranslationKey; desktop?: boolean }> = [
   { id: 'appearance', labelKey: 'settings.tabAppearance' },
   { id: 'typography', labelKey: 'settings.tabTypography' },
   { id: 'export', labelKey: 'settings.tabExport' },
   { id: 'saving', labelKey: 'settings.tabSaving' },
   { id: 'ai', labelKey: 'settings.tabAi' },
-  { id: 'spell', labelKey: 'settings.tabSpell' },
-  { id: 'update', labelKey: 'settings.tabUpdate' }
+  { id: 'spell', labelKey: 'settings.tabSpell', desktop: true },
+  { id: 'update', labelKey: 'settings.tabUpdate', desktop: true }
 ]
 
 /** Global application settings screen (stored in userData). */
@@ -90,6 +94,7 @@ export function SettingsDialog({
               <button
                 key={tabDef.id}
                 type="button"
+                data-desktop={tabDef.desktop}
                 className={tab === tabDef.id ? 'settings__nav-item is-active' : 'settings__nav-item'}
                 onClick={() => setTab(tabDef.id)}
               >
@@ -147,7 +152,7 @@ export function SettingsDialog({
                   </div>
                 </section>
 
-                <section className="settings__section">
+                <section className="settings__section" data-desktop>
                   <h3 className="settings__heading">{t('settings.tabAi')}</h3>
                   <p className="settings__note">{t('settings.assistantNote')}</p>
                   <label className="settings__field settings__field--switch">

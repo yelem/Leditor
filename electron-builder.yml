@@ -25,6 +25,7 @@ files:
   - '!**/CLAUDE.md'
   - '!**/CLAUDE.local.md'
   - '!docs/**'
+  - '!site/**'
   - '!.github/**'
   # Earlier builds: only the folder of the current one is left out by itself.
   - '!dist/**'
@@ -35,7 +36,7 @@ files:
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,FEATURES.md,BUILD-MAC.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.site.json}'
   - '!book-editor-spec.md'
 # Project extension association. On macOS a .bookproj is a package (folder),
 # so isPackage: true makes double-click open the app.
