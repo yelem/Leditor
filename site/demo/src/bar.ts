@@ -22,6 +22,8 @@ const WORDS: Record<UiLanguage, { note: string; reset: string; download: string 
 }
 
 export async function showBar(): Promise<void> {
+  // The page around tells it itself (site/home).
+  const framed = new URLSearchParams(location.search).has('framed')
   const bar = document.createElement('div')
   bar.className = 'demo-bar'
   const note = document.createElement('span')
@@ -33,7 +35,7 @@ export async function showBar(): Promise<void> {
   download.target = '_blank'
   download.rel = 'noopener'
   bar.append(note, reset, download)
-  document.body.prepend(bar)
+  if (!framed) document.body.prepend(bar)
 
   const speak = async (): Promise<void> => {
     const { language } = await getSettings()
@@ -45,6 +47,9 @@ export async function showBar(): Promise<void> {
   }
   await speak()
   whenUsed(IpcChannels.settingsSet, () => void speak())
+
+  // The page around asks before it loads the demo again.
+  whenUsed(IpcChannels.documentSave, () => (document.documentElement.dataset.touched = ''))
 
   // Playing with the sample is not worth a question; a book of one's own is.
   whenUsed(IpcChannels.projectImport, () =>

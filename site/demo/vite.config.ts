@@ -52,6 +52,6 @@ export default defineConfig({
       { find: '@shared', replacement: resolve(REPO, 'src/shared') }
     ]
   },
-  build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0 },
+  build: { outDir: '../dist/demo', emptyOutDir: true, assetsInlineLimit: 0 },
   plugins: [react(), csp]
 })

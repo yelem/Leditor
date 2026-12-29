@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leditor, a free program for writing books</title>
+    <meta name="description" content="Chapters, notes, character cards and a story map in one place. Free and open source, for Windows, macOS and Linux. Try it in the browser." />
+    <link rel="icon" href="./src/favicon.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <!-- The sea from the novel in the demo: a light on an island. -->
+    <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="sky-top" /><stop offset=".62" class="sky-mid" /><stop offset="1" class="sky-low" />
+        </linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="sea-top" /><stop offset="1" class="sea-low" />
+        </linearGradient>
+        <linearGradient id="ray" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#ffe6ad" stop-opacity=".55" /><stop offset="1" stop-color="#ffe6ad" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".9" /><stop offset="1" stop-color="#ffe9b8" stop-opacity="0" /></radialGradient>
+      </defs>
+      <rect width="1600" height="720" fill="url(#sky)" />
+      <g class="stars">
+        <circle cx="120" cy="150" r="1.6" /><circle cx="260" cy="70" r="1.2" /><circle cx="410" cy="190" r="1.4" /><circle cx="560" cy="60" r="1.7" />
+        <circle cx="700" cy="140" r="1.1" /><circle cx="850" cy="80" r="1.5" /><circle cx="1010" cy="170" r="1.2" /><circle cx="1150" cy="60" r="1.6" />
+        <circle cx="1290" cy="130" r="1.2" /><circle cx="1530" cy="90" r="1.5" /><circle cx="60" cy="330" r="1.2" /><circle cx="1560" cy="300" r="1.3" />
+      </g>
+      <path class="hills" d="M0 690 Q160 640 330 672 T700 684 T1080 676 T1600 690 V720 H0Z" />
+      <rect y="712" width="1600" height="288" fill="url(#sea)" />
+      <g class="waves">
+        <path d="M60 752h40M190 770h70M20 806h110M330 790h60M480 762h36M560 812h120M760 776h50M880 742h30M930 806h90M1090 764h44M1180 806h120M1370 792h60M1500 818h90M120 866h180M420 880h110M700 868h200M1040 878h150M1330 870h200M250 936h260M640 946h180M960 938h280M1390 946h170" />
+      </g>
+      <g class="beam"><path d="M1546 470 L240 200 L240 520 Z" fill="url(#ray)" /></g>
+      <path class="island" d="M1310 746 Q1372 706 1430 694 Q1476 646 1546 642 Q1600 644 1640 676 V764 Q1470 776 1310 746Z" />
+      <path class="tower" d="M1526 648 L1534 492 H1558 L1566 648Z M1527 492 h38 v-7 h-38z M1535 485 v-28 h22 v28z M1530 457 L1546 440 L1562 457z M1484 652 v-24 l17 -13 l17 13 v24z" />
+      <circle class="lamp" cx="1546" cy="470" r="60" fill="url(#glow)" />
+    </svg>
+
+    <header class="top">
+      <h1><img src="./src/icon.png" alt="" width="26" height="26" /> Leditor</h1>
+      <p data-t="tagline"></p>
+      <label class="lang">
+        <span class="hidden" data-t="language"></span>
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="uk">Українська</option>
+          <option value="ru">Русский</option>
+        </select>
+      </label>
+    </header>
+
+    <main class="desk">
+      <section class="win win--app" id="app" aria-label="Leditor">
+        <div class="win__bar">
+          <button type="button" class="win__btn win__btn--close" data-close data-label="close"></button>
+          <button type="button" class="win__btn win__btn--max" data-max data-label="maximize"></button>
+          <p class="win__note"><span data-t="demoNote"></span> <button type="button" id="again" data-t="again"></button></p>
+        </div>
+        <div class="win__body" id="screen"></div>
+        <span class="win__grip" data-grip aria-hidden="true"></span>
+      </section>
+
+      <section class="win win--get" id="get" aria-labelledby="get-title" hidden>
+        <div class="win__bar">
+          <button type="button" class="win__btn win__btn--close" data-close data-label="close"></button>
+          <h2 class="win__note" id="get-title" data-t="download"></h2>
+        </div>
+        <div class="win__body get">
+          <ul id="files"></ul>
+          <p data-t="unsigned"></p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="dock" data-label="links">
+      <button type="button" data-open="app"><img src="./src/icon.png" alt="" /><span>Leditor</span></button>
+      <button type="button" data-open="get" class="dock__get">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14" /></svg><span data-t="download"></span>
+      </button>
+      <a href="https://github.com/yelem/Leditor">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="is-filled"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.26-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.39.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg><span>GitHub</span>
+      </a>
+      <a href="https://donatello.to/yehor_lem" class="dock__thanks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.6C19.5 15.400 12 20 12 20Z" /></svg><span data-t="support"></span>
+      </a>
+    </nav>
+  </body>
+</html>

@@ -26,7 +26,7 @@ async function visit({ name, fn, query = '', context = {} }) {
   page.setDefaultTimeout(8000)
   page.on('pageerror', (e) => fails.push(`page error: ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && fails.push(`console: ${m.text()}`))
-  page.on('request', (r) => !/^(blob:|data:)/.test(r.url()) && !r.url().startsWith(server.url.replace('demo/', '')) && fails.push(`asked for ${r.url()}`))
+  page.on('request', (r) => !/^(blob:|data:)/.test(r.url()) && !r.url().startsWith(server.home) && fails.push(`asked for ${r.url()}`))
   const eq = (a, b, what) => JSON.stringify(a) !== JSON.stringify(b) && fails.push(`${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`)
   const ok = (v, what) => !v && fails.push(what)
   try {
@@ -223,6 +223,8 @@ run('export-window', async ({ page, eq }) => {
 run('open-lists-projects', async ({ page, eq }) => {
   await page.evaluate(() => window.api.project.create())
   const opened = page.evaluate(async () => (await window.api.project.open()).manifest.title)
+  // The visit may end before the answer: then the click is what is reported.
+  opened.catch(() => undefined)
   await page.locator('.demo-pick button', { hasText: 'My Books' }).click()
   eq(await opened, 'My Books', 'the chosen one')
 })

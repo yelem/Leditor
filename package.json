@@ -41,7 +41,8 @@
     "test:ai": "node tests/ai-unit/run.mjs",
     "demo:dev": "vite -c site/demo/vite.config.ts",
     "demo:build": "vite build -c site/demo/vite.config.ts",
-    "test:demo": "npm run demo:build && node site/demo/tests/demo.mjs"
+    "site:build": "vite build -c site/home/vite.config.ts && npm run demo:build",
+    "test:demo": "npm run site:build && node site/demo/tests/demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

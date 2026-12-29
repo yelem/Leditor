@@ -9,5 +9,5 @@
     "types": ["node", "vite/client"],
     "resolveJsonModule": true
   },
-  "include": ["site/demo/src/**/*", "site/demo/vite.config.ts", "src/preload/index.d.ts"]
+  "include": ["site/demo/src/**/*", "site/home/src/**/*", "site/home/vite.config.ts", "site/demo/vite.config.ts", "src/preload/index.d.ts"]
 }
