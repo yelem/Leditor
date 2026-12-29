@@ -7,3 +7,5 @@
 
 # Files as other programs wrote them: byte for byte.
 tests/import-fixtures/* -text
+# Sample documents, not code: keep them out of the language statistics.
+tests/import-fixtures/** linguist-vendored -linguist-detectable
