@@ -174,7 +174,7 @@ test('a stream that ends without response.completed is an error', async () => {
   replies.push(() => ok([{ type: 'response.output_text.delta', delta: 'Част' }]))
   await assert.rejects(
     new ChatGptPlanProvider('p1', 'gpt-x').chat([{ role: 'user', content: 'hi' }]),
-    /connection broke|оборвалось|обірвалося/i
+    /connection was lost|оборвалось|обірвалося/i
   )
 })
 

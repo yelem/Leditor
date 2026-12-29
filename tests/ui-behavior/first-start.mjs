@@ -145,7 +145,7 @@ await run('without-the-assistant', async ({ ok, eq }) => {
     eq(await page.locator('.palette__item').count(), 0, `commands for "${word}"`)
   }
   await page.keyboard.press('Escape')
-  for (const [name, command] of [['settings', 'Settings'], ['shortcuts', 'Keyboard shortcuts'], ['kinds', 'Kinds of cards']]) {
+  for (const [name, command] of [['settings', 'Settings'], ['shortcuts', 'Keyboard shortcuts'], ['kinds', 'Card types']]) {
     await page.keyboard.press('Control+KeyP')
     await page.fill('.palette__input', command)
     await wait(150)

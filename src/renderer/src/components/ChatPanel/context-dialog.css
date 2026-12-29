@@ -25,6 +25,11 @@
   margin: 0;
 }
 
+.assist__head .settings__minor-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* --- Chapters --- */
 .assist__tree {
   flex: 1 1 auto;

@@ -365,7 +365,7 @@ function CardForm({ card, places, onChange, onSubmit }: CardFormProps): JSX.Elem
               placeholder={t('card.aliasesHint')}
               onChange={(e) => {
                 setAliases(e.target.value)
-                patch({ aliases: [...new Set(e.target.value.split(',').map((a) => a.trim()).filter(Boolean))] })
+                patch({ aliases: [...new Set(e.target.value.split(/[,，、]/).map((a) => a.trim()).filter(Boolean))] })
               }}
             />
           </label>
