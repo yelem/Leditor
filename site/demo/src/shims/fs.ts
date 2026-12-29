@@ -93,7 +93,19 @@ async function stat(path: string): Promise<{
 }
 
 async function rename(from: string, to: string): Promise<void> {
-  // Only files are renamed by the program (atomic writes).
+  const [source, target] = [clean(from), clean(to)]
+  if (dirs.has(source)) {
+    if (files.has(target) || children(target).length > 0) throw fail('ENOTEMPTY', 'rename', to)
+    if (!dirs.has(parent(target))) throw fail('ENOENT', 'rename', to)
+    for (const list of [files, dirs] as Map<string, unknown>[]) {
+      for (const [path, value] of [...list]) {
+        if (path !== source && !inside(path, source)) continue
+        list.delete(path)
+        list.set(target + path.slice(source.length), value)
+      }
+    }
+    return
+  }
   const file = getFile(from, 'rename')
   if (!dirs.has(parent(clean(to)))) throw fail('ENOENT', 'rename', to)
   if (dirs.has(clean(to))) throw fail('EISDIR', 'rename', to)
@@ -161,6 +173,10 @@ export const promises = {
   stat,
   rename,
   rm,
+  rmdir: async (path: string): Promise<void> => {
+    if (children(clean(path)).length > 0) throw fail('ENOTEMPTY', 'rmdir', path)
+    await rm(path, { recursive: true })
+  },
   readdir,
   copyFile,
   /** The same bytes under two names: files are replaced here, never changed in place. */

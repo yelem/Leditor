@@ -1,34 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { BackupInfo, BackupReason } from '@shared/backup-types'
+import type { BackupInfo } from '@shared/backup-types'
 import { useProject, useSettings } from '@renderer/store'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
-import { LANGUAGE_LOCALES, type TranslationKey } from '@shared/i18n'
+import { LANGUAGE_LOCALES } from '@shared/i18n'
 import { useT } from '@renderer/lib/i18n'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
+import { REASON_KEYS, formatDate } from './backup-text'
 import './backups.css'
 import { Icon } from '@renderer/components/common/Icon'
 import { useFrameDim } from '@renderer/lib/frame-dim'
-
-const REASON_KEYS: Record<BackupReason, TranslationKey> = {
-  open: 'backups.reasonOpen',
-  close: 'backups.reasonClose',
-  interval: 'backups.reasonInterval',
-  manual: 'backups.reasonManual',
-  'pre-restore': 'backups.reasonPreRestore'
-}
-
-function formatDate(iso: string, locale: string): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return d.toLocaleString(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
 
 export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
@@ -41,6 +22,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [confirmRestore, setConfirmRestore] = useState<BackupInfo | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<BackupInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
@@ -56,14 +38,16 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
     }
   }, [projectPath])
 
+  useEffect(() => void reload(), [reload])
+
+  const asking = confirmRestore !== null || confirmDelete !== null
   useEffect(() => {
-    void reload()
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !asking) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [reload, onClose])
+  }, [onClose, asking])
 
   const handleSnapshot = async (): Promise<void> => {
     if (!projectPath) return
@@ -157,7 +141,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
                       type="button"
                       className="backups__btn backups__btn--danger"
                       disabled={busy}
-                      onClick={() => void handleDelete(b.id)}
+                      onClick={() => setConfirmDelete(b)}
                       title={t('backups.deleteTitle')}
                     >
                       <Icon name="trash" size={14} />
@@ -191,6 +175,20 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
           confirmLabel={t('backups.restore')}
           onConfirm={() => void doRestore(confirmRestore.id)}
           onCancel={() => setConfirmRestore(null)}
+        />
+      )}
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title={t('backups.deleteTitle')}
+          message={t('backups.deleteConfirm', { date: formatDate(confirmDelete.createdAt, locale) })}
+          confirmLabel={t('common.delete')}
+          danger
+          onConfirm={() => {
+            setConfirmDelete(null)
+            void handleDelete(confirmDelete.id)
+          }}
+          onCancel={() => setConfirmDelete(null)}
         />
       )}
     </div>

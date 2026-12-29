@@ -6,29 +6,89 @@
  * when the app quits (see snapshotOnQuitIfNeeded).
  */
 
-import { dialog, ipcMain, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, type BrowserWindow } from 'electron'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
 import { IpcChannels } from '@shared/ipc-contract'
-import type { BackupInfo, BackupReason } from '@shared/backup-types'
-import type { ProjectManifest } from '@shared/project-types'
+import type {
+  BackupInfo,
+  BackupReason,
+  ChapterVersion,
+  RecoverableProject,
+  RestoreResult
+} from '@shared/backup-types'
+import { type DocumentContent, type OpenProjectResult, PROJECT_EXTENSION } from '@shared/project-types'
 import type { GlobalSettings } from '@shared/settings-types'
 import { getSettings, saveSettings, withSettingsLock } from '../services/settings'
-import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot } from '../services/backup'
+import {
+  type BackupPlaces,
+  type CopiesOf,
+  backupPlaces,
+  chapterVersion,
+  chapterVersions,
+  copiesOf,
+  createSnapshot,
+  deleteSnapshot,
+  listSnapshots,
+  projectsIn,
+  recoverProject,
+  restoreSnapshot
+} from '../services/backup'
 import { withLock } from '../services/lock'
-import { assertProject } from '../services/allowed-paths'
+import { assertProject, rememberProject, unreadableProjects } from '../services/allowed-paths'
 import { tMain } from '../i18n'
 
 let currentProjectPath: string | null = null
 
+/** Copies outside the projects: they stay when a project folder is deleted. */
+const spareRoot = (): string => join(app.getPath('userData'), 'backups')
+
+/** Where the copies of a project are written. */
+async function placesOf(projectPath: string): Promise<BackupPlaces> {
+  const { backup } = await getSettings()
+  return backupPlaces(projectPath, backup.customLocation, backup.spare ? spareRoot() : null)
+}
+
+/** Where they are looked for: also where they went before the settings changed. */
+async function allPlacesOf(projectPath: string): Promise<BackupPlaces> {
+  const { backup } = await getSettings()
+  const usual = backupPlaces(projectPath, '', spareRoot())
+  return backup.customLocation ? [...backupPlaces(projectPath, backup.customLocation, null), ...usual] : usual
+}
+
 /** Snapshot under the project lock: never copy files mid-mutation. */
-function lockedSnapshot(
-  projectPath: string,
-  reason: BackupReason,
-  maxBackups: number,
-  customLocation: string
-): Promise<BackupInfo> {
-  return withLock(projectPath, () =>
-    createSnapshot(projectPath, reason, maxBackups, customLocation)
-  )
+async function lockedSnapshot(projectPath: string, reason: BackupReason): Promise<BackupInfo | null> {
+  const places = await placesOf(projectPath)
+  return withLock(projectPath, () => createSnapshot(projectPath, reason, places))
+}
+
+/** What the renderer was offered to recover, by key. */
+let offered = new Map<string, CopiesOf>()
+
+/** Projects with copies outside their folder, and those that could not be opened. */
+async function findRecoverable(): Promise<Map<string, CopiesOf>> {
+  const { backup } = await getSettings()
+  const found = [
+    ...(await projectsIn(spareRoot())),
+    ...(backup.customLocation ? await projectsIn(backup.customLocation) : [])
+  ]
+  const paths = new Set([...unreadableProjects(), ...found.map((p) => p.projectPath).filter(Boolean)])
+  for (const path of paths) {
+    const inside = await copiesOf(backupPlaces(path, '', null)[0], path)
+    if (inside) found.push(inside)
+  }
+  const projects = new Map<string, CopiesOf>()
+  for (const one of found) {
+    const key = one.projectPath || one.places[0]
+    const known = projects.get(key)
+    if (!known) {
+      projects.set(key, one)
+      continue
+    }
+    known.places.push(...one.places)
+    known.copies = await listSnapshots(known.places)
+  }
+  return projects
 }
 
 /** Store the snapshots folder ('' = inside the project). */
@@ -65,7 +125,7 @@ export function registerBackupIpc(getWindow: () => BrowserWindow | null): void {
     currentProjectPath = assertProject(projectPath)
     const { backup } = await getSettings()
     if (backup.onOpen) {
-      await lockedSnapshot(projectPath, 'open', backup.maxBackups, backup.customLocation)
+      await lockedSnapshot(projectPath, 'open')
     }
   })
 
@@ -73,38 +133,88 @@ export function registerBackupIpc(getWindow: () => BrowserWindow | null): void {
     assertProject(projectPath)
     const { backup } = await getSettings()
     if (backup.onClose) {
-      await lockedSnapshot(projectPath, 'close', backup.maxBackups, backup.customLocation)
+      await lockedSnapshot(projectPath, 'close')
     }
     if (currentProjectPath === projectPath) currentProjectPath = null
   })
 
   ipcMain.handle(
     IpcChannels.backupSnapshot,
-    async (_event, projectPath: string, reason: BackupReason): Promise<BackupInfo> => {
-      assertProject(projectPath)
-      const { backup } = await getSettings()
-      return lockedSnapshot(projectPath, reason, backup.maxBackups, backup.customLocation)
-    }
+    async (_event, projectPath: string, reason: BackupReason): Promise<BackupInfo | null> =>
+      lockedSnapshot(assertProject(projectPath), reason)
   )
 
   ipcMain.handle(IpcChannels.backupList, async (_event, projectPath: string): Promise<BackupInfo[]> => {
-    const { backup } = await getSettings()
-    return listSnapshots(assertProject(projectPath), backup.customLocation)
+    return listSnapshots(await allPlacesOf(assertProject(projectPath)))
   })
 
   ipcMain.handle(
     IpcChannels.backupRestore,
-    async (_event, projectPath: string, id: string): Promise<ProjectManifest> => {
-      const { backup } = await getSettings()
-      return withLock(assertProject(projectPath), () =>
-        restoreSnapshot(projectPath, id, backup.maxBackups, backup.customLocation)
-      )
+    async (_event, projectPath: string, id: string): Promise<RestoreResult> => {
+      const from = await allPlacesOf(assertProject(projectPath))
+      const to = await placesOf(projectPath)
+      return withLock(projectPath, () => restoreSnapshot(projectPath, id, from, to))
     }
   )
 
   ipcMain.handle(IpcChannels.backupDelete, async (_event, projectPath: string, id: string) => {
-    const { backup } = await getSettings()
-    return deleteSnapshot(assertProject(projectPath), id, backup.customLocation)
+    return deleteSnapshot(await allPlacesOf(assertProject(projectPath)), id)
+  })
+
+  ipcMain.handle(
+    IpcChannels.backupVersions,
+    async (_event, projectPath: string, nodeId: string): Promise<ChapterVersion[]> =>
+      chapterVersions(assertProject(projectPath), await allPlacesOf(projectPath), nodeId)
+  )
+
+  ipcMain.handle(
+    IpcChannels.backupVersion,
+    async (_event, projectPath: string, id: string, nodeId: string): Promise<DocumentContent> =>
+      chapterVersion(await allPlacesOf(assertProject(projectPath)), id, nodeId)
+  )
+
+  ipcMain.handle(IpcChannels.backupRecoverable, async (): Promise<RecoverableProject[]> => {
+    offered = await findRecoverable()
+    return [...offered]
+      .map(([key, { title, projectPath, copies, places }]) => ({
+        key,
+        title,
+        projectPath,
+        copies,
+        removable: places.some((place) => place.startsWith(spareRoot()))
+      }))
+      .sort((a, b) => (a.copies[0].id < b.copies[0].id ? 1 : -1))
+  })
+
+  ipcMain.handle(
+    IpcChannels.backupRecover,
+    async (_event, key: string, id: string): Promise<(OpenProjectResult & { damaged: string[] }) | null> => {
+      const from = offered.get(key)
+      if (!from) throw new Error(tMain('main.errSnapshotMissing'))
+      const name = from.title.replace(/[\u0000-\u001f<>:"/\\|?*]+/g, ' ').trim() || tMain('main.dlgDefaultProjectName')
+      const options = {
+        title: tMain('main.dlgRecover'),
+        buttonLabel: tMain('main.dlgCreate'),
+        defaultPath: join(app.getPath('documents'), `${tMain('main.recoveredName', { name })}${PROJECT_EXTENSION}`),
+        filters: [{ name: tMain('main.dlgProjectFilter'), extensions: ['bookproj'] }]
+      }
+      const win = getWindow()
+      const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) return null
+      const projectPath = result.filePath.endsWith(PROJECT_EXTENSION)
+        ? result.filePath
+        : `${result.filePath}${PROJECT_EXTENSION}`
+      const { manifest, damaged } = await recoverProject(from, id, projectPath)
+      rememberProject(projectPath)
+      return { projectPath, manifest, damaged }
+    }
+  )
+
+  // Only the program's own folder: copies elsewhere are the user's files.
+  ipcMain.handle(IpcChannels.backupForget, async (_event, key: string): Promise<void> => {
+    for (const place of offered.get(key)?.places ?? []) {
+      if (place.startsWith(spareRoot())) await fs.rm(place, { recursive: true, force: true })
+    }
   })
 }
 
@@ -120,7 +230,7 @@ export async function snapshotOnQuitIfNeeded(timeoutMs = 4000): Promise<void> {
   try {
     const { backup } = await getSettings()
     if (!backup.onClose) return
-    const snapshot = lockedSnapshot(path, 'close', backup.maxBackups, backup.customLocation)
+    const snapshot = lockedSnapshot(path, 'close')
     await Promise.race([
       snapshot,
       new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))

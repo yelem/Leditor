@@ -74,8 +74,6 @@ export interface TypographySettings {
 export interface BackupSettings {
   /** Auto-snapshot interval in minutes (0 — off). */
   intervalMinutes: number
-  /** Maximum snapshots to keep (rotation). */
-  maxBackups: number
   /** Snapshot when a project is opened. */
   onOpen: boolean
   /** Snapshot when a project is closed. */
@@ -85,6 +83,8 @@ export interface BackupSettings {
    * Otherwise snapshots go to <customLocation>/<name>-<path hash>.
    */
   customLocation: string
+  /** Copies kept in the project also go to the program's own folder. */
+  spare: boolean
 }
 
 /** Auto-update behavior. */
@@ -129,10 +129,10 @@ export const DEFAULT_TYPOGRAPHY_SETTINGS: TypographySettings = {
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
   intervalMinutes: 10,
-  maxBackups: 20,
   onOpen: true,
   onClose: true,
-  customLocation: ''
+  customLocation: '',
+  spare: true
 }
 
 export const DEFAULT_AUTO_UPDATE_SETTINGS: AutoUpdateSettings = {

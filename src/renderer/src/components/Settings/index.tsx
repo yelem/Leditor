@@ -429,17 +429,6 @@ export function SettingsDialog({
                     />
                   </div>
 
-                  <div className="settings__field">
-                    <span className="settings__label">{t('settings.keepCopies')}</span>
-                    <NumberField
-                      value={backup.maxBackups}
-                      min={1}
-                      max={1000}
-                      suffix={t('settings.pcs')}
-                      onCommit={(v) => patch({ backup: { ...backup, maxBackups: v } })}
-                    />
-                  </div>
-
                   <label className="settings__field settings__field--switch">
                     <span>{t('settings.snapshotOnOpen')}</span>
                     <input
@@ -461,6 +450,24 @@ export function SettingsDialog({
                       onChange={(e) => patch({ backup: { ...backup, onClose: e.target.checked } })}
                     />
                   </label>
+
+                  {!backup.customLocation && (
+                    <label className="settings__field settings__field--switch">
+                      <span className="settings__label">
+                        {t('settings.spareCopies')}
+                        <span className="settings__hint">{t('settings.spareHint')}</span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="switch"
+                        checked={backup.spare}
+                        onChange={(e) => patch({ backup: { ...backup, spare: e.target.checked } })}
+                      />
+                    </label>
+                  )}
+
+                  <p className="settings__note">{t('settings.keepNote')}</p>
                 </section>
               </>
             )}

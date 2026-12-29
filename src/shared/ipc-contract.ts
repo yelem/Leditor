@@ -18,7 +18,7 @@ import type { CanvasItem, CanvasPlace } from './canvas-types'
 import type { ProjectCards, CardPlaces } from './card-types'
 import type { ProjectChatContext } from './context-selection'
 import type { GlobalSettings } from './settings-types'
-import type { BackupInfo, BackupReason } from './backup-types'
+import type { BackupInfo, BackupReason, ChapterVersion, RecoverableProject, RestoreResult } from './backup-types'
 import type {
   AiChatMessage,
   ChatMessage,
@@ -118,6 +118,15 @@ export const IpcChannels = {
   backupRestore: 'backup:restore',
   /** Delete a snapshot. */
   backupDelete: 'backup:delete',
+  /** Earlier texts of one chapter, and the text of one of them. */
+  backupVersions: 'backup:versions',
+  backupVersion: 'backup:version',
+  /** Projects that have copies outside their folder or could not be opened. */
+  backupRecoverable: 'backup:recoverable',
+  /** Make a new project out of a copy. */
+  backupRecover: 'backup:recover',
+  /** Delete the copies kept in the program's folder. */
+  backupForget: 'backup:forget',
   /** Choose the snapshots folder in a native dialog (main owns this setting). */
   backupPickLocation: 'backup:pickLocation',
   /** Put snapshots back inside the project folder. */
@@ -298,14 +307,24 @@ export interface BackupApi {
   projectOpened: (projectPath: string) => Promise<void>
   /** Notify that a project is closing (snapshot-on-close). */
   projectClosing: (projectPath: string) => Promise<void>
-  /** Take a snapshot manually / on an interval. */
-  snapshot: (projectPath: string, reason: BackupReason) => Promise<BackupInfo>
+  /** Take a snapshot manually / on an interval. Null: nothing changed since the last one. */
+  snapshot: (projectPath: string, reason: BackupReason) => Promise<BackupInfo | null>
   /** List snapshots (newest first). */
   list: (projectPath: string) => Promise<BackupInfo[]>
-  /** Restore from a snapshot; returns the restored manifest. */
-  restore: (projectPath: string, id: string) => Promise<ProjectManifest>
+  /** Restore from a snapshot. */
+  restore: (projectPath: string, id: string) => Promise<RestoreResult>
   /** Delete a snapshot. */
   delete: (projectPath: string, id: string) => Promise<void>
+  /** Earlier texts of a chapter, newest first. */
+  versions: (projectPath: string, nodeId: string) => Promise<ChapterVersion[]>
+  /** The text of a chapter in a snapshot. */
+  version: (projectPath: string, id: string, nodeId: string) => Promise<DocumentContent>
+  /** Projects that can be brought back from their copies. */
+  recoverable: () => Promise<RecoverableProject[]>
+  /** Asks where to put the project, and makes it. Null: cancelled. */
+  recover: (key: string, id: string) => Promise<(OpenProjectResult & { damaged: string[] }) | null>
+  /** Delete the copies of a project from the program's own folder. */
+  forget: (key: string) => Promise<void>
   /**
    * Choose the snapshots folder in a native dialog. Returns the saved settings
    * (unchanged when the dialog was cancelled). settings:set ignores the field:

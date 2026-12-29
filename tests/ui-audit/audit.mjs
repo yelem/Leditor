@@ -113,6 +113,8 @@ const LABELS = {
   export: t('cmd.export'),
   import: t('cmd.import'),
   backups: t('cmd.backups'),
+  versions: t('versions.title'),
+  recover: t('recover.title'),
   stats: t('cmd.stats'),
   board: t('cmd.board'),
   combined: t('cmd.combined'),
@@ -141,7 +143,9 @@ const ALLOW = [
   // Each line is still checked for clipping.
   ['wrapped', '.chat__model-item--rich'],
   // A card in the list: its name, and who it is under it.
-  ['wrapped', '.cast__row']
+  ['wrapped', '.cast__row'],
+  // An earlier version: its time, and what it is under it.
+  ['wrapped', '.versions__item']
 ]
 
 // ------------------------------------------------------------------ checks --
@@ -832,6 +836,35 @@ const STATES = [
     }
   ],
   ['backups', async () => (await command(LABELS.backups), topModal())],
+  [
+    'backups-versions',
+    async () => {
+      // A version other than the present text: one paragraph shorter.
+      const folder = path.join(PROJECT, 'backups')
+      const copy = path.join(folder, fs.readdirSync(folder).sort()[0])
+      const file = path.join(copy, 'content', 't-multi.json')
+      const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+      if (doc.content.length > 2) {
+        doc.content.pop()
+        fs.writeFileSync(file, JSON.stringify(doc))
+        const meta = path.join(copy, 'meta.json')
+        fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, 'utf8')), files: undefined }))
+      }
+      await page.locator('.tree__label', { hasText: /^Multi$/ }).click()
+      await wait(300)
+      await command(LABELS.versions)
+      await page.waitForSelector('.versions__text p')
+      return topModal()
+    }
+  ],
+  [
+    'recover',
+    async () => {
+      await command(LABELS.recover)
+      await page.waitForSelector('.recover__item')
+      return topModal()
+    }
+  ],
   ...['Word', 'EPUB', 'FB2'].map((format) => [
     `export-${format.toLowerCase()}`,
     async () => {

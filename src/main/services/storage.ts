@@ -128,9 +128,11 @@ export async function readManifest(projectPath: string): Promise<ProjectManifest
     throw new Error(tMain('main.errNotProject'))
   }
 
-  const manifest = await readJson<ProjectManifest>(file)
+  const manifest = await readJson<ProjectManifest>(file).catch((error: unknown) => {
+    throw error instanceof SyntaxError ? new Error(tMain('main.errCorruptManifest')) : error
+  })
 
-  if (typeof manifest.schemaVersion !== 'number') {
+  if (typeof manifest?.schemaVersion !== 'number') {
     throw new Error(tMain('main.errCorruptManifest'))
   }
   if (manifest.schemaVersion > SCHEMA_VERSION) {

@@ -233,6 +233,10 @@ export function useCommands(): Command[] {
       cmd('project.backups', 'cmd.backups', 'project', () => ui.openDialog('backups'), {
         enabled: hasProject
       }),
+      cmd('project.versions', 'versions.title', 'project', () => activeDocId && ui.openVersions(activeDocId), {
+        enabled: activeDocId !== null
+      }),
+      cmd('project.recover', 'recover.title', 'project', () => ui.openDialog('recover')),
       cmd('project.new', 'cmd.newProject', 'project', () => void project.createProject()),
       cmd('project.open', 'cmd.openProject', 'project', () => void project.openProject(), {
         keys: { code: 'KeyO', shift: true }

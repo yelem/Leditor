@@ -140,6 +140,20 @@
   margin-top: 8px;
 }
 
+.editor__recover {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.editor__recover:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
 /* --- Formatting toolbar --- */
 .editor__toolbar-wrap {
   position: relative;

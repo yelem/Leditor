@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { NodeType, TreeNode } from '@shared/project-types'
-import { NEW_NODE_TITLE, useProject } from '@renderer/store'
+import { NEW_NODE_TITLE, useProject, useUi } from '@renderer/store'
 import { canvasesWithPath, indexTree } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { DockActions } from '@renderer/components/Dock/dock-actions'
@@ -60,6 +60,7 @@ export function FileTree(): JSX.Element {
     showCombined,
     showBoard
   } = useProject()
+  const { openVersions } = useUi()
 
   const tree = manifest?.tree ?? []
   const idx = useMemo(() => indexTree(tree), [tree])
@@ -646,6 +647,17 @@ export function FileTree(): JSX.Element {
                   }}
                 >
                   {t('tree.showBoard')}
+                </li>
+              )}
+              {menuNode.type === 'document' && (
+                <li
+                  className="ctx__item"
+                  onClick={() => {
+                    setMenu(null)
+                    openVersions(menuNode.id)
+                  }}
+                >
+                  {t('versions.menu')}
                 </li>
               )}
               <li className="ctx__sep" />

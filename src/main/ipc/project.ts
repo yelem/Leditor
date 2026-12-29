@@ -66,10 +66,11 @@ import {
   writeManifest
 } from '../services/storage'
 import { withLock } from '../services/lock'
+import { finishRestore } from '../services/backup'
 import { cardsLock } from './canvas'
 import { saveImage } from '../services/images'
 import type { SavedImage } from '@shared/image-types'
-import { assertProject, rememberProject } from '../services/allowed-paths'
+import { assertProject, rememberProject, rememberUnreadable } from '../services/allowed-paths'
 import { tMain } from '../i18n'
 
 /** Delete the files of everything in the subtrees: they are gone for good. */
@@ -85,6 +86,19 @@ async function eraseSubtrees(projectPath: string, roots: TreeNode[]): Promise<vo
     // Best effort: the tree is saved already, a damaged cards file is not a
     // reason to fail the deletion.
     await withLock(cardsLock(projectPath), () => deleteCardsOf(projectPath, folders)).catch(() => undefined)
+  }
+}
+
+/** Read a project that is being opened. */
+async function openProject(projectPath: string): Promise<OpenProjectResult> {
+  try {
+    await finishRestore(projectPath)
+    const manifest = await readManifest(projectPath)
+    rememberProject(projectPath)
+    return { projectPath, manifest }
+  } catch (error) {
+    rememberUnreadable(projectPath)
+    throw error
   }
 }
 
@@ -141,10 +155,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       : await dialog.showOpenDialog(options)
     if (result.canceled || result.filePaths.length === 0) return null
 
-    const projectPath = result.filePaths[0]
-    const manifest = await readManifest(projectPath)
-    rememberProject(projectPath)
-    return { projectPath, manifest }
+    return openProject(result.filePaths[0])
   })
 
   ipcMain.handle(
@@ -152,9 +163,7 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
     async (_event, projectPath: string): Promise<OpenProjectResult> => {
       // The only entry point that takes a path the renderer chose (a recent
       // project, a launch argument). A readable manifest is what admits it.
-      const manifest = await readManifest(projectPath)
-      rememberProject(projectPath)
-      return { projectPath, manifest }
+      return openProject(projectPath)
     }
   )
 

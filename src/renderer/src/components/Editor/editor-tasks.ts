@@ -1,15 +1,18 @@
 import { useSyncExternalStore } from 'react'
 import type { GrammarEdit } from '@shared/ai-types'
+import type { DocumentContent } from '@shared/project-types'
 
 /**
- * What the assistant asks of an open chapter: to show its edits in the text, or
- * to proofread the whole of it. Taken by the pane that has the chapter, once it
+ * What is asked of an open chapter from outside: to show the assistant's edits
+ * in the text, to proofread the whole of it, or to take an earlier text. Taken by the pane that has the chapter, once it
  * is loaded.
  */
 export interface EditorTask {
   docId: string
   /** Null: proofread the chapter. */
   edits: GrammarEdit[] | null
+  /** The whole text becomes this one. */
+  replaceWith?: DocumentContent
 }
 
 /** Edits shown in the text, and those whose place was not found. */

@@ -38,15 +38,25 @@ test('the history shared by the project is offered until one work continues it, 
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'chat.json'), 'utf8')), [msg('old')])
 })
 
+const places = (dir: string): string[] => [path.join(dir, 'backups')]
+/** As copies were before 1.0.50: only what there was, and no list of files. */
+function makeOld(dir: string, id: string): void {
+  const copy = path.join(dir, 'backups', id)
+  const meta = path.join(copy, 'meta.json')
+  fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, 'utf8')), files: undefined }))
+  for (const sub of ['notes', 'canvases']) fs.rmSync(path.join(copy, sub), { recursive: true })
+}
+
 test('a backup holds the instructions and brings them back; one without them leaves them alone', async () => {
   const dir = project()
-  const before = await createSnapshot(dir, 'manual', 10)
+  const before = await createSnapshot(dir, 'manual', places(dir))
+  makeOld(dir, before!.id)
   const first = { instructions: 'first', works: {} }
   await writeChatContext(dir, first)
-  const snap = await createSnapshot(dir, 'manual', 10)
+  const snap = await createSnapshot(dir, 'manual', places(dir))
   await writeChatContext(dir, { instructions: 'second', works: {} })
-  await restoreSnapshot(dir, snap.id, 10)
+  await restoreSnapshot(dir, snap!.id, places(dir))
   assert.deepEqual(await readChatContext(dir), first)
-  await restoreSnapshot(dir, before.id, 10)
+  await restoreSnapshot(dir, before!.id, places(dir))
   assert.deepEqual(await readChatContext(dir), first)
 })

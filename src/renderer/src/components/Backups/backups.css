@@ -177,3 +177,110 @@
 .backups__snapshot:disabled {
   opacity: 0.55;
 }
+
+/* --- Earlier versions of a chapter --- */
+.backups--versions {
+  width: 860px;
+  height: 620px;
+}
+
+.backups__chapter {
+  margin-left: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.backups__error--bar {
+  margin: 10px 18px 0;
+}
+
+.backups--versions > .backups__empty {
+  flex: 1;
+}
+
+.versions {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.versions__list {
+  flex: 0 0 240px;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+  border-right: 1px solid var(--border);
+}
+
+.versions__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.versions__item:hover {
+  background: var(--bg-hover);
+}
+
+.versions__item--on,
+.versions__item--on:hover {
+  background: var(--bg-selected);
+}
+
+.versions__text {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 28px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: break-word;
+  user-select: text;
+}
+
+.versions__text:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: -2px;
+}
+
+.versions__item--on .backups__meta {
+  color: var(--text-muted);
+}
+
+.versions__text p {
+  margin: 0 0 0.7em;
+}
+
+/* --- Recovering a project --- */
+.recover__item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.recover__path {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recover__row {
+  display: flex;
+  gap: 6px;
+}
+
+.recover__copy {
+  flex: 1;
+  height: var(--control-h);
+  padding-block: 0;
+  min-width: 0;
+}

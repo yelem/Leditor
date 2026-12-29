@@ -76,6 +76,11 @@ const api: AppApi = {
     list: (projectPath) => ipcRenderer.invoke(IpcChannels.backupList, projectPath),
     restore: (projectPath, id) => ipcRenderer.invoke(IpcChannels.backupRestore, projectPath, id),
     delete: (projectPath, id) => ipcRenderer.invoke(IpcChannels.backupDelete, projectPath, id),
+    versions: (projectPath, nodeId) => ipcRenderer.invoke(IpcChannels.backupVersions, projectPath, nodeId),
+    version: (projectPath, id, nodeId) => ipcRenderer.invoke(IpcChannels.backupVersion, projectPath, id, nodeId),
+    recoverable: () => ipcRenderer.invoke(IpcChannels.backupRecoverable),
+    recover: (key, id) => ipcRenderer.invoke(IpcChannels.backupRecover, key, id),
+    forget: (key) => ipcRenderer.invoke(IpcChannels.backupForget, key),
     pickLocation: () => ipcRenderer.invoke(IpcChannels.backupPickLocation),
     resetLocation: () => ipcRenderer.invoke(IpcChannels.backupResetLocation)
   },

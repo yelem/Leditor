@@ -19,7 +19,7 @@ export function LoadProblem({ kind, onRetry, onBackups, onStartEmpty }: LoadProb
           {t('editor.problemRetry')}
         </button>
         <button type="button" className="btn" onClick={onBackups}>
-          {t('toolbar.backups')}
+          {t('versions.menu')}
         </button>
         {kind === 'missing' && (
           <button type="button" className="btn" onClick={onStartEmpty}>

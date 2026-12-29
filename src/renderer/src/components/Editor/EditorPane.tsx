@@ -16,10 +16,11 @@ import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { editorExtensions } from './extensions'
 import { restoreTabHtml, wordSafeHtml, type CopyLook } from './clipboard-tabs'
 import { clipboardFragment } from './clipboard-fragment'
+import { closeHistory } from '@tiptap/pm/history'
 import { sliceToPlainText } from './plain-text-clipboard'
 import { setPagination } from './pagination'
 import { setImageContext } from './image'
-import { recallHistory, rememberHistory, resetEditorContent } from '@renderer/lib/editor-reset'
+import { parseContent, recallHistory, rememberHistory, resetEditorContent } from '@renderer/lib/editor-reset'
 import { DocTitle } from './DocTitle'
 import { FindBar } from './FindBar'
 import { SuggestionsReview } from './SuggestionsReview'
@@ -79,7 +80,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     bumpDocVersion
   } = useProject()
   const chapterId = pane.docId
-  const { focusMode, toggleFocus, pendingFind, setPendingFind, openDialog } = useUi()
+  const { focusMode, toggleFocus, pendingFind, setPendingFind, openVersions } = useUi()
   const { settings: globalSettings } = useSettings()
   const autosaveDelay = globalSettings.autosaveDelayMs
 
@@ -541,12 +542,39 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   // What the assistant asks of this chapter from the chat.
   const waitingTask = useWaitingTask()
   useEffect(() => {
-    if (!editor || !waitingTask || waitingTask.docId !== loadedDocId || loadedDocIdRef.current !== loadedDocId) return
+    if (!editor || !waitingTask) return
+    // An earlier text also replaces one that cannot be read.
+    if (loadProblem && projectPath && waitingTask.replaceWith && waitingTask.docId === chapterId) {
+      const { replaceWith, done } = takeTask(chapterId) ?? {}
+      if (!replaceWith || !done) return
+      try {
+        void writeChapter({ path: projectPath, docId: chapterId, doc: parseContent(editor, replaceWith) }).then(
+          () => {
+            setLoadTry((n) => n + 1)
+            done({ added: 1, missed: 0 })
+          },
+          () => done(null)
+        )
+      } catch {
+        done(null)
+      }
+      return
+    }
+    if (waitingTask.docId !== loadedDocId || loadedDocIdRef.current !== loadedDocId) return
     const task = takeTask(waitingTask.docId)
     if (!task) return
-    if (task.edits) task.done(placeEdits(0, editor.state.doc.content.size, task.edits))
+    if (task.replaceWith) {
+      try {
+        const { state, view } = editor
+        const doc = parseContent(editor, task.replaceWith)
+        view.dispatch(closeHistory(state.tr.replaceWith(0, state.doc.content.size, doc.content)))
+        task.done({ added: 1, missed: 0 })
+      } catch {
+        task.done(null)
+      }
+    } else if (task.edits) task.done(placeEdits(0, editor.state.doc.content.size, task.edits))
     else void proofread(null).then(task.done)
-  }, [editor, waitingTask, loadedDocId, placeEdits, proofread])
+  }, [editor, waitingTask, loadedDocId, loadProblem, projectPath, chapterId, placeEdits, proofread])
 
   const cancelAction = useCallback(() => {
     const id = aiRequestRef.current
@@ -717,7 +745,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
               <LoadProblem
                 kind={loadProblem}
                 onRetry={() => setLoadTry((n) => n + 1)}
-                onBackups={() => openDialog('backups')}
+                onBackups={() => chapterId && openVersions(chapterId)}
                 onStartEmpty={() => {
                   startEmptyRef.current = chapterId
                   setLoadTry((n) => n + 1)

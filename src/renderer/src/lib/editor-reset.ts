@@ -9,7 +9,7 @@ import { type StepMap, Step } from '@tiptap/pm/transform'
  * damaged) into an empty document, which the next save would write over the
  * chapter. Here it is an error.
  */
-function parseContent(editor: Editor, content: Content): PMNode {
+export function parseContent(editor: Editor, content: Content): PMNode {
   if (typeof content === 'string') return createDocument(content, editor.schema, editor.options.parseOptions)
   const doc = editor.schema.nodeFromJSON(content)
   if (doc.type !== editor.schema.topNodeType) throw new RangeError('Not a document')

@@ -65,18 +65,28 @@ test('cards of a folder deleted for good go with it, the others stay', async () 
   assert.deepEqual((await readCards(dir)).cards.map((c) => c.id), ['b', 'c'])
 })
 
+const places = (dir: string): string[] => [path.join(dir, 'backups')]
+/** As copies were before 1.0.50: only what there was, and no list of files. */
+function makeOld(dir: string, id: string): void {
+  const copy = path.join(dir, 'backups', id)
+  const meta = path.join(copy, 'meta.json')
+  fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, 'utf8')), files: undefined }))
+  for (const sub of ['notes', 'canvases']) fs.rmSync(path.join(copy, sub), { recursive: true })
+}
+
 test('a backup holds canvases and cards; one without them leaves them alone', async () => {
   const dir = project()
-  const empty = await createSnapshot(dir, 'manual', 10)
+  const empty = await createSnapshot(dir, 'manual', places(dir))
+  makeOld(dir, empty!.id)
   await writeCanvas(dir, 'a', [place('i', 'k')])
   await save(dir, card('k', null))
-  const full = await createSnapshot(dir, 'manual', 10)
+  const full = await createSnapshot(dir, 'manual', places(dir))
   await writeCanvas(dir, 'a', [])
   await save(dir)
-  await restoreSnapshot(dir, full.id, 10)
+  await restoreSnapshot(dir, full!.id, places(dir))
   assert.equal((await readCanvas(dir, 'a')).length, 1)
   assert.equal((await readCards(dir)).cards.length, 1)
-  await restoreSnapshot(dir, empty.id, 10)
+  await restoreSnapshot(dir, empty!.id, places(dir))
   assert.equal((await readCanvas(dir, 'a')).length, 1)
   assert.equal((await readCards(dir)).cards.length, 1)
 })

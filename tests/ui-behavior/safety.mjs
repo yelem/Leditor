@@ -15,6 +15,8 @@ const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'leditor-safety-'))
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+const shot = (page, name) => page.screenshot({ path: path.join(WORK, `${name}.png`) })
+
 /** A program of its own for every case: some of them end it. */
 async function start(name, prepare = () => undefined) {
   const dir = path.join(WORK, name)
@@ -29,7 +31,7 @@ async function start(name, prepare = () => undefined) {
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(6000)
-  await page.waitForSelector('.tree__label')
+  await page.waitForSelector('.tree__label, .editor__recover')
   await wait(400)
   const row = (title) => page.locator('.tree__label', { hasText: new RegExp(`^${title}$`) }).first()
   const prose = page.locator('.editor__pane .ProseMirror').first()
@@ -234,6 +236,76 @@ const cases = [
     await page.keyboard.type('A note')
     await wait(900)
     eq(fs.readFileSync(path.join(project, 'notes', 't-target.json'), 'utf8').includes('A note'), true, 'the next note is saved')
+  }],
+  ['earlier-version', undefined, async ({ open, page, prose, row, status, text, type, eq }) => {
+    await open('Multi')
+    await page.evaluate(() => window.api.backup.snapshot(localStorage.getItem('book-editor.lastProjectPath'), 'manual'))
+    await type(' Added later.')
+    await page.waitForFunction(() => /Saved/.test(document.querySelector('.editor__status-save')?.textContent ?? ''))
+    await open('Target')
+    await row('Multi').click({ button: 'right' })
+    await page.locator('.ctx__item', { hasText: 'Earlier versions' }).click()
+    await page.waitForSelector('.versions__text p')
+    await shot(page, 'versions')
+    eq(await page.locator('.versions__item').count(), 1, 'versions')
+    eq(/Added later/.test(await page.locator('.versions__text').innerText()), false, 'the new text in the old version')
+    await page.locator('.backups__snapshot').click()
+    await page.waitForSelector('.backups--versions', { state: 'detached' })
+    eq(/Added later/.test(await prose.innerText()), false, 'the new text after bringing back')
+    await wait(900)
+    eq(/Added later/.test(text('multi')), false, 'the new text in the file')
+    await prose.click()
+    await page.keyboard.press('Control+z')
+    eq(/Added later/.test(await prose.innerText()), true, 'the new text after Ctrl+Z')
+  }],
+  ['damaged-chapter-from-a-copy', undefined, async ({ open, page, file, prose, eq }) => {
+    await page.evaluate(() => window.api.backup.snapshot(localStorage.getItem('book-editor.lastProjectPath'), 'manual'))
+    fs.writeFileSync(file('multi'), '{"type":"doc","cont')
+    await open('Multi').catch(() => undefined)
+    await page.locator('.editor__problem .btn', { hasText: 'Earlier versions' }).click()
+    await page.waitForSelector('.versions__text p')
+    await page.locator('.backups__snapshot').click()
+    await page.waitForSelector('.editor__problem', { state: 'detached' })
+    eq(/Первый абзац/.test(await prose.innerText()), true, 'the text is back')
+    eq(JSON.parse(fs.readFileSync(file('multi'), 'utf8')).type, 'doc', 'the file')
+  }],
+  ['restore-all', undefined, async ({ open, page, prose, text, type, eq }) => {
+    await open('Multi')
+    await page.evaluate(() => window.api.backup.snapshot(localStorage.getItem('book-editor.lastProjectPath'), 'manual'))
+    await type(' Added later.')
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('backups')
+    await page.keyboard.press('Enter')
+    await page.locator('.backups__item', { hasText: 'manual' }).locator('.backups__btn').first().click()
+    await shot(page, 'backups')
+    await page.locator('.modal__btn--primary').click()
+    await page.waitForSelector('.backups', { state: 'detached' })
+    eq(/Added later/.test(text('multi')), false, 'the new text in the file')
+    await open('Multi')
+    eq(/Первый абзац/.test(await prose.innerText()), true, 'the old text')
+    eq(await page.evaluate(async () => (await window.api.backup.list(localStorage.getItem('book-editor.lastProjectPath')))[0].reason), 'pre-restore', 'the newest copy')
+  }],
+  ['damaged-project', ({ project }) => {
+    // The copies are in the project folder; project.json is cut short.
+    const copy = path.join(project, 'backups', '20260101-120000-000')
+    fs.mkdirSync(copy, { recursive: true })
+    for (const name of ['project.json', 'content']) fs.cpSync(path.join(project, name), path.join(copy, name), { recursive: true })
+    fs.writeFileSync(path.join(copy, 'meta.json'), JSON.stringify({ createdAt: '2026-01-01T12:00:00Z', reason: 'close', documentCount: 3 }))
+    fs.truncateSync(path.join(project, 'project.json'), 40)
+  }, async ({ app, page, project, open, prose, eq }) => {
+    await page.waitForSelector('.app__error')
+    await page.locator('.editor__recover').click()
+    await page.waitForSelector('.recover__item')
+    await shot(page, 'recover')
+    const target = path.join(path.dirname(project), 'recovered.bookproj')
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath })
+    }, target)
+    await page.locator('.recover__item .backups__btn').first().click()
+    await page.waitForSelector('.tree__label')
+    await open('Multi')
+    eq(/Первый абзац/.test(await prose.innerText()), true, 'the text is back')
+    eq(fs.statSync(path.join(project, 'project.json')).size, 40, 'the damaged file is left alone')
   }]
 ]
 // Three at a time: every case waits for timers more than it works.

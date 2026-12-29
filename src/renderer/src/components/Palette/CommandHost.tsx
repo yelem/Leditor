@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useUi } from '@renderer/store'
 import { SettingsDialog } from '@renderer/components/Settings'
 import { BackupsDialog } from '@renderer/components/Backups/BackupsDialog'
+import { RecoverDialog } from '@renderer/components/Backups/RecoverDialog'
+import { VersionsDialog } from '@renderer/components/Backups/VersionsDialog'
 import { ExportDialog } from '@renderer/components/Export/ExportDialog'
 import { ImportDialog } from '@renderer/components/Import/ImportDialog'
 import { StatsDialog } from '@renderer/components/Stats/StatsDialog'
@@ -14,7 +16,7 @@ import { matchesShortcut, useCommands } from './commands'
  * Lives in the layout, so all of it also works in focus mode.
  */
 export function CommandHost(): JSX.Element {
-  const { dialog, closeDialog, palette } = useUi()
+  const { dialog, closeDialog, palette, versionsOf } = useUi()
   const commands = useCommands()
   const commandsRef = useRef(commands)
   commandsRef.current = commands
@@ -39,6 +41,8 @@ export function CommandHost(): JSX.Element {
       {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}
       {dialog === 'settings-ai' && <SettingsDialog startAt="ai" onClose={closeDialog} />}
       {dialog === 'backups' && <BackupsDialog onClose={closeDialog} />}
+      {dialog === 'versions' && versionsOf && <VersionsDialog docId={versionsOf} onClose={closeDialog} />}
+      {dialog === 'recover' && <RecoverDialog onClose={closeDialog} />}
       {dialog === 'export' && <ExportDialog onClose={closeDialog} />}
       {dialog === 'import' && <ImportDialog onClose={closeDialog} />}
       {dialog === 'stats' && <StatsDialog onClose={closeDialog} />}

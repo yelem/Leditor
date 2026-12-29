@@ -70,7 +70,7 @@ export function Editor(): JSX.Element {
     createProject,
     openProject
   } = useProject()
-  const { openImport } = useUi()
+  const { openImport, openDialog } = useUi()
   const { settings: globalSettings } = useSettings()
   const settings = manifest?.settings ?? DEFAULT_PROJECT_SETTINGS
   const { panes, activeId } = layout
@@ -186,6 +186,9 @@ export function Editor(): JSX.Element {
             {t('toolbar.import')}
           </button>
         </div>
+        <button type="button" className="editor__recover" onClick={() => openDialog('recover')}>
+          {t('recover.button')}
+        </button>
       </div>
     )
   }

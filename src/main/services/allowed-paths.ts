@@ -28,6 +28,11 @@ function normalize(target: string): string {
 const projects = new Set<string>()
 const directories = new Set<string>()
 
+/** Folders the program was asked to open and could not: their copies are offered. */
+const unreadable = new Set<string>()
+export const rememberUnreadable = (projectPath: string): void => void unreadable.add(projectPath)
+export const unreadableProjects = (): string[] => [...unreadable]
+
 /** Admit a project folder — call only after its manifest has been read. */
 export function rememberProject(projectPath: string): void {
   projects.add(normalize(projectPath))

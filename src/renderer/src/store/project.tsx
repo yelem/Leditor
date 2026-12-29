@@ -109,6 +109,8 @@ interface ProjectContextValue extends ProjectState {
   duplicateTreeNode: (nodeId: string) => Promise<string | null>
   /** Restore the project from a snapshot (with a protective copy of the current state). */
   restoreBackup: (id: string) => Promise<void>
+  /** Make a new project out of a copy of a lost one. False: cancelled. */
+  recoverProject: (key: string, id: string) => Promise<boolean>
   /** Report a document save (triggers chat-context recomputation). */
   bumpDocVersion: () => void
   /** Open the combined view (everything/one folder as a single page). */
@@ -164,6 +166,9 @@ const DocVersionContext = createContext(0)
 
 /** What main said, without Electron's "Error invoking remote method" wrapper. */
 const errorMessage = ipcErrorText
+
+const damagedNote = (titles: string[]): string | null =>
+  titles.length > 0 ? tGlobal('backups.damaged', { list: titles.join(', ') }) : null
 
 export function ProjectProvider({ children }: { children: ReactNode }): JSX.Element {
   const [state, setState] = useState<ProjectState>(INITIAL_STATE)
@@ -222,10 +227,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       .then((result) => {
         if (!cancelled) applyOpened(result)
       })
-      .catch(() => {
-        // The project may have been moved/deleted — forget it.
-        localStorage.removeItem(LAST_PROJECT_KEY)
-        if (!cancelled) setState((s) => ({ ...s, busy: false }))
+      .catch((err: unknown) => {
+        // Not forgotten: its disk may only be out of reach for now.
+        const error = tGlobal('project.notOpened', { path: lastPath, reason: errorMessage(err) })
+        if (!cancelled) setState((s) => ({ ...s, busy: false, error }))
       })
     return () => {
       cancelled = true
@@ -270,7 +275,8 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       try {
         applyOpened(await window.api.project.openPath(path))
       } catch (err) {
-        setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
+        const error = tGlobal('project.notOpened', { path, reason: errorMessage(err) })
+        setState((s) => ({ ...s, busy: false, error }))
       }
     },
     [applyOpened, saveBeforeLeaving]
@@ -320,7 +326,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       // nor be lost when nothing was restored.
       const chapters = takeUnwritten()
       const notes = takeUnwrittenNotes()
-      const manifest = await window.api.backup.restore(path, id).catch((err: unknown) => {
+      const { manifest, damaged } = await window.api.backup.restore(path, id).catch((err: unknown) => {
         putBackUnwritten(chapters)
         putBackNotes(notes)
         throw err
@@ -331,12 +337,25 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         layout: singlePane(null),
         canvasId: null,
         returnCanvasId: null,
-        restoreCount: s.restoreCount + 1
+        restoreCount: s.restoreCount + 1,
+        error: damagedNote(damaged)
       }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
   }, [])
+
+  const recoverProject = useCallback(
+    async (key: string, id: string): Promise<boolean> => {
+      if (!(await saveBeforeLeaving())) return false
+      const result = await window.api.backup.recover(key, id)
+      if (!result) return false
+      applyOpened(result)
+      setState((s) => ({ ...s, error: damagedNote(result.damaged) }))
+      return true
+    },
+    [applyOpened, saveBeforeLeaving]
+  )
 
   const selectDocument = useCallback((nodeId: string, returnTo?: string) => {
     const path = stateRef.current.projectPath
@@ -639,6 +658,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       moveTreeNodes,
       duplicateTreeNode,
       restoreBackup,
+      recoverProject,
       bumpDocVersion,
       showCombined,
       closeCombined,
@@ -674,6 +694,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       moveTreeNodes,
       duplicateTreeNode,
       restoreBackup,
+      recoverProject,
       bumpDocVersion,
       showCombined,
       closeCombined,

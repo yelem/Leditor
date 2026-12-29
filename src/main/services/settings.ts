@@ -187,11 +187,11 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
     typography: normalizeTypography(raw?.typography),
     backup: {
       intervalMinutes: Math.max(0, num(inBackup.intervalMinutes, d.backup.intervalMinutes)),
-      maxBackups: Math.max(1, num(inBackup.maxBackups, d.backup.maxBackups)),
       onOpen: bool(inBackup.onOpen, d.backup.onOpen),
       onClose: bool(inBackup.onClose, d.backup.onClose),
       customLocation:
-        typeof inBackup.customLocation === 'string' ? inBackup.customLocation : ''
+        typeof inBackup.customLocation === 'string' ? inBackup.customLocation : '',
+      spare: bool(inBackup.spare, d.backup.spare)
     },
     exportMeta: normalizeExportMeta(raw?.exportMeta),
     exportPresets: normalizeExportPresets(raw?.exportPresets),

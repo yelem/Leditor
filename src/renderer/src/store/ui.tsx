@@ -48,7 +48,7 @@ interface UiState {
 
 /** App-level dialogs (opened from the toolbar, the command palette, shortcuts). */
 /** `settings-ai`: the settings, open at the assistant. */
-export type DialogKind = 'settings' | 'settings-ai' | 'backups' | 'export' | 'stats' | 'shortcuts' | 'import'
+export type DialogKind = 'settings' | 'settings-ai' | 'backups' | 'export' | 'stats' | 'shortcuts' | 'import' | 'versions' | 'recover'
 
 /** Command palette mode: actions, or jump to a chapter. */
 export type PaletteMode = 'commands' | 'files'
@@ -75,6 +75,9 @@ interface UiContextValue extends UiState {
   setFocus: (value: boolean) => void
   dialog: DialogKind | null
   openDialog: (kind: DialogKind) => void
+  /** The chapter of the dialog with earlier versions. */
+  versionsOf: string | null
+  openVersions: (docId: string) => void
   closeDialog: () => void
   /** Open the import dialog, with files already dropped on the window if any. */
   openImport: (files?: File[]) => void
@@ -215,6 +218,12 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
     setDialog(kind)
   }, [])
   const closeDialog = useCallback(() => setDialog(null), [])
+  const [versionsOf, setVersionsOf] = useState<string | null>(null)
+  const openVersions = useCallback((docId: string) => {
+    setPalette(null)
+    setVersionsOf(docId)
+    setDialog('versions')
+  }, [])
   const [importFiles, setImportFiles] = useState<File[]>([])
   const openImport = useCallback((files: File[] = []) => {
     setPalette(null)
@@ -261,6 +270,8 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       setFocus,
       dialog,
       openDialog,
+      versionsOf,
+      openVersions,
       closeDialog,
       openImport,
       importFiles,
@@ -289,6 +300,8 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       setFocus,
       dialog,
       openDialog,
+      versionsOf,
+      openVersions,
       closeDialog,
       openImport,
       importFiles,
