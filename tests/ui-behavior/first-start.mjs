@@ -269,6 +269,36 @@ await run('support-links', async ({ eq }) => {
   await page.keyboard.press('Escape')
 })
 
+// A longer word of another language must not break a button in two or push it out.
+await run('settings-fit-in-every-language', async ({ ok }) => {
+  for (const l of LANGS) {
+    await page.evaluate(async (language) => window.api.settings.set({ ...(await window.api.settings.get()), language }), l)
+    await page.reload()
+    await page.waitForSelector('.tree__label')
+    await page.keyboard.press('Control+KeyP')
+    await page.locator('.palette__input').fill(translate(l, 'settings.title'))
+    await page.keyboard.press('Enter')
+    await page.locator('.settings').waitFor()
+    for (let i = 0; i < (await page.locator('.settings__nav-item').count()); i++) {
+      await page.locator('.settings__nav-item').nth(i).click()
+      const bad = await page.evaluate(() => {
+        const range = document.createRange()
+        const pane = document.querySelector('.settings')
+        return [...pane.querySelectorAll('button')].filter((b) => {
+          const box = b.getBoundingClientRect()
+          range.selectNodeContents(b)
+          const text = range.getBoundingClientRect()
+          let edge = pane.getBoundingClientRect().right
+          for (let n = b.parentElement; n !== pane; n = n.parentElement) if (getComputedStyle(n).overflowX !== 'visible') edge = Math.min(edge, n.getBoundingClientRect().right - 8)
+          return text.height > box.height + 1 || text.width > box.width + 1 || box.right > edge
+        }).map((b) => b.textContent.trim())
+      })
+      ok(!bad.length, `${l}, page ${i + 1}: ${bad.join(', ')}`)
+      if (i === 1) await shot(`typography-${l}`)
+    }
+  }
+})
+
 await run('no-errors', async ({ eq }) => eq(errors.join('; '), '', 'page errors'))
 
 await app.close()
