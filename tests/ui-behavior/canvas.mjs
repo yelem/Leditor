@@ -376,6 +376,82 @@ await run('select-move-resize', async ({ eq, ok }) => {
   eq([n.x, n.y, n.w], [r.x, r.y, r.w], 'each step undone')
 })
 
+// The canvas can be moved with any tool, also in the middle of drawing.
+await run('pan-while-drawing', async ({ eq, ok }) => {
+  const near = (got, want, what) => ok(Math.abs(got - want) <= 3, `${what}: ${got}, expected ${want}`)
+  const go = async (x, y) => page.mouse.move(...(await at(x, y)), { steps: 5 })
+  // The wheel button with the frame tool, nothing drawn.
+  await clear()
+  await tool('KeyF')
+  await go(400, 300)
+  await page.mouse.down({ button: 'middle' })
+  await go(500, 350)
+  await page.mouse.up({ button: 'middle' })
+  eq((await items()).length, 0, 'the wheel button draws nothing')
+
+  for (const how of ['middle', 'space', 'wheel']) {
+    await clear()
+    await tool('KeyF')
+    await go(600, 500)
+    await page.mouse.down()
+    await go(700, 560)
+    if (how === 'middle') await page.mouse.down({ button: 'middle' })
+    if (how === 'space') await page.keyboard.down('Space')
+    if (how === 'wheel') {
+      await page.mouse.wheel(0, 200)
+      await wait(150)
+    } else {
+      // The canvas is pulled up by 200: the frame is not changed by that.
+      await go(700, 360)
+      if (how === 'middle') await page.mouse.up({ button: 'middle' })
+      else await page.keyboard.up('Space')
+      await go(700, 560)
+    }
+    await page.mouse.up()
+    await wait(100)
+    const list = await items()
+    eq(list.map((i) => i.type), ['frame'], `${how}: one frame`)
+    near(list[0]?.w, 100, `${how}: width`)
+    near(list[0]?.h, 260, `${how}: height, with what the canvas moved by`)
+  }
+
+  // The drawing button let go first: the frame is there, the canvas still moves.
+  await clear()
+  await tool('KeyF')
+  await go(400, 300)
+  await page.mouse.down()
+  await go(500, 400)
+  await page.mouse.down({ button: 'middle' })
+  await page.mouse.up()
+  await go(600, 450)
+  await page.mouse.up({ button: 'middle' })
+  const [f] = await items()
+  near(f?.w, 100, 'let go before the wheel button: width')
+})
+
+await run('edge-moves-canvas', async ({ ok }) => {
+  await clear()
+  await tool('KeyF')
+  const b = await stage()
+  await page.mouse.move(b.x + b.width - 200, b.y + 300)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width - 5, b.y + 400, { steps: 6 })
+  await wait(800)
+  await page.mouse.up()
+  const [f] = await items()
+  ok(f?.w > 350, `a frame wider than the way of the pointer: ${f?.w}`)
+  // Pressed at the edge itself: nothing runs away.
+  await clear()
+  await tool('KeyF')
+  await page.mouse.move(b.x + b.width - 10, b.y + 300)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width - 14, b.y + 330, { steps: 3 })
+  await wait(700)
+  await page.mouse.up()
+  const [g] = await items()
+  ok(g?.w < 20, `begun at the edge: ${g?.w}`)
+})
+
 // Several of a kind are put one after another, without going back to the tool.
 await run('tool-stays', async ({ eq, ok }) => {
   const active = () => page.locator('.cv-tool[aria-pressed=true]').getAttribute('aria-label')
@@ -1124,7 +1200,7 @@ await run('cards-follow-the-book', async ({ eq, ok }) => {
   await wait(1200)
   eq(homes(), ['w-book'], 'given back to the book')
   // Into the folder (still found by its own id) and, with a card made there, out.
-  const move = (parent, index) => page.evaluate(([p, to, i]) => window.api.tree.move(p, 'w-book', to, i), [PROJECT, parent, index])
+  const move = (parent, index) => page.evaluate(([p, to, i]) => window.api.tree.move(p, ['w-book'], to, i), [PROJECT, parent, index])
   await move('w-shelf', 0)
   await app.close()
   fs.writeFileSync(file, JSON.stringify({ ...read(), cards }))

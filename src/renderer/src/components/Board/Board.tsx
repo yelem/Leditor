@@ -4,6 +4,8 @@ import { useDocVersion, useProject, useSettings } from '@renderer/store'
 import { LANGUAGE_LOCALES } from '@shared/i18n'
 import { findNode, indexTree, isDescendant } from '@renderer/lib/tree'
 import { useT } from '@renderer/lib/i18n'
+import { NODE_DRAG } from '@renderer/lib/chapter-drag'
+import { useDragScroll } from '@renderer/lib/drag-scroll'
 import './board.css'
 import { Icon } from '@renderer/components/common/Icon'
 
@@ -22,7 +24,7 @@ export function Board(): JSX.Element {
     boardScope,
     closeBoard,
     selectDocument,
-    moveTreeNode,
+    moveTreeNodes,
     setSynopsis,
     activeDocId
   } = useProject()
@@ -35,6 +37,8 @@ export function Board(): JSX.Element {
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropAt, setDropAt] = useState<DropAt | null>(null)
   const draftRef = useRef<HTMLTextAreaElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useDragScroll(scrollRef, dragId !== null)
 
   const tree = useMemo(() => manifest?.tree ?? [], [manifest])
   const idx = useMemo(() => indexTree(tree), [tree])
@@ -111,10 +115,10 @@ export function Board(): JSX.Element {
     if ('id' in at) {
       const parentId = idx.parentOf.get(at.id) ?? null
       const index = (idx.indexOf.get(at.id) ?? 0) + (at.side === 'after' ? 1 : 0)
-      void moveTreeNode(id, parentId, index)
+      void moveTreeNodes([id], parentId, index)
     } else {
       const children = at.folderId ? (idx.nodeOf.get(at.folderId)?.children ?? []) : tree
-      void moveTreeNode(id, at.folderId, children.length)
+      void moveTreeNodes([id], at.folderId, children.length)
     }
   }
 
@@ -137,7 +141,7 @@ export function Board(): JSX.Element {
         onDragStart={(e) => {
           setDragId(node.id)
           e.dataTransfer.effectAllowed = 'move'
-          e.dataTransfer.setData('application/x-leditor-node', node.id)
+          e.dataTransfer.setData(NODE_DRAG, node.id)
         }}
         onDragOver={(e) => onCardOver(e, node)}
         onDrop={onDrop}
@@ -237,7 +241,7 @@ export function Board(): JSX.Element {
           {t('board.close')}
         </button>
       </div>
-      <div className="board__scroll" onDragOver={(e) => dragId && e.preventDefault()}>
+      <div className="board__scroll" ref={scrollRef} onDragOver={(e) => dragId && e.preventDefault()}>
         {hasDocs ? (
           section(scope.title, scope.folderId, scope.nodes, 0)
         ) : (

@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { NodeType, TreeNode } from '@shared/project-types'
 import { NEW_NODE_TITLE, useProject } from '@renderer/store'
-import { canvasesWithPath, indexTree, isDescendant } from '@renderer/lib/tree'
+import { canvasesWithPath, indexTree } from '@renderer/lib/tree'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { DockActions } from '@renderer/components/Dock/dock-actions'
 import { StatsDialog } from '@renderer/components/Stats/StatsDialog'
@@ -13,13 +13,18 @@ import { useT } from '@renderer/lib/i18n'
 import { workOf } from '@shared/card-types'
 import { findOrPlace } from '@renderer/components/Cards/places'
 import { opensBeside } from '@renderer/store/panes'
-import { CHAPTER_DRAG } from '@renderer/lib/chapter-drag'
+import { CHAPTER_DRAG, NODE_DRAG } from '@renderer/lib/chapter-drag'
+import { useDragScroll } from '@renderer/lib/drag-scroll'
 import './file-tree.css'
 import { Icon } from '@renderer/components/common/Icon'
+import { MoveDialog } from './MoveDialog'
 import { NODE_ICONS } from './node-icons'
 
 /** The tree's place among the scroll positions of the chapters. */
 const TREE_SCROLL = '#tree'
+
+/** How long a drag rests on a closed folder before it opens, ms. */
+const SPRING_OPEN = 600
 
 type DropPos = 'before' | 'inside' | 'after'
 
@@ -50,7 +55,7 @@ export function FileTree(): JSX.Element {
     createTreeNode,
     renameTreeNode,
     trashNodes,
-    moveTreeNode,
+    moveTreeNodes,
     duplicateTreeNode,
     showCombined,
     showBoard
@@ -63,14 +68,21 @@ export function FileTree(): JSX.Element {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
   const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string | null } | null>(null)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [dropTarget, setDropTarget] = useState<{ id: string; pos: DropPos } | null>(null)
+  /** What is being dragged: a row, or the whole selection it is in. */
+  const [dragIds, setDragIds] = useState<ReadonlySet<string> | null>(null)
+  const [dropTarget, setDropTargetState] = useState<{ id: string; pos: DropPos } | null>(null)
+  // The same place again is no change: it is told many times a second.
+  const setDropTarget = useCallback((next: { id: string; pos: DropPos } | null): void => {
+    setDropTargetState((now) => (now?.id === next?.id && now?.pos === next?.pos ? now : next))
+  }, [])
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null)
   // Multi-selection: the set of selected nodes + an anchor for Shift-click ranges.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // Nodes handed to the export dialog (null — dialog closed).
   const [exportIds, setExportIds] = useState<string[] | null>(null)
+  // Nodes to be moved, while their new folder is being chosen.
+  const [moveIds, setMoveIds] = useState<string[] | null>(null)
   // Nodes whose statistics are shown (null — dialog closed).
   const [statsIds, setStatsIds] = useState<string[] | null>(null)
 
@@ -191,6 +203,17 @@ export function FileTree(): JSX.Element {
     applyCollapsed(next)
   }
 
+  // The list scrolls under a drag, and a closed folder opens to be looked into.
+  useDragScroll(bodyRef, dragIds !== null)
+  const expandRef = useRef(expand)
+  expandRef.current = expand
+  const springId = dropTarget?.pos === 'inside' && collapsed.has(dropTarget.id) ? dropTarget.id : null
+  useEffect(() => {
+    if (!springId) return
+    const timer = window.setTimeout(() => expandRef.current(springId), SPRING_OPEN)
+    return () => window.clearTimeout(timer)
+  }, [springId])
+
   // --- Selection ---
   const selectOnly = (id: string): void => {
     setSelectedIds(new Set([id]))
@@ -274,7 +297,9 @@ export function FileTree(): JSX.Element {
   }
   /** What a menu entry acts on: the whole selection, when the node is in one. */
   const targetsOf = (nodeId: string): string[] =>
-    selectedIds.has(nodeId) && selectedIds.size > 1 ? [...selectedIds] : [nodeId]
+    selectedIds.has(nodeId) && selectedIds.size > 1
+      ? [...idx.nodeOf.keys()].filter((id) => selectedIds.has(id))
+      : [nodeId]
   const requestDelete = (nodeId: string): void => {
     setMenu(null)
     setConfirmIds(targetsOf(nodeId))
@@ -286,6 +311,11 @@ export function FileTree(): JSX.Element {
   const requestExport = (nodeId: string): void => {
     setMenu(null)
     setExportIds(targetsOf(nodeId))
+  }
+
+  const requestMove = (nodeId: string): void => {
+    setMenu(null)
+    setMoveIds(targetsOf(nodeId))
   }
 
   /** Show a chapter on the canvas it is on, or put it on the book's one. */
@@ -331,66 +361,70 @@ export function FileTree(): JSX.Element {
     }
   }
 
-  // --- Drag & drop (single node) ---
+  // --- Drag & drop ---
   const clearDrag = (): void => {
-    setDragId(null)
+    setDragIds(null)
     setDropTarget(null)
   }
   const onDragStart = (e: React.DragEvent, node: TreeNode): void => {
     if (!selectedIds.has(node.id)) selectOnly(node.id)
-    setDragId(node.id)
+    const ids = targetsOf(node.id)
+    setDragIds(new Set(ids))
     e.dataTransfer.effectAllowed = 'move'
     // A private type: as text/plain, a row dropped into the editor by accident
-    // would paste the node id into the chapter. The move itself uses dragId.
-    e.dataTransfer.setData('application/x-leditor-node', node.id)
+    // would paste the node id into the chapter. The move itself uses dragIds.
+    e.dataTransfer.setData(NODE_DRAG, ids.join('\n'))
     if (node.type === 'document') e.dataTransfer.setData(CHAPTER_DRAG, node.id)
+    if (ids.length > 1) setDragLabel(e.dataTransfer, node.title, ids.length)
   }
-  const onDragOver = (e: React.DragEvent, node: TreeNode): void => {
-    if (!dragId || dragId === node.id) return
-    if (isDescendant(tree, dragId, node.id)) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
+  /** Where a drag over a row would drop, or null where it cannot. */
+  const dropAt = (e: React.DragEvent, node: TreeNode): DropPos | null => {
+    if (!dragIds) return null
+    // Not into what is dragged, nor anywhere inside it.
+    for (let up = idx.parentOf.get(node.id) ?? null; up; up = idx.parentOf.get(up) ?? null) {
+      if (dragIds.has(up)) return null
+    }
+    const own = dragIds.has(node.id)
+    // Beside one of several dragged rows: the others gather around it.
+    if (own && dragIds.size === 1) return null
     const rect = e.currentTarget.getBoundingClientRect()
     const ratio = (e.clientY - rect.top) / rect.height
-    let pos: DropPos
-    if (node.type === 'folder') {
-      pos = ratio < 0.3 ? 'before' : ratio > 0.7 ? 'after' : 'inside'
-    } else {
-      pos = ratio < 0.5 ? 'before' : 'after'
-    }
-    setDropTarget({ id: node.id, pos })
+    if (node.type === 'folder' && !own) return ratio < 0.3 ? 'before' : ratio > 0.7 ? 'after' : 'inside'
+    return ratio < 0.5 ? 'before' : 'after'
+  }
+  const onDragOver = (e: React.DragEvent, node: TreeNode): void => {
+    if (!dragIds) return
+    const pos = dropAt(e, node)
+    setDropTarget(pos && { id: node.id, pos })
+    e.stopPropagation()
+    if (!pos) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
   }
   const onRowDrop = (e: React.DragEvent, node: TreeNode): void => {
     // Not a tree node (a panel tab, say): leave the drop to whoever wants it.
-    if (!dragId) return
+    if (!dragIds) return
     e.preventDefault()
     e.stopPropagation()
-    const dt = dropTarget
-    const draggedId = dragId
+    const pos = dropAt(e, node)
+    const ids = [...dragIds]
     clearDrag()
-    if (!draggedId || !dt || draggedId === node.id) return
-    if (isDescendant(tree, draggedId, node.id)) return
-
-    let parentId: string | null
-    let index: number
-    if (dt.pos === 'inside') {
-      parentId = node.id
-      index = node.children.length
+    if (!pos) return
+    if (pos === 'inside') {
       expand(node.id)
+      void moveTreeNodes(ids, node.id, node.children.length)
     } else {
-      parentId = idx.parentOf.get(node.id) ?? null
-      const targetIndex = idx.indexOf.get(node.id) ?? 0
-      index = dt.pos === 'before' ? targetIndex : targetIndex + 1
+      const index = idx.indexOf.get(node.id) ?? 0
+      void moveTreeNodes(ids, idx.parentOf.get(node.id) ?? null, pos === 'before' ? index : index + 1)
     }
-    void moveTreeNode(draggedId, parentId, index)
   }
   // Drop on the empty panel area — append to the root.
   const onRootDrop = (e: React.DragEvent): void => {
-    if (!dragId) return
+    if (!dragIds) return
     e.preventDefault()
-    const draggedId = dragId
+    const ids = [...dragIds]
     clearDrag()
-    if (draggedId) void moveTreeNode(draggedId, null, tree.length)
+    void moveTreeNodes(ids, null, tree.length)
   }
 
   const renderNode = (node: TreeNode, depth: number): JSX.Element | null => {
@@ -408,7 +442,7 @@ export function FileTree(): JSX.Element {
       `tree__row--${node.type}`,
       isSelected ? 'is-selected' : '',
       isActive ? 'is-open' : '',
-      dragId === node.id ? 'is-dragging' : '',
+      dragIds?.has(node.id) ? 'is-dragging' : '',
       drop ? `is-drop-${drop}` : ''
     ]
       .filter(Boolean)
@@ -507,7 +541,13 @@ export function FileTree(): JSX.Element {
           tabIndex={0}
           onKeyDown={onTreeKeyDown}
           onDragOver={(e) => {
-            if (dragId) e.preventDefault()
+            if (!dragIds) return
+            e.preventDefault()
+            // Below the rows: to the end of the book.
+            if (!(e.target as Element).closest('.tree__row')) setDropTarget(null)
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(null)
           }}
           onDrop={onRootDrop}
           // Beside the rows: a new chapter or folder at the end of the book.
@@ -626,6 +666,9 @@ export function FileTree(): JSX.Element {
               {countOf(t('combined.title'))}
             </li>
           )}
+          <li className="ctx__item" onClick={() => requestMove(menuNode.id)}>
+            {deleteCount > 1 ? t('tree.moveToN', { n: deleteCount }) : t('tree.moveTo')}
+          </li>
           <li
             className="ctx__item"
             onClick={() => {
@@ -648,6 +691,20 @@ export function FileTree(): JSX.Element {
 
       {exportIds && createPortal(
         <ExportDialog selectionIds={exportIds} onClose={() => setExportIds(null)} />,
+        document.body
+      )}
+
+      {moveIds && createPortal(
+        <MoveDialog
+          tree={tree}
+          ids={moveIds}
+          onMove={(folderId) => {
+            setMoveIds(null)
+            const end = folderId ? (idx.nodeOf.get(folderId)?.children.length ?? 0) : tree.length
+            void moveTreeNodes(moveIds, folderId, end)
+          }}
+          onClose={() => setMoveIds(null)}
+        />,
         document.body
       )}
 
@@ -675,6 +732,23 @@ export function FileTree(): JSX.Element {
       )}
     </div>
   )
+}
+
+/** Several rows are dragged as one label: the row taken, and how many there are. */
+function setDragLabel(data: DataTransfer, title: string, count: number): void {
+  const label = document.createElement('div')
+  label.className = 'tree-drag'
+  const name = document.createElement('span')
+  name.className = 'tree-drag__name'
+  name.textContent = title
+  const badge = document.createElement('span')
+  badge.className = 'tree-drag__count'
+  badge.textContent = String(count)
+  label.append(name, badge)
+  document.body.append(label)
+  data.setDragImage(label, -12, -8)
+  // Its picture is taken when the drag begins.
+  window.setTimeout(() => label.remove())
 }
 
 const iconProps = {

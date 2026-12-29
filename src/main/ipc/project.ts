@@ -42,7 +42,7 @@ import {
   findNode,
   insertNode,
   locateNode,
-  moveNode,
+  moveNodes,
   pairNodeIds,
   removeFromTrash,
   removeNode,
@@ -322,13 +322,13 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
     async (
       _event,
       projectPath: string,
-      nodeId: string,
+      nodeIds: string[],
       newParentId: string | null,
       index: number
     ): Promise<ProjectManifest> =>
       withLock(assertProject(projectPath), async () => {
         const manifest = await readManifest(projectPath)
-        const tree = moveNode(manifest.tree, nodeId, newParentId, index)
+        const tree = moveNodes(manifest.tree, nodeIds, newParentId, index)
         return writeManifest(projectPath, { ...manifest, tree })
       })
   )

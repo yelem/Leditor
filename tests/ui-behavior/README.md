@@ -31,6 +31,12 @@ check where the keyboard focus is).
 built app: drawing, erasing, undo, text, arrows, copying, going to a chapter and
 back, cards, and collecting them with a fake model server on localhost.
 
+# Project tree checks
+
+`npm run test:tree` (`tree.mjs`) works in the contents of a long book: dragging one
+row or several, scrolling near the edges under a drag, closed folders opening under
+it, "Move to…", and dropping several chapters onto the canvas.
+
 # Importing books
 
 `node tests/ui-behavior/import.mjs` (after `npm run build`): the import dialog and what ends up

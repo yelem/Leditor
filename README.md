@@ -25,8 +25,8 @@ One click away from the text, the canvas of the same book:
 
 ### Writing
 - **Project tree (binder)**: parts, chapters and scenes as folders and documents.
-  Drag-and-drop reordering, multi-select, inline rename, duplicate, and a trash you
-  can restore from, always at the bottom of the side.
+  Drag-and-drop reordering, moving several chapters at once, inline rename,
+  duplicate, and a trash you can restore from, always at the bottom of the side.
 - **Rich-text editor** (TipTap): headings, lists, task lists, quotes, code blocks,
   links, highlight, super/subscript, text alignment and scene breaks.
 - **Chapters side by side**: drag a chapter from the tree onto the text and it opens
@@ -259,6 +259,7 @@ npm run dev        # run in development mode
 npm run typecheck  # type checking
 npm run test:e2e   # end-to-end editor suite (see tests/editor-e2e/README.md)
 npm run test:canvas # canvas and story cards
+npm run test:tree # moving chapters in the project tree
 npm run test:import # importing books in every format
 npm run test:panes # chapters side by side, zoom, trash
 npm run test:first # first start: language, with or without the assistant

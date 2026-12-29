@@ -1045,7 +1045,7 @@ await test('guard/move-into-missing-parent-keeps-node', async () => {
     async ({ projectPath, nodeId }) => {
       let error = null
       try {
-        await window.api.tree.move(projectPath, nodeId, 'no-such-folder', 0)
+        await window.api.tree.move(projectPath, [nodeId], 'no-such-folder', 0)
       } catch (e) {
         error = 'refused'
       }

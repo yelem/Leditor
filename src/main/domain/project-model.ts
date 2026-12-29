@@ -176,33 +176,46 @@ export function locateNode(
 }
 
 /**
- * Move node `id` into `newParentId` (null — root) at position index.
- * Moving a node into itself/its own subtree is forbidden.
+ * Move nodes into `newParentId` (null — root) at position index, one after
+ * another in the order they have in the tree. What is inside another moved
+ * node travels with it. Moving a node into its own subtree is forbidden.
  *
- * Index is the desired position in the target list. When moving within the
- * same parent to a later position, the shift after removal is accounted for.
+ * Index is the position in the target list as it is before the move: the
+ * moved nodes that stand there before it are accounted for.
  */
-export function moveNode(
+export function moveNodes(
   tree: TreeNode[],
-  id: string,
+  ids: string[],
   newParentId: string | null,
   index?: number
 ): TreeNode[] {
-  if (newParentId !== null && isDescendant(tree, id, newParentId)) {
+  const wanted = new Set(ids)
+  const moving: TreeNode[] = []
+  const collect = (nodes: TreeNode[]): void => {
+    for (const node of nodes) {
+      if (wanted.has(node.id)) moving.push(node)
+      else collect(node.children)
+    }
+  }
+  collect(tree)
+  if (moving.length === 0) return tree
+  if (newParentId !== null && moving.some((n) => findNode([n], newParentId))) {
     throw new Error('Cannot move a node into itself')
   }
 
-  let target = index
-  if (target !== undefined) {
-    const loc = locateNode(tree, id)
-    if (loc && loc.parentId === newParentId && loc.index < target) {
-      target = target - 1
-    }
-  }
+  const siblings = newParentId === null ? tree : (findNode(tree, newParentId)?.children ?? [])
+  const position =
+    index === undefined || !Number.isFinite(index)
+      ? siblings.length
+      : Math.max(0, Math.min(siblings.length, Math.trunc(index)))
+  const at = position - siblings.slice(0, position).filter((n) => moving.includes(n)).length
 
-  const { tree: without, removed } = removeNode(tree, id)
-  if (!removed) return tree
-  return insertNode(without, removed, newParentId, target)
+  let next = tree
+  for (const node of moving) next = removeNode(next, node.id).tree
+  moving.forEach((node, i) => {
+    next = insertNode(next, node, newParentId, at + i)
+  })
+  return next
 }
 
 /**

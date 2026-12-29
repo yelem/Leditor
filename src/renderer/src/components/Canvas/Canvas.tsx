@@ -51,6 +51,7 @@ import { useAssistant, useCards, useProject, useUi } from '@renderer/store'
 import { findNode, findNodeTitle, indexTree } from '@renderer/lib/tree'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { useT } from '@renderer/lib/i18n'
+import { NODE_DRAG } from '@renderer/lib/chapter-drag'
 import { Icon, type IconName } from '@renderer/components/common/Icon'
 import { formatShortcut } from '@renderer/components/Palette/commands'
 import { preparePicture } from '@renderer/components/Editor/image'
@@ -70,8 +71,6 @@ import { type Tool, TOOL_KEYS, isBrush, toolKey, useToolSettings } from './tools
 import { type View, fitRect, loadView, saveView, toScreen, toWorld, zoomAt } from './view'
 import './canvas.css'
 
-/** Private drag type of a row of the project tree. */
-const NODE_DRAG = 'application/x-leditor-node'
 const CLIP_TYPE = 'application/x-leditor-canvas'
 
 const GRID = 24
@@ -80,6 +79,10 @@ const CHAPTER_SIZE = { w: 240, h: 120 }
 /** How near (screen px) a press counts as on a thin line, and lines snap. */
 const SLACK = 6
 const DRAG_START = 4
+/** Near an edge (screen px) a drag moves the canvas, after a moment, this fast (px a second). */
+const EDGE = 32
+const EDGE_DELAY = 200
+const EDGE_SPEED = 900
 
 /** Copied items, for the menu's "Paste": pages cannot read the clipboard. */
 let copied: CanvasItem[] = []
@@ -105,6 +108,16 @@ type Gesture =
   | { type: 'draw'; what: 'shape' | 'frame' | 'text'; start: Point; end: Point }
   | { type: 'link'; from: LinkEnd; to: Point; target: string | null; start: Point }
   | { type: 'end'; id: string; side: 'from' | 'to'; to: Point; target: string | null }
+
+/** What goes on past the edge of the screen: the canvas moves along with it. */
+const EDGE_GESTURES: ReadonlySet<Gesture['type']> = new Set(['marquee', 'move', 'resize', 'draw', 'link', 'end'])
+
+/** The keys a gesture looks at. */
+interface Keys {
+  shiftKey: boolean
+  ctrlKey: boolean
+  metaKey: boolean
+}
 
 interface TextEdit {
   id: string
@@ -178,6 +191,10 @@ function CanvasStage({
   const [notice, setNotice] = useState<string | null>(null)
   /** The pointer that does the gesture. */
   const gesturePointer = useRef(-1)
+  /** The buttons it began with. */
+  const gestureButtons = useRef(0)
+  /** Where the pointer of the gesture is on the stage, and the keys held. */
+  const pointer = useRef<{ p: Point; keys: Keys; wheel: boolean } | null>(null)
   const inkRef = useRef<SVGPathElement>(null)
   const inkFrame = useRef(0)
   const eraserRef = useRef<HTMLDivElement>(null)
@@ -209,7 +226,7 @@ function CanvasStage({
   const picked = useMemo(() => items.filter((i) => selected.has(i.id)), [items, selected])
 
   // Everything a handler needs, as of the last render.
-  const now = { items, links, byId, selected, editing, tool, tools, view: viewRef.current }
+  const now = { items, links, byId, selected, editing, tool, tools, spaceDown, view: viewRef.current }
   const live = useRef(now)
   live.current = now
 
@@ -322,6 +339,8 @@ function CanvasStage({
     showItem(item)
   }, [canvasFocus, hasView, showItem])
 
+  /** What a gesture does when the view changes (see `follow`). */
+  const followRef = useRef<() => void>(() => undefined)
   const wheelZoom = prefs.wheelZoom
   useEffect(() => {
     const el = stageRef.current
@@ -340,6 +359,7 @@ function CanvasStage({
         setView(zoomAt(v, { x: e.clientX - r.left, y: e.clientY - r.top }, v.z * Math.exp(step)))
       } else if (e.shiftKey && dx === 0) setView({ ...v, x: v.x - dy })
       else setView({ ...v, x: v.x - dx, y: v.y - dy })
+      followRef.current()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -459,6 +479,25 @@ function CanvasStage({
     add([{ id: newId(), type: 'card', cardId, ...freeSpot(at, CARD_SIZE), ...CARD_SIZE }])
   const addChapter = (docId: string, at: Point): void =>
     add([{ id: newId(), type: 'chapter', docId, ...freeSpot(at, CHAPTER_SIZE), ...CHAPTER_SIZE }])
+  /** Several at once: side by side, in rows. */
+  const addChapters = (docIds: string[], at: Point): void => {
+    if (docIds.length === 1) {
+      addChapter(docIds[0], at)
+      return
+    }
+    const { x, y } = freeSpot(at, CHAPTER_SIZE)
+    const inRow = Math.ceil(Math.sqrt(docIds.length))
+    add(
+      docIds.map((docId, n) => ({
+        id: newId(),
+        type: 'chapter',
+        docId,
+        x: x + (n % inRow) * (CHAPTER_SIZE.w + GRID),
+        y: y + Math.floor(n / inRow) * (CHAPTER_SIZE.h + GRID),
+        ...CHAPTER_SIZE
+      }))
+    )
+  }
   const addText = (at: Point, w = 260): void => {
     const item: CanvasItem = { id: newId(), type: 'text', ...textLook, x: at.x, y: at.y, w, h: textLook.fontSize * 1.4, doc: emptyRich() }
     actions.live([...actions.get(), item])
@@ -676,6 +715,8 @@ function CanvasStage({
       abortGesture()
     }
     gesturePointer.current = e.pointerId
+    gestureButtons.current = e.buttons
+    pointer.current = { p, keys: e, wheel: false }
     stageRef.current?.setPointerCapture(e.pointerId)
 
     const palm = e.pointerType === 'touch' && penSeen.current
@@ -802,6 +843,31 @@ function CanvasStage({
       onPointerUp(e)
       return
     }
+    const before = pointer.current?.p ?? p
+    const wheel = e.pointerType === 'mouse' && (e.buttons & 4) !== 0
+    pointer.current = { p, keys: { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey }, wheel }
+    if (g.type !== 'pan') {
+      // The button was let go while the wheel is still pressed: what it did is
+      // done, and the canvas goes on moving.
+      if (e.pointerType === 'mouse' && (e.buttons & gestureButtons.current) === 0) {
+        onPointerUp(e)
+        if (wheel) setGesture({ type: 'pan', start: p, view: viewRef.current })
+        return
+      }
+      // The wheel or Space pressed meanwhile: the canvas moves under what is
+      // being done, which then goes on from the same place of it.
+      if (wheel || spaceDown) {
+        setView({ ...v, x: v.x + p.x - before.x, y: v.y + p.y - before.y })
+        return
+      }
+    }
+    goOn(g, p, e, e.nativeEvent)
+  }
+
+  /** Bring a gesture to where the pointer is on the canvas now. */
+  const goOn = (g: Gesture, p: Point, e: Keys, native?: PointerEvent): void => {
+    const v = viewRef.current
+    const w = toWorld(v, p)
     const exact = e.ctrlKey || e.metaKey
 
     switch (g.type) {
@@ -859,13 +925,13 @@ function CanvasStage({
       }
       case 'ink': {
         // The pointer moves more often than the screen is drawn.
-        const native = e.nativeEvent
-        const moves = native.getCoalescedEvents?.() ?? []
+        const moves = native?.getCoalescedEvents?.() ?? []
         for (const m of moves.length > 0 ? moves : [native]) {
-          const q = toWorld(v, at(m))
+          // Without an event the canvas moved, not the pointer.
+          const q = m ? toWorld(v, at(m)) : w
           const last = g.points[g.points.length - 1]
           if (Math.hypot(q.x - last[0], q.y - last[1]) * v.z < 0.7) continue
-          g.points.push([q.x, q.y, g.simulate ? 0.5 : m.pressure])
+          g.points.push([q.x, q.y, g.simulate ? 0.5 : (m?.pressure ?? last[2])])
         }
         if (e.shiftKey) g.points.splice(1, g.points.length - 2)
         if (!inkFrame.current) inkFrame.current = requestAnimationFrame(drawInk)
@@ -895,6 +961,53 @@ function CanvasStage({
       }
     }
   }
+
+  /** The view changed under a still pointer: a gesture follows it. */
+  const follow = (): void => {
+    const g = gestureRef.current
+    if (!g || !pointer.current) return
+    const { p, keys } = pointer.current
+    if (g.type === 'pan') setGesture({ ...g, start: p, view: viewRef.current })
+    else goOn(g, p, keys)
+  }
+  followRef.current = follow
+
+  // Dragged to an edge: the canvas moves on, so that a frame or an arrow can
+  // be larger than the screen.
+  const reaches = gesture !== null && EDGE_GESTURES.has(gesture.type)
+  useEffect(() => {
+    if (!reaches) return
+    let frame = 0
+    let last = performance.now()
+    let since = 0
+    // Begun at the edge itself: not before it has been left, or gone past.
+    let armed = false
+    const step = (time: number): void => {
+      frame = requestAnimationFrame(step)
+      const passed = Math.max(0, Math.min(50, time - last))
+      last = time
+      const el = stageRef.current
+      const at0 = pointer.current
+      if (!el || !at0) return
+      const pull = (x: number, length: number): number =>
+        x < EDGE ? Math.min(1, (EDGE - x) / EDGE) : x > length - EDGE ? -Math.min(1, (x - length + EDGE) / EDGE) : 0
+      const x = pull(at0.p.x, el.clientWidth)
+      const y = pull(at0.p.y, el.clientHeight)
+      if ((x === 0 && y === 0) || Math.abs(x) === 1 || Math.abs(y) === 1) armed = true
+      if (!armed || (x === 0 && y === 0) || at0.wheel || live.current.spaceDown) {
+        since = 0
+        return
+      }
+      since ||= time
+      if (time - since < EDGE_DELAY) return
+      const by = (EDGE_SPEED * passed) / 1000
+      const v = viewRef.current
+      setView({ ...v, x: v.x + x * by, y: v.y + y * by })
+      followRef.current()
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [reaches, setView])
 
   const releaseTouch = (e: React.PointerEvent): boolean => {
     if (e.pointerType !== 'touch') return false
@@ -974,7 +1087,18 @@ function CanvasStage({
 
   /** The pointer is gone without a release: what it did so far is kept. */
   const onLostCapture = (e: React.PointerEvent): void => {
-    if (gestureRef.current && gesturePointer.current === e.pointerId) onPointerUp(e)
+    if (!gestureRef.current || gesturePointer.current !== e.pointerId) return
+    // The browser lets go of the mouse with any of its buttons, also when the
+    // wheel was pressed only to move the canvas on the way.
+    if (e.pointerType === 'mouse' && (e.buttons & gestureButtons.current) !== 0) {
+      try {
+        stageRef.current?.setPointerCapture(e.pointerId)
+        return
+      } catch {
+        /* the pointer is gone after all */
+      }
+    }
+    onPointerUp(e)
   }
 
   const onPointerCancel = (e: React.PointerEvent): void => {
@@ -1015,11 +1139,14 @@ function CanvasStage({
   const onDrop = (e: React.DragEvent): void => {
     if (!ready) return
     const w = toWorld(viewRef.current, at(e))
-    const nodeId = e.dataTransfer.getData(NODE_DRAG)
+    const docs = e.dataTransfer
+      .getData(NODE_DRAG)
+      .split('\n')
+      .filter((nodeId) => treeIndex.nodeOf.get(nodeId)?.type === 'document')
     const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))
-    if (nodeId && treeIndex.nodeOf.get(nodeId)?.type === 'document') {
+    if (docs.length > 0) {
       e.preventDefault()
-      addChapter(nodeId, w)
+      addChapters(docs, w)
     } else if (files.length > 0) {
       e.preventDefault()
       void addPictures(files, w)
@@ -1308,7 +1435,7 @@ function CanvasStage({
     return <path d={shape.path} fill="none" stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" />
   }
 
-  const cursor = g?.type === 'pan' ? 'grabbing' : spaceDown || tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'eraser' ? 'none' : tool === 'text' ? 'text' : 'crosshair'
+  const cursor = g && (g.type === 'pan' || spaceDown || pointer.current?.wheel) ? 'grabbing' : spaceDown || tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'eraser' ? 'none' : tool === 'text' ? 'text' : 'crosshair'
   const gridStep = view ? (view.z < 0.5 ? GRID * 4 : GRID) * view.z : GRID
   const title = findNodeTitle(manifest.tree, id) ?? ''
 

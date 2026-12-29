@@ -104,7 +104,7 @@ interface ProjectContextValue extends ProjectState {
   deleteFromTrash: (nodeId: string) => Promise<void>
   /** Empty the whole trash. */
   emptyTrash: () => Promise<void>
-  moveTreeNode: (nodeId: string, newParentId: string | null, index: number) => Promise<void>
+  moveTreeNodes: (nodeIds: string[], newParentId: string | null, index: number) => Promise<void>
   duplicateTreeNode: (nodeId: string) => Promise<string | null>
   /** Restore the project from a snapshot (with a protective copy of the current state). */
   restoreBackup: (id: string) => Promise<void>
@@ -566,13 +566,13 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     }
   }, [])
 
-  const moveTreeNode = useCallback(
-    async (nodeId: string, newParentId: string | null, index: number): Promise<void> => {
+  const moveTreeNodes = useCallback(
+    async (nodeIds: string[], newParentId: string | null, index: number): Promise<void> => {
       const path = stateRef.current.projectPath
       if (!path) return
       try {
         const before = stateRef.current.manifest?.tree
-        const manifest = await window.api.tree.move(path, nodeId, newParentId, index)
+        const manifest = await window.api.tree.move(path, nodeIds, newParentId, index)
         setState((s) => ({ ...s, manifest }))
         if (before) await settleCards(path, manifest.tree, before)
       } catch (err) {
@@ -624,7 +624,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       restoreFromTrash,
       deleteFromTrash,
       emptyTrash,
-      moveTreeNode,
+      moveTreeNodes,
       duplicateTreeNode,
       restoreBackup,
       bumpDocVersion,
@@ -659,7 +659,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       restoreFromTrash,
       deleteFromTrash,
       emptyTrash,
-      moveTreeNode,
+      moveTreeNodes,
       duplicateTreeNode,
       restoreBackup,
       bumpDocVersion,

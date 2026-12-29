@@ -84,7 +84,7 @@ export const IpcChannels = {
   treeRename: 'tree:rename',
   /** Remove a node (with its subtree). */
   treeRemove: 'tree:remove',
-  /** Move/reorder a node. */
+  /** Move/reorder nodes. */
   treeMove: 'tree:move',
   /** Duplicate a node (with subtree and contents). */
   treeDuplicate: 'tree:duplicate',
@@ -464,10 +464,10 @@ export interface TreeApi {
   rename: (projectPath: string, nodeId: string, title: string) => Promise<ProjectManifest>
   /** Remove a node and its subtree (with content files). */
   remove: (projectPath: string, nodeId: string) => Promise<ProjectManifest>
-  /** Move a node into newParentId (null — root) at position index. */
+  /** Move nodes into newParentId (null — root) at position index, in tree order. */
   move: (
     projectPath: string,
-    nodeId: string,
+    nodeIds: string[],
     newParentId: string | null,
     index: number
   ) => Promise<ProjectManifest>

@@ -47,8 +47,8 @@ const api: AppApi = {
       ipcRenderer.invoke(IpcChannels.treeRename, projectPath, nodeId, title),
     remove: (projectPath, nodeId) =>
       ipcRenderer.invoke(IpcChannels.treeRemove, projectPath, nodeId),
-    move: (projectPath, nodeId, newParentId, index) =>
-      ipcRenderer.invoke(IpcChannels.treeMove, projectPath, nodeId, newParentId, index),
+    move: (projectPath, nodeIds, newParentId, index) =>
+      ipcRenderer.invoke(IpcChannels.treeMove, projectPath, nodeIds, newParentId, index),
     duplicate: (projectPath, nodeId) =>
       ipcRenderer.invoke(IpcChannels.treeDuplicate, projectPath, nodeId),
     setSynopsis: (projectPath, nodeId, synopsis) =>

@@ -820,6 +820,17 @@ const STATES = [
       return topModal()
     }
   ],
+  [
+    'tree-move',
+    // The folders the chapters picked in the tree can be moved to.
+    async () => {
+      await page.locator('.tree__row--document').nth(3).click({ modifiers: ['Control'] })
+      await page.locator('.tree__row--document').nth(3).click({ button: 'right' })
+      await page.locator('.ctx__item', { hasText: t('tree.moveToN').replace('{n}', '2') }).click()
+      await wait(250)
+      return topModal()
+    }
+  ],
   ['backups', async () => (await command(LABELS.backups), topModal())],
   ...['Word', 'EPUB', 'FB2'].map((format) => [
     `export-${format.toLowerCase()}`,

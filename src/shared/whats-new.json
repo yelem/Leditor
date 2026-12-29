@@ -1,5 +1,140 @@
 [
   {
+    "version": "1.0.47",
+    "en": {
+      "added": [
+        "Contents: the list scrolls by itself when you drag a chapter or folder to its edge. A closed folder opens if you hold over it.",
+        "Several chapters can be moved at once: select them with Ctrl or Shift and drag.",
+        "“Move to…” in the right-click menu: choose a folder from the list or find it by name.",
+        "Canvas: several selected chapters can be dropped onto it together.",
+        "Canvas: it moves along when you draw or drag something to its edge."
+      ],
+      "fixed": [
+        "Canvas: it can now be moved while you are drawing. Turn the wheel, or hold down the wheel or Space."
+      ]
+    },
+    "de": {
+      "added": [
+        "Inhalt: Die Liste scrollt von selbst, wenn Sie ein Kapitel oder einen Ordner an ihren Rand ziehen. Ein geschlossener Ordner öffnet sich, wenn Sie kurz darüber verweilen.",
+        "Mehrere Kapitel lassen sich auf einmal verschieben: mit Strg oder Umschalt markieren und ziehen.",
+        "„Verschieben nach…“ im Kontextmenü: Ordner aus der Liste wählen oder nach Namen suchen.",
+        "Leinwand: Mehrere markierte Kapitel lassen sich zusammen darauf ablegen.",
+        "Leinwand: Sie bewegt sich mit, wenn Sie beim Zeichnen oder Ziehen an den Rand kommen."
+      ],
+      "fixed": [
+        "Leinwand: Sie lässt sich jetzt auch beim Zeichnen verschieben. Drehen Sie das Mausrad oder halten Sie das Mausrad oder die Leertaste gedrückt."
+      ]
+    },
+    "es": {
+      "added": [
+        "Contenido: la lista se desplaza sola al arrastrar un capítulo o una carpeta hasta el borde. Una carpeta cerrada se abre si se detiene sobre ella.",
+        "Se pueden mover varios capítulos a la vez: selecciónelos con Ctrl o Mayús y arrástrelos.",
+        "«Mover a…» en el menú del botón derecho: elija una carpeta de la lista o búsquela por su nombre.",
+        "Lienzo: se pueden soltar en él varios capítulos seleccionados a la vez.",
+        "Lienzo: se desplaza solo cuando dibuja o arrastra algo hasta el borde."
+      ],
+      "fixed": [
+        "Lienzo: ahora se puede mover mientras dibuja. Gire la rueda, o mantenga pulsada la rueda o la barra espaciadora."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Sommaire : la liste défile toute seule quand vous faites glisser un chapitre ou un dossier jusqu’au bord. Un dossier fermé s’ouvre si vous restez dessus un instant.",
+        "Plusieurs chapitres peuvent être déplacés à la fois : sélectionnez-les avec Ctrl ou Maj, puis faites-les glisser.",
+        "« Déplacer vers… » dans le menu du clic droit : choisissez un dossier dans la liste ou cherchez-le par son nom.",
+        "Canevas : plusieurs chapitres sélectionnés peuvent y être déposés ensemble.",
+        "Canevas : il suit le mouvement quand vous dessinez ou faites glisser quelque chose jusqu’au bord."
+      ],
+      "fixed": [
+        "Canevas : il peut maintenant être déplacé pendant que vous dessinez. Tournez la molette, ou maintenez la molette ou la barre d’espace enfoncée."
+      ]
+    },
+    "it": {
+      "added": [
+        "Contenuti: l’elenco scorre da solo quando si trascina un capitolo o una cartella fino al bordo. Una cartella chiusa si apre se ci si ferma sopra.",
+        "Si possono spostare più capitoli insieme: selezionarli con Ctrl o Maiusc e trascinarli.",
+        "«Sposta in…» nel menu del tasto destro: scegliere una cartella dall’elenco o cercarla per nome.",
+        "Lavagna: vi si possono rilasciare insieme più capitoli selezionati.",
+        "Lavagna: si sposta da sola quando si disegna o si trascina qualcosa fino al bordo."
+      ],
+      "fixed": [
+        "Lavagna: ora si può spostare anche mentre si disegna. Girare la rotellina, oppure tenere premuta la rotellina o la barra spaziatrice."
+      ]
+    },
+    "ja": {
+      "added": [
+        "目次：章やフォルダーを端までドラッグすると、一覧が自動でスクロールします。閉じたフォルダーの上で少し待つと開きます。",
+        "複数の章をまとめて移動できます。CtrlキーまたはShiftキーで選択し、ドラッグしてください。",
+        "右クリックメニューに「移動…」を追加。フォルダーを一覧から選ぶか、名前で検索できます。",
+        "キャンバス：選択した複数の章をまとめてドロップできます。",
+        "キャンバス：描画中やドラッグ中に端まで来ると、キャンバスも一緒に動きます。"
+      ],
+      "fixed": [
+        "キャンバス：描画中でも動かせるようになりました。ホイールを回すか、ホイールまたはスペースキーを押したままマウスを動かします。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Spis treści: lista przewija się sama, gdy przeciągasz rozdział lub folder do jej krawędzi. Zamknięty folder otwiera się, gdy na chwilę się nad nim zatrzymasz.",
+        "Można przenosić kilka rozdziałów naraz: zaznacz je z klawiszem Ctrl lub Shift i przeciągnij.",
+        "„Przenieś do…” w menu pod prawym przyciskiem: wybierz folder z listy albo znajdź go po nazwie.",
+        "Kanwa: można na nią upuścić kilka zaznaczonych rozdziałów naraz.",
+        "Kanwa: przesuwa się sama, gdy rysujesz lub przeciągasz coś do krawędzi."
+      ],
+      "fixed": [
+        "Kanwa: można ją teraz przesuwać także podczas rysowania. Obróć kółko albo przytrzymaj kółko lub spację."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Conteúdo: a lista rola sozinha quando você arrasta um capítulo ou uma pasta até a borda. Uma pasta fechada se abre se você parar sobre ela.",
+        "É possível mover vários capítulos de uma vez: selecione-os com Ctrl ou Shift e arraste.",
+        "“Mover para…” no menu do botão direito: escolha uma pasta na lista ou busque pelo nome.",
+        "Quadro: é possível soltar nele vários capítulos selecionados de uma vez.",
+        "Quadro: ele acompanha o movimento quando você desenha ou arrasta algo até a borda."
+      ],
+      "fixed": [
+        "Quadro: agora ele pode ser movido enquanto você desenha. Gire a roda do mouse, ou mantenha pressionada a roda ou a barra de espaço."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Содержание: список прокручивается сам, если потянуть главу или папку к его краю. Закрытая папка раскрывается, если задержаться над ней.",
+        "Можно перенести сразу несколько глав: выделите их с Ctrl или Shift и перетащите.",
+        "«Переместить в…» в меню правой кнопки: папку можно выбрать из списка или найти по названию.",
+        "Холст: на него можно перетащить сразу несколько выделенных глав.",
+        "Холст: он сдвигается сам, когда вы рисуете или тянете что-то к краю."
+      ],
+      "fixed": [
+        "Холст: теперь его можно двигать и во время рисования. Крутите колесо или удерживайте колесо либо пробел."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Зміст: список прокручується сам, якщо потягнути розділ або папку до його краю. Закрита папка розкривається, якщо затриматися над нею.",
+        "Можна перенести відразу кілька розділів: виділіть їх із Ctrl або Shift і перетягніть.",
+        "«Перемістити до…» у меню правої кнопки: папку можна вибрати зі списку або знайти за назвою.",
+        "Полотно: на нього можна перетягнути відразу кілька виділених розділів.",
+        "Полотно: воно зсувається саме, коли ви малюєте або тягнете щось до краю."
+      ],
+      "fixed": [
+        "Полотно: тепер його можна рухати й під час малювання. Крутіть коліщатко або утримуйте коліщатко чи пробіл."
+      ]
+    },
+    "zh": {
+      "added": [
+        "目录：将章节或文件夹拖到列表边缘时，列表会自动滚动。在收起的文件夹上稍作停留，它就会展开。",
+        "可以一次移动多个章节：按住 Ctrl 或 Shift 选中后拖动即可。",
+        "右键菜单新增“移动到…”：可从列表中选择文件夹，也可按名称查找。",
+        "画布：可以将选中的多个章节一起拖放到画布上。",
+        "画布：绘制或拖动到边缘时，画布会随之移动。"
+      ],
+      "fixed": [
+        "画布：现在绘制过程中也可以移动画布。滚动滚轮，或按住滚轮或空格键拖动。"
+      ]
+    }
+  },
+  {
     "version": "1.0.46",
     "en": {
       "added": [
