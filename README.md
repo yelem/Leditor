@@ -13,7 +13,9 @@ else works without AI at all.
 
 **[Download Leditor for Windows, macOS or Linux](../../releases/latest)**, or watch the full video with sound (75 seconds):
 
-https://github.com/user-attachments/assets/789eba1a-a863-4470-95dd-3e656ce9af47
+https://github.com/user-attachments/assets/bb0475ee-73c6-4a1d-afc3-70a8587cfb85
+
+<sub>Music: "Porch Swing Days - slower" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shortened, with sound effects added.</sub>
 
 ![Leditor: a chapter open in the editor](docs/images/writing.png)
 
