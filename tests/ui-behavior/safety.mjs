@@ -156,8 +156,9 @@ const cases = [
     await page.locator('.board__synopsis').first().click()
     await page.keyboard.type('SYNOPSIS')
     await page.keyboard.press('Escape')
-    await wait(500)
-    eq(fs.readFileSync(path.join(project, 'project.json'), 'utf8').includes('SYNOPSIS'), true, 'the synopsis after Escape')
+    const kept = () => fs.readFileSync(path.join(project, 'project.json'), 'utf8').includes('SYNOPSIS')
+    for (let i = 0; i < 30 && !kept(); i++) await wait(100)
+    eq(kept(), true, 'the synopsis after Escape')
   }],
   ['refused-on-close', none, async ({ app, open, type, answer, closeWindow, file, text, page, eq }) => {
     await open('Multi')

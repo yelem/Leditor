@@ -2,13 +2,14 @@ appId: com.leditor.app
 productName: Leditor
 directories:
   buildResources: resources
-# macOS only (the hook returns immediately on other platforms). Without a
+# Turns off the ways to run other code in the name of the app (Electron fuses),
+# then signs the macOS bundle. Without a
 # Developer ID electron-builder skips signing, leaving the bundle with the
 # linker's own signature (Identifier=Electron, no entitlements, no hardened
 # runtime). TCC cannot pin a grant to that, so file-access prompts come back on
 # every launch. The hook runs a real codesign pass with the ad-hoc identity, and
 # steps aside when CSC_LINK/CSC_NAME provide a genuine one.
-afterPack: scripts/adhoc-sign-mac.mjs
+afterPack: scripts/after-pack.mjs
 # What is new, in every interface language: goes into latest.yml, where the
 # installed app reads it before it updates (see src/shared/whats-new.ts).
 releaseInfo:
@@ -31,13 +32,17 @@ files:
   - '!dist/**'
   - '!dist-*/**'
   - '!src/*'
-  - '!scripts/*'
+  - '!scripts/**'
   - '!tests/**'
+  - '!{eslint.config.mjs,THIRD-PARTY-NOTICES.txt,SECURITY.md,CONTRIBUTING.md}'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,FEATURES.md,BUILD-MAC.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.site.json}'
   - '!book-editor-spec.md'
+# The licences of everything inside, where they can be found.
+extraResources:
+  - THIRD-PARTY-NOTICES.txt
 # Project extension association. On macOS a .bookproj is a package (folder),
 # so isPackage: true makes double-click open the app.
 fileAssociations:

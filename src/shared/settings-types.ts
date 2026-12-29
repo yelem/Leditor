@@ -108,6 +108,8 @@ export interface GlobalSettings {
   defaults: ProjectSettings
   /** Debounced text autosave delay, ms. */
   autosaveDelayMs: number
+  /** Dictionaries of the spell checker, as Chromium names them; null: chosen by the languages in use. */
+  spellLanguages: string[] | null
   /** Smart typography while typing. */
   typography: TypographySettings
   backup: BackupSettings
@@ -149,6 +151,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   language: 'en',
   defaults: { ...DEFAULT_PROJECT_SETTINGS },
   autosaveDelayMs: 600,
+  spellLanguages: null,
   typography: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
   backup: { ...DEFAULT_BACKUP_SETTINGS },
   exportMeta: { ...DEFAULT_EXPORT_META },

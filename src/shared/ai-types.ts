@@ -66,6 +66,8 @@ export interface ChatActionResult {
   /** Suggested edits shown in the text, and those whose place was not found. */
   added?: number
   missed?: number
+  /** Those not shown because they rewrite the text instead of correcting it (small-edit.ts). */
+  left?: number
   /** The story card made or added to. */
   cardId?: string
 }

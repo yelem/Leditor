@@ -1,6 +1,5 @@
 /** The page: the program itself, live, a guide below it and the downloads. */
-import '@fontsource-variable/bricolage-grotesque/wght.css'
-import '@fontsource-variable/figtree/wght.css'
+import './fonts'
 import tour from './shots/tour.webp'
 
 const $ = <T extends HTMLElement>(selector: string): T => document.querySelector(selector) as T
@@ -25,7 +24,10 @@ function showProgram(): void {
     const picture = new Image()
     picture.src = tour
     picture.alt = 'The Leditor window with a chapter open'
-    screen.replaceChildren(picture)
+    const note = document.createElement('p')
+    note.className = 'window__note'
+    note.textContent = 'On a computer the program itself runs here, and you can try it.'
+    screen.replaceChildren(picture, note)
     return
   }
   const frame = document.createElement('iframe')

@@ -27,6 +27,8 @@ export function CardsHost(): JSX.Element | null {
     if (!unchecked || !projectPath || !manifest) return
     // Tried again when the project is opened next time.
     settleCards(projectPath, manifest.tree).catch(() => undefined)
+    // Not on every change of the tree: once for a project.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unchecked, projectPath])
 
   // Dialogs and results are of the project they were opened in.

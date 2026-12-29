@@ -15,6 +15,7 @@ import {
   type GrammarEdit
 } from '@shared/ai-types'
 import { isRealEdit } from '@shared/grammar-filter'
+import { isSmallEdit } from '@shared/small-edit'
 
 /**
  * Reasoning depth asked of the model for one request, provider-neutral.
@@ -183,7 +184,7 @@ export function parseGrammar(raw: string): GrammarEdit[] {
     const edits = shapeEdits(parsed)
     if (edits.length > best.length) best = edits
   }
-  return best.filter(isRealEdit)
+  return best.filter((e) => isRealEdit(e) && isSmallEdit(e))
 }
 
 /** Ids the verifier confirmed: the largest array of integers in the reply. */

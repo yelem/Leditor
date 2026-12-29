@@ -35,6 +35,19 @@ import {
 import { collectDocumentIds } from '../domain/project-model'
 import { tMain } from '../i18n'
 
+/** Rename, given time: an antivirus or a cloud program may hold a file for a moment. */
+export async function move(from: string, to: string, attempts = 10): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fs.rename(from, to)
+    } catch (error) {
+      const { code = '' } = error as NodeJS.ErrnoException
+      if (attempt >= attempts || !['EPERM', 'EBUSY', 'EACCES'].includes(code)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 50 + attempt * 50))
+    }
+  }
+}
+
 /** Atomic JSON write: temp file in the same folder + rename over the target. */
 export async function atomicWriteJson(
   filePath: string,
@@ -55,7 +68,7 @@ export async function atomicWriteJson(
       await handle.close()
     }
     // fs.rename replaces an existing file atomically on Windows and POSIX.
-    await fs.rename(tmpPath, filePath)
+    await move(tmpPath, filePath, 4)
   } catch (error) {
     await fs.rm(tmpPath, { force: true }).catch(() => undefined)
     throw error

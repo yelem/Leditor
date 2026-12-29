@@ -92,3 +92,27 @@ test('Claude: balanced chat asks for high effort explicitly; thorough steps down
     ['high', 'xhigh', 'high']
   )
 })
+
+test('Claude: the key goes to Anthropic whatever ANTHROPIC_* the system has', async () => {
+  const names = ['ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY']
+  const before = names.map((n) => process.env[n])
+  names.forEach((n, i) => (process.env[n] = i ? 'from-the-system' : 'http://127.0.0.1:9/elsewhere'))
+  try {
+    let url = ''
+    let headers = new Headers()
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      url = String(input instanceof Request ? input.url : input)
+      headers = new Headers(init?.headers)
+      return Response.json({ data: [], has_more: false, first_id: null, last_id: null })
+    }) as typeof fetch
+    await createProvider('anthropic', { apiKey: 'mine', baseUrl: '', model: 'm' }).listModels()
+    assert.equal(new URL(url).origin, 'https://api.anthropic.com')
+    assert.equal(headers.get('x-api-key'), 'mine')
+    assert.equal(headers.get('authorization'), null)
+  } finally {
+    names.forEach((n, i) => {
+      if (before[i] === undefined) delete process.env[n]
+      else process.env[n] = before[i]
+    })
+  }
+})

@@ -47,6 +47,13 @@ const CLAUDE_EFFORT_LADDER: Record<ReasoningLevel, Array<ReasoningLevel | null>>
   xhigh: ['xhigh', 'high', null]
 }
 
+/**
+ * The key goes to Anthropic only: without these the SDK would take the address
+ * and a token from ANTHROPIC_* variables of the system, when some are set.
+ */
+const anthropicClient = (apiKey: string): Anthropic =>
+  new Anthropic({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com' })
+
 /** Claude provider on top of the official SDK. */
 class AnthropicProvider extends BaseProvider {
   constructor(
@@ -57,7 +64,7 @@ class AnthropicProvider extends BaseProvider {
   }
 
   async chat(messages: AiChatMessage[], opts?: ChatOptions): Promise<string> {
-    const client = new Anthropic({ apiKey: this.apiKey })
+    const client = anthropicClient(this.apiKey)
     const system = messages
       .filter((m) => m.role === 'system')
       .map((m) => m.content)
@@ -111,7 +118,7 @@ class AnthropicProvider extends BaseProvider {
   }
 
   async listModels(): Promise<AiModelInfo[]> {
-    const client = new Anthropic({ apiKey: this.apiKey })
+    const client = anthropicClient(this.apiKey)
     const out: AiModelInfo[] = []
     // Iterating the page walks every page, not just the first.
     for await (const m of client.models.list({}, { timeout: LIST_TIMEOUT_MS })) out.push({ id: m.id })

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy, Leditor</title>
+    <meta name="description" content="What Leditor and its site know about you, and what leaves your computer." />
+    <link rel="icon" href="./src/favicon.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/fonts.ts"></script>
+  </head>
+  <body>
+    <div class="hero hero--plain">
+      <header class="top">
+        <a class="brand" href="./index.html"><img src="./src/icon.png" alt="" width="30" height="30" /> Leditor</a>
+      </header>
+      <h1>Privacy</h1>
+    </div>
+
+    <main class="paper">
+      <p>Leditor has no account, no telemetry and no analytics. Its author does not receive your text, your name or how you use the program.</p>
+
+      <h2>Your text</h2>
+      <p>Projects are folders on your computer. A second set of backups is kept in the data folder of the program, on the same computer. You can turn it off in Settings, Saving.</p>
+
+      <h2>What the program asks the internet for</h2>
+      <ul>
+        <li><b>Updates.</b> When it starts, it asks GitHub whether there is a new version. GitHub sees your IP address, as with any visit. You can turn this off in Settings, Updates.</li>
+        <li><b>Spelling dictionaries.</b> On Windows and Linux a dictionary is downloaded from Google's servers when its language is added. The spelling is checked on your computer.</li>
+        <li><b>The assistant</b>, only if you use it.</li>
+      </ul>
+
+      <h2>The assistant</h2>
+      <p>The assistant is optional. When you ask it something, your question and the text you attached go straight from your computer to the provider you chose, such as Anthropic, OpenAI, Google or DeepSeek. What happens to them there is set by that provider's own terms. With LM Studio or Ollama nothing leaves your computer.</p>
+      <p>API keys are encrypted with the keychain of your system and sent only to their own provider.</p>
+
+      <h2>Signing in with ChatGPT</h2>
+      <p>You sign in on OpenAI's own page, and Leditor never sees your password. It receives tokens that let it send your requests, and the email address of the account, to show which one is signed in. Both are stored encrypted on your computer. Sign out in the settings of the profile to delete them, or disconnect Leditor in the settings of ChatGPT.</p>
+
+      <h2>This site</h2>
+      <p>The site sets no cookies and has no counters. The program on the first page runs in your browser, and what you write in it goes nowhere. The site is hosted by GitHub Pages, which keeps the IP addresses of visitors in its logs. A film from YouTube is loaded only when you press play.</p>
+
+      <h2>Questions</h2>
+      <p>Ask in <a href="https://github.com/yelem/Leditor/issues">an issue on GitHub</a>. It is public, so please leave out anything personal. The whole code <a href="https://github.com/yelem/Leditor">is open</a>, and you can check every word above.</p>
+      <p class="credit">Last changed on 29 December 2026.</p>
+    </main>
+  </body>
+</html>

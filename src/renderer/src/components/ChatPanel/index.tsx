@@ -6,6 +6,7 @@ import { pickedDocumentIds } from '@shared/context-selection'
 import type { TranslationKey } from '@shared/i18n'
 import {
   CHAT_ROLE,
+  KEEP_STYLE,
   MAX_CHAPTER_CHARS,
   canvasPart,
   cardsPart,
@@ -210,7 +211,12 @@ export function ChatPanel(): JSX.Element {
     () => actionsPart({ chapter: activeDocId ? docTitle ?? '' : null, hasText: includeDoc, fields: fieldNames }),
     [activeDocId, docTitle, includeDoc, fieldNames]
   )
-  const rolePart = [CHAT_ROLE, actionsText, instructionsPart(chatContext.instructions, picked.instructions, workName)]
+  const rolePart = [
+    CHAT_ROLE,
+    actionsText,
+    instructionsPart(chatContext.instructions, picked.instructions, workName),
+    KEEP_STYLE
+  ]
     .filter(Boolean)
     .join('\n\n')
   const cardsText = useMemo(() => {

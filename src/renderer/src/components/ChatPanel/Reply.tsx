@@ -1,5 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
+import { type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
+import { useT } from '@renderer/lib/i18n'
 import { advance, closeMarks, splitBlocks, wholeWords } from './reply-text'
 
 /** The last words are still appearing when the reply is whole (chat-panel.css). */
@@ -90,8 +93,53 @@ function wordsApart() {
 
 const PLUGINS = [wordsApart]
 
+/**
+ * A link written by the model. Its text may say one thing and its address
+ * another, or carry words of the book away: the address is shown first.
+ */
+function ReplyLink({ href, children }: { href?: string; children?: ReactNode }): JSX.Element {
+  const t = useT()
+  const [asked, setAsked] = useState(false)
+  const cancel = useCallback(() => setAsked(false), [])
+  if (!href) return <span>{children}</span>
+  return (
+    <>
+      <a
+        href={href}
+        title={href}
+        onClick={(e) => {
+          e.preventDefault()
+          setAsked(true)
+        }}
+      >
+        {children}
+      </a>
+      {asked &&
+        createPortal(
+          <ConfirmDialog
+            title={t('chat.openLink')}
+            message={href}
+            confirmLabel={t('chat.openLinkGo')}
+            onCancel={cancel}
+            onConfirm={() => {
+              setAsked(false)
+              window.open(href, '_blank', 'noreferrer')
+            }}
+          />,
+          document.body
+        )}
+    </>
+  )
+}
+
+/** Pictures are not loaded: asking for one would tell its server. */
+const COMPONENTS: Components = {
+  a: ({ href, children }) => <ReplyLink href={href}>{children}</ReplyLink>,
+  img: ({ alt }) => <span>{alt}</span>
+}
+
 const Block = memo(function Block({ text }: { text: string }): JSX.Element {
-  return <ReactMarkdown rehypePlugins={PLUGINS}>{text}</ReactMarkdown>
+  return <ReactMarkdown rehypePlugins={PLUGINS} components={COMPONENTS}>{text}</ReactMarkdown>
 })
 
 interface ReplyProps {
@@ -113,7 +161,7 @@ export function Reply({ content, streaming, busy, status, onGrow }: ReplyProps):
   }, [text, writing, busy, onGrow])
 
   if (!writing) {
-    return <div className="chat__md">{content && <ReactMarkdown>{content}</ReactMarkdown>}</div>
+    return <div className="chat__md">{content && <ReactMarkdown components={COMPONENTS}>{content}</ReactMarkdown>}</div>
   }
   const pending = (
     <span className="chat__pending">

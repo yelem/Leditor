@@ -25,6 +25,14 @@ Results and screenshots of the "coming back" states go to
 The test window takes real focus: don't click into it while it runs (cases
 check where the keyboard focus is).
 
+# Nothing written may get lost
+
+`npm run test:safety` (`safety.mjs`): every case starts a program of its own and makes
+something go wrong. Chapters, notes and the project file are damaged, missing or from the
+future; the disk refuses to write; the window is closed, the project left or another chapter
+opened in the middle of it; another program changes an open chapter; a copy is restored whole
+or for one chapter; a project with a damaged main file is recovered.
+
 # Canvas checks
 
 `npm run test:canvas` (`canvas.mjs`) drives the canvas and the story cards of the

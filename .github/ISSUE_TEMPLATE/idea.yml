@@ -1,0 +1,15 @@
+name: An idea
+description: Something Leditor could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: How it comes up while you write, and how you manage now.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?

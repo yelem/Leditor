@@ -36,7 +36,7 @@ export function registerSettingsIpc(): void {
         }
       }
       if (!saved.ai.enabled) abortAiRequests()
-      setSpellLanguages(event.sender.session, saved.language)
+      setSpellLanguages(event.sender.session, saved)
       return saved
     })
   )

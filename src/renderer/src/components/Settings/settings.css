@@ -311,6 +311,11 @@
   color: var(--danger);
 }
 
+/* Under the list of the chosen languages. */
+.spell-add {
+  margin-top: 8px;
+}
+
 /* --- AI profile list --- */
 .ai-list {
   list-style: none;

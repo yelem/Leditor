@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Leditor, a free program for writing books</title>
     <meta name="description" content="Chapters, notes, characters and the plan of your story in one window. Free and open source, for Windows, macOS and Linux. Try it in the browser." />
+    <link rel="canonical" href="https://leditor.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://leditor.app/" />
+    <meta property="og:title" content="Leditor, a free program for writing books" />
+    <meta property="og:description" content="Chapters, notes, characters and the plan of your story in one window. Free and open source, for Windows, macOS and Linux." />
+    <meta property="og:image" content="https://leditor.app/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./src/favicon.png" />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="module" src="./src/main.ts"></script>
@@ -99,7 +108,7 @@
 
           <section id="write">
             <h3>Write</h3>
-            <p>Click a chapter and type. Hyphens and straight quotes become proper dashes and quotation marks as you type.</p>
+            <p>Click a chapter and type. Straight quotes, hyphens and dots turn into proper quotation marks, dashes and ellipses, by the rules of the language you write in.</p>
             <ul>
               <li>Drag a second chapter onto the page to see both side by side. Three fit at once.</li>
               <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> hides everything but the text.</li>
@@ -138,8 +147,9 @@
             <p>It is optional. Turn it off when you first open Leditor and you will never see it.</p>
             <ol>
               <li>In <b>Settings, Assistant</b> connect Claude, ChatGPT, Gemini or DeepSeek, or a free model that runs on your computer through LM Studio or Ollama.</li>
-              <li>Ask in plain words: find mistakes, sharpen a line, discuss the plot.</li>
-              <li>Edits appear in the text as suggestions. You accept or reject each one.</li>
+              <li>Ask in plain words: find mistakes, mend a clumsy phrase, discuss the plot.</li>
+              <li>Corrections appear in the text as suggestions. You accept or reject each one.</li>
+              <li>The style stays yours: the assistant does not rewrite your text, even when asked to.</li>
             </ol>
             <img src="./src/shots/assistant.webp" alt="Suggested edits in a chapter and a chat beside it" width="1160" height="740" loading="lazy" />
           </section>
@@ -157,10 +167,11 @@
 
           <section id="safe">
             <h3>Keep it safe</h3>
-            <p>Your book is yours. There is no account and nobody counts your words but you.</p>
+            <p>Your book is yours. There is no account and nobody counts your words but you. More on the <a href="./privacy.html">privacy page</a>.</p>
             <ul>
               <li>Text saves a moment after you stop typing.</li>
-              <li>Backups are made when you open and close a project, and while you work. One click brings an old copy back.</li>
+              <li>Backups are made when you open and close a project, and while you work. They go back a whole year.</li>
+              <li>Bring back the whole project, or an earlier version of one chapter.</li>
               <li>Projects are ordinary folders. You can copy and move them like any other.</li>
               <li>Text leaves the computer only when you send it to an assistant yourself.</li>
             </ul>
@@ -217,6 +228,7 @@
           <a class="chip" href="https://github.com/yelem/Leditor">GitHub</a>
           <a class="chip" href="https://github.com/yelem/Leditor/issues">Report a problem</a>
           <a class="chip" href="https://github.com/yelem/Leditor/releases">All versions</a>
+          <a class="chip" href="./privacy.html">Privacy</a>
         </nav>
       </footer>
     </div>

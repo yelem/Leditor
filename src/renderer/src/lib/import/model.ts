@@ -89,7 +89,6 @@ function toMarks(m: Marks): NonNullable<ProseMirrorNode['marks']> {
  * converter, byte-order marks, unpaired surrogates.
  */
 const JUNK =
-  // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000E-\u001F\u007F\u00AD\u200B\uFEFF\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
 
 /** One paragraph being read: text, line breaks and pictures in order. */

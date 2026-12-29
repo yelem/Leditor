@@ -3,6 +3,7 @@ import type { ChatActionResult, GrammarEdit } from '@shared/ai-types'
 import { type StoryCard, findCardByName, workOf } from '@shared/card-types'
 import { type ChatAction, addToCard, cardAdditions, cardFields, findChapter } from '@shared/chat-actions'
 import type { ExportFormat } from '@shared/export-types'
+import { isSmallEdit } from '@shared/small-edit'
 import { exportWorkId } from '@shared/export-work'
 import { DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import { putCard, useProject, useSettings } from '@renderer/store'
@@ -39,7 +40,7 @@ interface PartProps {
 
 /** Edits of the chapter (null: a check of the whole of it), shown in its text. */
 function EditsCard({
-  edits,
+  edits: offered,
   docId,
   auto,
   result,
@@ -52,18 +53,19 @@ function EditsCard({
 }): JSX.Element {
   const t = useT()
   const { manifest, activeDocId, canvasId, combinedScope, boardScope, selectDocument } = useProject()
+  const edits = useMemo(() => offered?.filter(isSmallEdit) ?? null, [offered])
   const [busy, setBusy] = useState(false)
   const chapter = manifest && docId ? findNode(manifest.tree, docId) : null
   const onScreen = docId === activeDocId && !canvasId && !combinedScope && !boardScope
 
   const run = useCallback(async (): Promise<void> => {
-    if (!docId) return
+    if (!docId || edits?.length === 0) return
     setBusy(true)
     if (!onScreen) selectDocument(docId)
     const placed = await giveTask({ docId, edits })
     setBusy(false)
-    if (placed) onResult(placed)
-  }, [docId, edits, onScreen, selectDocument, onResult])
+    if (placed) onResult({ ...placed, left: (offered?.length ?? 0) - (edits?.length ?? 0) })
+  }, [docId, offered, edits, onScreen, selectDocument, onResult])
 
   useEffect(() => {
     if (auto() && !result && chapter && onScreen) void run()
@@ -71,7 +73,7 @@ function EditsCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const { added = 0, missed = 0 } = result ?? {}
+  const { added = 0, missed = 0, left = (offered?.length ?? 0) - (edits?.length ?? 0) } = result ?? {}
   return (
     <Card icon="pencil" title={t(edits ? 'act.edits' : 'act.check')}>
       {chapter && <p className="act__line act__line--name">{chapter.title}</p>}
@@ -84,13 +86,14 @@ function EditsCard({
         </>
       ) : !chapter ? (
         <p className="act__line act__line--faint">{t('act.noChapter')}</p>
-      ) : (
+      ) : edits?.length === 0 ? null : (
         <div className="act__buttons">
           <button type="button" className="settings__minor-btn" disabled={busy} onClick={() => void run()}>
             {edits ? t('act.show', { n: edits.length }) : t('act.runCheck')}
           </button>
         </div>
       )}
+      {left > 0 && <p className="act__line act__line--faint">{t('act.keptStyle', { n: left })}</p>}
     </Card>
   )
 }

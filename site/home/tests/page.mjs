@@ -102,6 +102,14 @@ const checks = {
     assert.equal(files.length, 4)
     for (const file of files) assert.match(file, /releases\/download\/v\d+\.\d+\.\d+\/leditor-\d/)
   },
+  'the privacy page opens from the first one and leads back': async () => {
+    const it = await open()
+    await it.page.locator('footer a', { hasText: 'Privacy' }).click()
+    await it.page.locator('h1', { hasText: 'Privacy' }).waitFor()
+    assert.ok(await it.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await it.page.locator('.brand').click()
+    await it.page.locator('.intro').waitFor()
+  },
   'a film without an address is not shown': async () => {
     const it = await open()
     const seen = await it.page.evaluate(() =>

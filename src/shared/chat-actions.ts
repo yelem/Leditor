@@ -44,7 +44,7 @@ export function actionsPart(options: {
     )
     if (hasText) {
       actions.push(
-        '- Suggest changes in the text of the current chapter (style, wording, dialogue, names, mistakes in one passage): {"do":"edit","edits":[{"original":"…","suggestion":"…","reason":"…"}]}\n' +
+        '- Suggest corrections in the text of the current chapter (mistakes and clumsy phrases in one passage, a name to be changed): {"do":"edit","edits":[{"original":"…","suggestion":"…","reason":"…"}]}\n' +
           '  "original" is copied from the chapter letter for letter, from inside one paragraph, and is long enough to be found only once; "suggestion" is what replaces it, plain text without markup or line breaks; "reason" is a few words. ' +
           'Take the shortest fragments that need changing, and do not let them overlap. Only the current chapter can be changed: for another one ask the user to open it.'
       )

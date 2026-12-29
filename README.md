@@ -1,13 +1,7 @@
 # Leditor
 
-A cross-platform desktop editor for writing books, with an integrated AI assistant.
-Built with Electron, React, TypeScript and TipTap.
-
-Leditor keeps your whole book in one place: parts, chapters, notes and synopses,
-the cast, and a canvas to plan the story on. An AI assistant can discuss your story
-with you, proofread your prose and collect the characters from your chapters. It
-works with any AI provider you choose, including fully local ones, and everything
-else works without AI at all.
+A free program for writing books. Chapters, notes, characters and the plan of the story
+stay together in one window and on your own computer. For Windows, macOS and Linux.
 
 ![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-film.webp)
 
@@ -17,235 +11,127 @@ https://github.com/user-attachments/assets/bb0475ee-73c6-4a1d-afc3-70a8587cfb85
 
 <sub>Music: "Porch Swing Days - slower" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shortened, with sound effects added.</sub>
 
-![Leditor: a chapter open in the editor](docs/images/writing.png)
+![A chapter open in the editor](docs/images/writing-a-chapter.png)
 
-One click away from the text, the canvas of the same book:
-
-![The canvas: characters, relations, a hand-drawn map and the chapters of Part One](docs/images/canvas-story-map.png)
-
-## Features
+## What is in it
 
 ### Writing
-- **Project tree (binder)**: parts, chapters and scenes as folders and documents.
-  Drag-and-drop reordering, moving several chapters at once, inline rename,
-  duplicate, and a trash you can restore from, always at the bottom of the side.
-- **Rich-text editor** (TipTap): headings, lists, task lists, quotes, code blocks,
-  links, highlight, super/subscript, text alignment and scene breaks.
-- **Chapters side by side**: drag a chapter from the tree onto the text and it opens
-  next to the one you are writing, up to three at once. Close it like a tab
-  (Ctrl+W), or drag its header to another place.
-- **Zoom** with Ctrl and the mouse wheel. Every open chapter has its own size.
-- **Smart typography** as you type: em dashes, ellipses, and «guillemets» or
-  „German“ quotes (configurable). Bold and italic survive the replacement.
-- **Typewriter mode** keeps the caret line centred. **Focus mode** hides
-  everything but the text.
-- **Find & replace** in a chapter (Ctrl+F), with a match counter and case
-  sensitivity.
-- **Search the whole project** (Ctrl+Shift+F): every match in every chapter, with
-  context. Click a match to open it in place.
-- **Per-chapter notes** in a side panel, with their own mini rich-text editor.
-- **Combined view**: read the whole book, one folder or the chapters you pick as a
-  single continuous page, with a map of the text beside it. Find & replace works in
-  all of its chapters at once.
-- **Copy into Word** keeps the look of the text: font, size, spacing and indents.
-- Spell checking with the system dictionaries, and a user dictionary you can
-  import and export.
 
-![Two chapters side by side, each with its own zoom](docs/images/side-by-side.png)
+- **Parts, chapters and scenes** in a tree you rearrange by dragging. What you delete goes
+  to a trash you can restore from.
+- **A page made for prose**: first line indents, scene breaks, dialogue dashes, and
+  quotation marks by the rules of your language. Typewriter mode, focus mode, page view.
+- **Chapters side by side**, up to three, each with its own zoom.
+- **Notes for every chapter** in a panel beside it.
+- **Search and replace** in a chapter, or across the whole project.
+- **The whole book on one page**, or only the parts you pick, to read it through.
+- **Spelling** in the languages you choose, with your own dictionary.
+- **Statistics**: words, manuscript pages, a writing history and your streak of days.
 
-### Planning & progress
-- **Card board**: every chapter as an index card with its synopsis and word count.
-  Drag cards to reorder chapters, and click a card to edit its synopsis.
-- **Canvas**: a free-form canvas for every book, for characters, relations, maps
-  and plot lines. See [The canvas](#the-canvas).
-- **Story cards**: characters, places, things and events, with the fields you
-  choose. See [Story cards](#story-cards).
-- **Statistics**: words or characters per project, per chapter or for picked chapters, author's
-  sheets, and estimated reading time. A daily writing history shows words added
-  and removed, minutes spent writing, and your streak of writing days, as a chart
-  or a table.
+![Two chapters side by side](docs/images/two-chapters.png)
 
-| Card board with synopses | Statistics and writing history |
+### Planning
+
+- **The canvas**: an endless sheet for every book. Characters joined with arrows, chapters
+  in the order of the plot, a map drawn by hand.
+- **Story cards** for people, places, things and events. Change a card once, and it
+  changes on every canvas.
+- **The card board**: every chapter as a card with its synopsis. Move a card and the
+  chapter moves with it.
+
+![The canvas: characters, relations, a hand-drawn map and the chapters of Part One](docs/images/story-map.png)
+
+| Story cards | Card board |
 | --- | --- |
-| ![Card board](docs/images/card-board.png) | ![Statistics](docs/images/writing-statistics.png) |
+| ![A character card with quotes from the chapters](docs/images/character-card.png) | ![Card board with a synopsis of every chapter](docs/images/board-of-chapters.png) |
 
-### The canvas
+### In and out
 
-The *Text* and *Canvas* tabs above the page (`Ctrl+Shift+M`) switch between the
-chapter and the canvas of the book it belongs to. A book can have several canvases.
+- **Import** Word (.docx and the old .doc), OpenDocument, RTF, EPUB, FB2, Markdown, HTML
+  and plain text. Leditor finds the chapters and shows them before anything is added.
+- **Export** to Word, EPUB and FB2: the whole project, each part, or single chapters, with
+  the font, spacing and margins you set.
 
-- **Put anything on it**: story cards, chapters, notes, text, shapes, frames,
-  pictures and labelled arrows. Chapters are dragged in from the project tree.
-  Double-click empty space to type.
-- **Draw** with a pen, a pencil or a marker, with adjustable size, opacity and
-  smoothing. Lines follow stylus pressure. Pick from ten colors that adapt to the
-  theme, or mix any other.
-- **Arrange**: put the selected things in a row, a column or a grid, align them, or
-  let *Arrange by relations* move connected cards together.
-- **Go to the text and back**: open a chapter from the canvas and return in one
-  click. Everything on the canvas can be undone.
-
-![Drawing a map on the canvas, dark theme, with the color picker open](docs/images/canvas-drawing.png)
-
-A few ways to use it:
-
-- **Who and why.** Put the characters on the canvas, draw arrows between them and
-  write on each arrow what connects the two: *father*, *hides*, *saw it*.
-- **Plot line.** Drag the chapters of a part into a frame and join them with arrows.
-  Each one shows its synopsis. Add notes where something has to change.
-- **Map.** Sketch the island, the house or the street, and keep it next to the
-  people who live there.
-
-### Story cards
-
-A card describes a character, a place, a thing or an event. Choose which fields it
-has, add your own, and give it a picture. Change a card in one place and it changes
-on every canvas. Facts can carry quotes from the book, with the chapter they came
-from.
-
-![The Cards window: a character with quotes from the chapters](docs/images/story-cards.png)
-
-The assistant can fill the cards from a finished draft. This is optional: cards work
-just as well by hand.
-
-1. Open **Cards → Collect…** and choose what to do: *Collect cards*, *Suggest
-   relations* or *Find contradictions*.
-2. Pick the chapters to read. The window shows how much text will be sent and in
-   about how many requests.
-3. Look through the results and keep what you need. If one person was found under
-   two names, join them into one card.
-
-The editor looks up every quote in the chapter itself, so a fact the model made up
-does not pass as one from your book. Your own text in a card is never replaced.
-
-| Collect the cast from the chapters | Find contradictions between chapters |
+| Import | Export |
 | --- | --- |
-| ![Collected characters with quotes](docs/images/collect-cast.png) | ![Contradictions with both quotes](docs/images/find-contradictions.png) |
+| ![Importing a Word file: the chapters found in it](docs/images/import-from-word.png) | ![Export window](docs/images/export-to-word.png) |
 
-### Fast navigation
-- **Command palette** (Ctrl+P): every action of the app, searchable, with its
-  shortcut.
-- **Go to chapter** (Ctrl+O): jump to any chapter by typing part of its title.
-- **Keyboard shortcuts** for the frequent actions, listed in one place (Ctrl+/).
-  Examples: next/previous chapter (Ctrl+PgDn/PgUp), new document (Ctrl+N), focus
-  mode (Ctrl+Shift+D), card board (Ctrl+Shift+K).
+### Also
 
-![Command palette](docs/images/command-palette.png)
-
-### AI assistant
-- **Multiple provider profiles**: Anthropic (Claude), OpenAI/ChatGPT, DeepSeek,
-  Gemini, or any OpenAI-compatible server. That includes local **LM Studio** and
-  **Ollama**, which are free and fully offline. Switch models right from the chat
-  box.
-- **Use your ChatGPT plan** (Plus or Pro, preview): sign in with ChatGPT instead
-  of entering an API key. See [Using your ChatGPT plan](#using-your-chatgpt-plan).
-- **Effort: Fast / Balanced / Thorough**, picked next to the model in the chat
-  box. It applies to chat, rewriting and proofreading. *Thorough* proofreads in
-  smaller pieces and has the model double-check every edit before it is shown.
-- **Chat about your book**: attach the current chapter, the canvas, story cards, and
-  any other chapters or folders you pick (full text or short summaries), and give
-  the assistant standing instructions. Each book in a project keeps its own
-  instructions and its own conversation. A live indicator shows the context size.
-- **Ask it to do things**, in plain words: fix the mistakes in the open chapter, make a
-  line of dialogue sharper, prepare a card for a character, export the chapter. Edits
-  appear as tracked suggestions in the text; for a file you pick the format and the
-  folder in the chat. Works with every provider, local models included.
-- **Collect the cast**, suggest relations and find contradictions: see
-  [Story cards](#story-cards).
-- **Check for errors**: select text, then right-click → *Check for errors*. The
-  model returns a list of concrete edits, which appear as tracked suggestions in
-  the text. Accept or reject them one by one or all at once. Nothing is applied
-  silently.
-- Streaming responses, cancellable requests, and generated chapter summaries.
-
-![AI assistant: tracked suggestions and chat](docs/images/assistant-suggestions.png)
-
-#### Using your ChatGPT plan
-
-1. **Settings → Assistant → Add profile**, preset *ChatGPT — your plan (sign in)*.
-2. Click **Continue with ChatGPT**. Your browser opens OpenAI's sign-in page.
-   Sign in, name the app if asked, and allow it to use your ChatGPT plan.
-   Leditor never sees your password.
-3. Back in Leditor, click **Load models**, pick a model, optionally **Test**, and
-   **Save**. The profile can now be chosen in the chat box like any other.
-
-Good to know:
-- Requests from this profile use your ChatGPT plan and may use available credits,
-  according to your account settings. Review usage and limits in
-  [ChatGPT settings → Usage](https://chatgpt.com/settings/usage). Leditor cannot
-  see how much is left.
-- When the limit is reached, Leditor says so and stops. It never switches to
-  another provider or a paid API on its own.
-- Signing in, testing and loading models send no text from your book. Chat sends
-  only the context you tick; ChatGPT history and memory are not used.
-- The sign-in is stored encrypted on this computer and survives restarts.
-  **Sign out** ends the session here; to remove Leditor's access entirely,
-  disconnect it in ChatGPT settings.
-- This uses OpenAI's *Sign in with ChatGPT* plan-usage preview for open-source
-  apps. Availability depends on your account, plan, workspace and region.
-
-### Data safety
-- Projects are plain folders (`*.bookproj`) with JSON files inside. There is no
-  lock-in, and they are easy to sync or back up yourself.
-- **Automatic backups**: on open, on close, on an interval, and as manual
-  snapshots. Old copies rotate out by count. Restoring takes one click and first
-  saves a protective snapshot of the current state.
-- All file writes are atomic, and unsaved changes are flushed before the window
-  closes.
-- API keys and ChatGPT sign-in tokens are stored encrypted with the OS keychain
-  (Electron `safeStorage`) and never reach the app's window: a key is sent only to
-  its own provider.
-- No telemetry and no analytics. Your text never leaves the machine, except in the
-  AI requests you trigger yourself.
-- The only other network traffic is the update check against GitHub Releases on
-  startup. Updates download and install automatically (on macOS you drag the new
-  version to Applications yourself), and Leditor shows a summary of what is new in
-  each. Turn this off in
-  **Settings → Updates**, and the app makes no requests of its own at all.
-
-### Import, export & interface
-- **Import a book** you already have: Word (.docx and the old .doc), OpenDocument,
-  RTF, EPUB, FB2, plain text in any common encoding, Markdown and HTML. Leditor finds
-  the parts and chapters, by headings or by lines like "Chapter 5", shows them before
-  anything is added, and keeps formatting, footnotes and pictures. If every chapter is
-  a file of its own, choose them all at once.
-
-  ![Importing a Word file: the chapters found in it](docs/images/import-book.png)
-
-- Export to **Word (.docx)**, **EPUB** and **FB2**: the whole project, a file per
-  folder, a file per chapter, or the current chapter only.
-- Control the look of the exported text: font, size, line spacing, paragraph
-  spacing, justification, hyphenation, chapter title style, page size and margins.
-  Save your settings as named presets.
-- The export folder is remembered for each work, so separate books in one project
-  can go to separate folders.
-- Interface languages: English, Deutsch, Español, Français, Italiano, Polski,
-  Português (Brasil), Русский, Українська, 日本語, 简体中文.
-- Light and dark themes, with six accent colors.
-- **No AI if you do not want it**: one switch, at the first start or later in
-  **Settings → Appearance**, removes the assistant and all its buttons.
-
-| Dark theme, language and accent color | Export to docx / EPUB / FB2 |
+| Statistics and writing history | Drawing on the canvas, dark theme |
 | --- | --- |
-| ![Dark theme and appearance settings](docs/images/dark-theme.png) | ![Export dialog](docs/images/export-window.png) |
+| ![Statistics](docs/images/statistics.png) | ![Drawing a map on the canvas](docs/images/drawing-a-map.png) |
 
-Autosave and automatic backups (on open/close, on an interval, and manually):
+- Light and dark themes, six accent colors, a command palette (Ctrl+P).
+- 11 languages: English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil),
+  Русский, Українська, 日本語, 简体中文.
 
-![Backup settings](docs/images/automatic-backups.png)
+## Your text is safe
 
-## Installation
+- A project is an ordinary folder with JSON files, so you can copy it and read it without
+  Leditor.
+- Text saves a moment after you stop typing. If the disk refuses, Leditor says so, keeps
+  trying and does not let the window close without asking.
+- **Backups** are made when you open and close a project and while you work, only when
+  something changed. All copies of the last day are kept, then one a day for a month and
+  one a week for a year. Copies you make yourself are never removed. A second set lives
+  outside the project folder, in case the folder itself is lost.
+- Bring back the whole project or one chapter. Before that the current state is copied too.
+- A damaged chapter is shown as damaged and left as it is, never opened as an empty page.
+  A chapter another program has changed is copied to the backups before it is saved over.
 
-Grab the installer from [Releases](../../releases): `setup.exe` for Windows, `.dmg`
-for macOS (Intel and Apple Silicon), `.deb` or `.AppImage` for Linux (x64). Or build
-from source (below).
+## Your text is private
 
-**Linux.** On Ubuntu, Debian and Mint take the `.deb`; an update asks for your password.
-Elsewhere take the `.AppImage`, make it executable and run it; it updates itself. To
-save an API key or a ChatGPT sign-in, the assistant needs a system keyring (GNOME
-Keyring or KWallet).
+There is no account, no telemetry and no analytics. The app goes to the internet for:
+
+- **updates**: it asks GitHub about a new version when it starts. Turn it off in
+  **Settings, Updates**;
+- **spelling dictionaries**, on Windows and Linux: each is downloaded once from Google's
+  servers when its language is added. Remove the languages in **Settings, Spelling** and
+  nothing is downloaded;
+- **the assistant**, if you turned it on: only what you send, only to the provider you chose.
+
+More on the [privacy page](https://leditor.app/privacy.html).
+
+## The assistant, if you want one
+
+You are asked at the first start. Say no, and there is no trace of it in the app: every
+feature above works without it.
+
+It helps and does not write in your place. It corrects mistakes and clumsy phrases, and
+declines to rewrite your text even when asked to.
+
+With it you can discuss the story, have mistakes found and shown as suggestions to accept
+or reject, and collect the characters from a finished draft, each fact with a quote from
+the chapter. It works with models that run on your own computer (LM Studio, Ollama), and
+with Claude, ChatGPT, Gemini and DeepSeek. [How to set it up](docs/assistant.md).
+
+## Is it for you?
+
+Leditor is young, and there are other good programs:
+
+- **Scrivener** is paid and has far more settings for assembling the final book. It has no
+  Linux version.
+- **novelWriter** keeps chapters as plain text files with markup, which suits those who
+  keep a book in Git.
+- **Google Docs** or **Word** are better when an editor or a co-author works in the same text.
+
+Leditor is for one person writing a long story who wants the text and the plan in one
+place. There is no phone version and no working together.
+
+## Installing
+
+Take the file for your system from [Releases](../../releases/latest).
+
+**Windows**: `setup.exe`. The program has no paid signature, so Windows may say it
+protected your PC. Click **More info**, then **Run anyway**. A project is a folder ending in
+`.bookproj`: open it from inside the app or drag it onto the window.
+
+**Linux**: the `.deb` on Ubuntu, Debian and Mint. Elsewhere take the `.AppImage` and make it
+executable. To save an API key the assistant needs a system keyring (GNOME Keyring or KWallet).
 
 **First launch on macOS.** Leditor is not signed with an Apple Developer ID, so macOS
-stops it once. Open *System Settings → Privacy & Security*, scroll down to the message
+stops it once. Open *System Settings, Privacy & Security*, scroll down to the message
 about Leditor and choose **Open Anyway** (on macOS 14 and older, right-click the app
 and choose **Open**).
 
@@ -256,74 +142,18 @@ again, once per version:
   sign-in saved by Leditor is encrypted with it. Choose **Always Allow**;
 - for access to the folder or network drive your book is in.
 
-> **Note (Windows):** a Leditor project is a *folder* ending in `.bookproj`, so you
-> cannot open it by double-clicking in Explorer. Open projects from inside the app,
-> or drag the project folder onto the Leditor window.
+To build it yourself, see [docs/building.md](docs/building.md).
 
-## Building from source
+## How it is made
 
-Requirements: [Node.js](https://nodejs.org) 20.19+ or 22.12+ (the versions
-electron-vite 5 needs).
+One person decides what Leditor does and how it looks, and tries every version. The code is
+written together with Claude, an AI model, which is why its name is on many commits. Each
+change goes through several hundred automatic checks: a [suite of its own](tests/ui-behavior/README.md)
+damages files, takes the disk away and closes the window in the middle of saving, to make
+sure no text is lost.
 
-```bash
-npm install
-npm run dev        # run in development mode
-npm run typecheck  # type checking
-npm run test:e2e   # end-to-end editor suite (see tests/editor-e2e/README.md)
-npm run test:canvas # canvas and story cards
-npm run test:tree # moving chapters in the project tree
-npm run test:import # importing books in every format
-npm run test:panes # chapters side by side, zoom, trash
-npm run test:first # first start: language, with or without the assistant
-npm run test:ui    # visual consistency audit of every dialog (see tests/ui-audit/README.md)
-```
-
-### Windows installer
-
-```bash
-npm run dist:win   # → dist/leditor-<version>-setup.exe (NSIS)
-```
-
-### macOS
-
-Build on a Mac (cross-building a .dmg from Windows is not supported):
-
-```bash
-npm install
-npm run dist:mac   # → dist/leditor-<version>.dmg (universal: Intel + Apple Silicon)
-```
-
-Without a Mac: the *macOS build* workflow on GitHub Actions makes the same file
-and tests the update with it.
-
-### Linux
-
-```bash
-npm run dist:linux   # → dist/leditor-<version>-amd64.deb and -x86_64.AppImage
-```
-
-The *Linux build* workflow on GitHub Actions makes the same files, installs the package
-and tries out the app.
-
-### Icons
-
-App icons are generated from code: `npm run icons` rebuilds
-`resources/icon.{png,ico,icns}`.
-
-## Tech stack
-
-- [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/) + [electron-builder](https://www.electron.build/)
-- [React](https://react.dev/) 18, TypeScript
-- [TipTap](https://tiptap.dev/) 3 (ProseMirror) for the editor
-- [docx](https://github.com/dolanmiu/docx) and [JSZip](https://stuk.github.io/jszip/) for import and export
-- `@anthropic-ai/sdk` for Claude; plain `fetch` + SSE for OpenAI-compatible providers
-  and the ChatGPT plan (Responses API); [jose](https://github.com/panva/jose) to
-  verify ChatGPT sign-in tokens
-
-The renderer runs sandboxed, with `contextIsolation` on and no Node integration,
-under a strict Content-Security-Policy. All disk and network access goes through
-typed IPC handled by the main process. The preload exposes one fixed set of
-channels, never a generic `ipcRenderer`.
+Found a mistake? [Tell me](../../issues/new/choose). Want to help? See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support
 
@@ -332,4 +162,5 @@ Leditor is free and has no ads. If it helps you write, you can
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The work of others inside it is listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

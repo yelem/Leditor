@@ -480,15 +480,27 @@
 
 /* A chapter that could not be read. */
 .editor__problem {
-  padding: 24px 0;
-  font-family: inherit;
-  font-size: 14px;
+  /* The program speaks here, not the book: its own font, in a box. */
+  padding: 16px;
+  font-family: var(--ui-font);
+  font-size: 13px;
   line-height: 1.5;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 
 .editor__problem h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editor__problem p {
+  margin: 0;
+  text-wrap: pretty;
 }
 
 .editor__problem-actions {
@@ -1233,10 +1245,6 @@
 .sg-review__old {
   color: var(--text-muted);
   text-decoration: line-through;
-}
-
-.sg-review__arrow {
-  color: var(--text-faint);
 }
 
 .sg-review__new {

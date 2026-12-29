@@ -6,7 +6,7 @@ import { IpcChannels } from '@shared/ipc-contract'
 import { PROJECT_EXTENSION } from '@shared/project-types'
 import { tMain } from './i18n'
 import { getSettings, isAssistantOn } from './services/settings'
-import { setSpellLanguages } from './services/spell-languages'
+import { setSpellLanguages, spellLanguages } from './services/spell-languages'
 import { registerProjectIpc } from './ipc/project'
 import { registerSettingsIpc } from './ipc/settings'
 import { registerBackupIpc, snapshotOnQuitIfNeeded } from './ipc/backup'
@@ -226,7 +226,7 @@ function createWindow(): void {
     })
   })
 
-  void getSettings().then((s) => setSpellLanguages(win.webContents.session, s.language))
+  void getSettings().then((s) => setSpellLanguages(win.webContents.session, s))
 
   // Context menu in editable fields: spelling suggestions, add-to-dictionary,
   // clipboard editing, then the AI check of the selection (in the editor).
@@ -356,6 +356,12 @@ function registerIpcHandlers(): void {
   })
 
   // Custom spelling dictionary.
+  ipcMain.handle(IpcChannels.spellLanguages, async (e) => {
+    // macOS picks the language by itself.
+    if (process.platform === 'darwin') return null
+    const available = e.sender.session.availableSpellCheckerLanguages
+    return { available, active: spellLanguages(await getSettings(), available) }
+  })
   ipcMain.handle(IpcChannels.spellListWords, () =>
     session.defaultSession.listWordsInSpellCheckerDictionary()
   )

@@ -31,6 +31,16 @@
   font-size: 13px;
 }
 
+.app__error--notice {
+  color: var(--text);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.app__error--notice button {
+  color: var(--text-muted);
+}
+
 .panel {
   display: flex;
   flex-direction: column;

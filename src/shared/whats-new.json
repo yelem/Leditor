@@ -1,5 +1,217 @@
 [
   {
+    "version": "1.0.50",
+    "en": {
+      "added": [
+        "Backups go back a whole year and are also kept outside the project folder. A lost or damaged project can be recovered from the start window.",
+        "Earlier versions of a chapter: right-click it in the contents to read one or bring it back.",
+        "A scene break button, a first line indent and space between paragraphs.",
+        "Export can make parts of the book out of folder titles.",
+        "You can choose the languages for spelling."
+      ],
+      "changed": [
+        "The assistant corrects mistakes and clumsy phrases but does not rewrite your text, even when asked to.",
+        "Quotes and dashes follow the language you write in.",
+        "A link in a reply of the assistant shows its address before it opens."
+      ],
+      "fixed": [
+        "If a chapter cannot be saved, Leditor keeps the text, tries again and tells you.",
+        "A damaged chapter is no longer replaced with an empty one, and changes made by another program are copied to the backups first.",
+        "The project tree can be used from the keyboard."
+      ]
+    },
+    "de": {
+      "added": [
+        "Sicherungen reichen ein ganzes Jahr zurück und liegen auch außerhalb des Projektordners. Ein verlorenes oder beschädigtes Projekt lässt sich im Startfenster wiederherstellen.",
+        "Frühere Fassungen eines Kapitels: Rechtsklick im Inhalt, um sie zu lesen oder zurückzuholen.",
+        "Szenentrenner, Erstzeileneinzug und Abstand zwischen Absätzen.",
+        "Beim Export können Ordnertitel zu Teilen des Buches werden.",
+        "Die Sprachen der Rechtschreibprüfung sind wählbar."
+      ],
+      "changed": [
+        "Der Assistent korrigiert Fehler und holprige Stellen, schreibt Ihren Text aber nicht um, auch nicht auf Wunsch.",
+        "Anführungszeichen und Gedankenstriche richten sich nach der Sprache des Textes.",
+        "Ein Link in einer Antwort des Assistenten zeigt seine Adresse, bevor er geöffnet wird."
+      ],
+      "fixed": [
+        "Lässt sich ein Kapitel nicht speichern, behält Leditor den Text, versucht es erneut und sagt Bescheid.",
+        "Ein beschädigtes Kapitel wird nicht mehr durch ein leeres ersetzt, und Änderungen aus anderen Programmen werden zuerst gesichert.",
+        "Der Projektbaum lässt sich mit der Tastatur bedienen."
+      ]
+    },
+    "es": {
+      "added": [
+        "Las copias de seguridad abarcan un año entero y se guardan también fuera de la carpeta del proyecto. Un proyecto perdido o dañado se puede recuperar desde la ventana de inicio.",
+        "Versiones anteriores de un capítulo: haz clic derecho en él en el contenido para leerlas o recuperarlas.",
+        "Separador de escenas, sangría de primera línea y espacio entre párrafos.",
+        "Al exportar, los títulos de las carpetas pueden ser las partes del libro.",
+        "Se pueden elegir los idiomas del corrector ortográfico."
+      ],
+      "changed": [
+        "El asistente corrige errores y frases torpes, pero no reescribe tu texto aunque se lo pidas.",
+        "Las comillas y las rayas siguen el idioma en que escribes.",
+        "Un enlace en una respuesta del asistente muestra su dirección antes de abrirse."
+      ],
+      "fixed": [
+        "Si un capítulo no se puede guardar, Leditor conserva el texto, lo intenta de nuevo y te avisa.",
+        "Un capítulo dañado ya no se sustituye por uno vacío, y los cambios hechos por otro programa se copian antes de guardar encima.",
+        "El árbol del proyecto se puede usar con el teclado."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Les sauvegardes remontent à un an et sont aussi conservées hors du dossier du projet. Un projet perdu ou endommagé peut être récupéré depuis la fenêtre de démarrage.",
+        "Versions précédentes d’un chapitre : clic droit dans le sommaire pour les lire ou les rétablir.",
+        "Séparateur de scènes, alinéa et espace entre paragraphes.",
+        "À l’export, les titres des dossiers peuvent devenir les parties du livre.",
+        "Vous pouvez choisir les langues de la vérification orthographique."
+      ],
+      "changed": [
+        "L’assistant corrige les fautes et les tournures maladroites, mais ne réécrit pas votre texte, même si vous le lui demandez.",
+        "Les guillemets et les tirets suivent la langue du texte.",
+        "Un lien dans une réponse de l’assistant montre son adresse avant de s’ouvrir."
+      ],
+      "fixed": [
+        "Si un chapitre ne peut pas être enregistré, Leditor garde le texte, réessaie et vous prévient.",
+        "Un chapitre endommagé n’est plus remplacé par un chapitre vide, et les modifications faites par un autre programme sont d’abord sauvegardées.",
+        "L’arborescence du projet s’utilise au clavier."
+      ]
+    },
+    "it": {
+      "added": [
+        "I backup coprono un anno intero e si trovano anche fuori dalla cartella del progetto. Un progetto perso o danneggiato si può recuperare dalla finestra iniziale.",
+        "Versioni precedenti di un capitolo: clic destro nell’indice per leggerle o ripristinarle.",
+        "Stacco di scena, rientro della prima riga e spazio tra paragrafi.",
+        "Nell’esportazione i titoli delle cartelle possono diventare le parti del libro.",
+        "Si possono scegliere le lingue del controllo ortografico."
+      ],
+      "changed": [
+        "L’assistente corregge errori e frasi goffe, ma non riscrive il tuo testo, nemmeno se glielo chiedi.",
+        "Virgolette e trattini seguono la lingua in cui scrivi.",
+        "Un link in una risposta dell’assistente mostra l’indirizzo prima di aprirsi."
+      ],
+      "fixed": [
+        "Se un capitolo non si può salvare, Leditor conserva il testo, riprova e ti avvisa.",
+        "Un capitolo danneggiato non viene più sostituito da uno vuoto, e le modifiche fatte da un altro programma vengono prima copiate nei backup.",
+        "L’albero del progetto si può usare da tastiera."
+      ]
+    },
+    "ja": {
+      "added": [
+        "バックアップが1年分残り、プロジェクトのフォルダーの外にも保存されるようになりました。なくしたり壊れたりしたプロジェクトは、開始画面から復元できます。",
+        "章の以前のバージョン：目次で章を右クリックすると、読んだり元に戻したりできます。",
+        "場面の区切り、段落の字下げ、段落の間隔を追加しました。",
+        "書き出しのとき、フォルダー名を本の部のタイトルにできます。",
+        "スペルチェックの言語を選べるようになりました。"
+      ],
+      "changed": [
+        "アシスタントは間違いやぎこちない表現だけを直し、頼まれても文章を書き換えなくなりました。",
+        "引用符やダッシュが、書いている言語に合わせて入力されます。",
+        "アシスタントの返信にあるリンクは、開く前にアドレスを表示します。"
+      ],
+      "fixed": [
+        "章を保存できないときは、文章を保持したまま再試行し、お知らせします。",
+        "壊れた章が空の章で上書きされなくなりました。ほかのプログラムによる変更は、先にバックアップへ保存されます。",
+        "プロジェクトのツリーをキーボードで操作できます。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Kopie zapasowe sięgają rok wstecz i są też przechowywane poza folderem projektu. Utracony lub uszkodzony projekt można odzyskać w oknie startowym.",
+        "Wcześniejsze wersje rozdziału: kliknij go prawym przyciskiem w spisie treści, aby je przeczytać lub przywrócić.",
+        "Przerwa między scenami, wcięcie akapitu i odstęp między akapitami.",
+        "Przy eksporcie nazwy folderów mogą stać się częściami książki.",
+        "Można wybrać języki sprawdzania pisowni."
+      ],
+      "changed": [
+        "Asystent poprawia błędy i niezgrabne miejsca, ale nie przepisuje tekstu, nawet na prośbę.",
+        "Cudzysłowy i myślniki są zgodne z językiem tekstu.",
+        "Link w odpowiedzi asystenta pokazuje swój adres, zanim się otworzy."
+      ],
+      "fixed": [
+        "Jeśli rozdziału nie da się zapisać, Leditor zachowuje tekst, próbuje ponownie i informuje o tym.",
+        "Uszkodzony rozdział nie jest już zastępowany pustym, a zmiany z innego programu trafiają najpierw do kopii zapasowych.",
+        "Drzewo projektu można obsługiwać z klawiatury."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Os backups cobrem um ano inteiro e também ficam fora da pasta do projeto. Um projeto perdido ou danificado pode ser recuperado na janela inicial.",
+        "Versões anteriores de um capítulo: clique com o botão direito nele no sumário para ler ou trazer de volta.",
+        "Quebra de cena, recuo da primeira linha e espaço entre parágrafos.",
+        "Na exportação, os títulos das pastas podem virar partes do livro.",
+        "É possível escolher os idiomas da verificação ortográfica."
+      ],
+      "changed": [
+        "O assistente corrige erros e trechos truncados, mas não reescreve seu texto, mesmo que você peça.",
+        "Aspas e travessões seguem o idioma em que você escreve.",
+        "Um link em uma resposta do assistente mostra o endereço antes de abrir."
+      ],
+      "fixed": [
+        "Se um capítulo não puder ser salvo, o Leditor guarda o texto, tenta de novo e avisa você.",
+        "Um capítulo danificado não é mais substituído por um vazio, e as mudanças feitas por outro programa são copiadas antes para os backups.",
+        "A árvore do projeto pode ser usada pelo teclado."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Резервные копии хранятся целый год, в том числе вне папки проекта. Потерянный или повреждённый проект можно вернуть из стартового окна.",
+        "Прежние версии главы: щёлкните её правой кнопкой в содержании, чтобы прочитать или вернуть.",
+        "Разделитель сцен, абзацный отступ и интервал между абзацами.",
+        "При экспорте названия папок могут стать частями книги.",
+        "Можно выбрать языки проверки орфографии."
+      ],
+      "changed": [
+        "Ассистент исправляет ошибки и корявые места, но не переписывает текст, даже если попросить.",
+        "Кавычки и тире ставятся по правилам языка, на котором вы пишете.",
+        "Ссылка в ответе ассистента сначала показывает свой адрес и только потом открывается."
+      ],
+      "fixed": [
+        "Если главу не удаётся сохранить, Leditor держит текст, пробует снова и сообщает об этом.",
+        "Повреждённая глава больше не заменяется пустой, а изменения из другой программы сначала попадают в резервные копии.",
+        "Деревом проекта можно управлять с клавиатуры."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Резервні копії зберігаються цілий рік, зокрема й поза папкою проєкту. Втрачений або пошкоджений проєкт можна повернути зі стартового вікна.",
+        "Попередні версії розділу: клацніть його правою кнопкою у змісті, щоб прочитати або повернути.",
+        "Роздільник сцен, абзацний відступ та інтервал між абзацами.",
+        "Під час експорту назви папок можуть стати частинами книги.",
+        "Можна вибрати мови перевірки орфографії."
+      ],
+      "changed": [
+        "Асистент виправляє помилки й незграбні місця, але не переписує текст, навіть якщо попросити.",
+        "Лапки й тире ставляться за правилами мови, якою ви пишете.",
+        "Посилання у відповіді асистента спершу показує свою адресу й лише потім відкривається."
+      ],
+      "fixed": [
+        "Якщо розділ не вдається зберегти, Leditor тримає текст, пробує знову й повідомляє про це.",
+        "Пошкоджений розділ більше не замінюється порожнім, а зміни з іншої програми спершу потрапляють до резервних копій.",
+        "Деревом проєкту можна керувати з клавіатури."
+      ]
+    },
+    "zh": {
+      "added": [
+        "备份可追溯一整年，并且在项目文件夹之外也保留一份。丢失或损坏的项目可以在启动窗口中恢复。",
+        "章节的早期版本：在目录中右键单击章节，即可查看或恢复。",
+        "新增场景分隔、首行缩进和段间距。",
+        "导出时，可以把文件夹标题作为书的分部。",
+        "可以选择拼写检查的语言。"
+      ],
+      "changed": [
+        "助手只改正错误和不通顺的地方；即使你要求，也不会改写你的文字。",
+        "引号和破折号会按照所写语言的规则输入。",
+        "助手回复中的链接会先显示地址，再打开。"
+      ],
+      "fixed": [
+        "章节无法保存时，Leditor 会保留文字、重新尝试并提醒你。",
+        "损坏的章节不会再被空白章节替换；其他程序所做的更改会先存入备份。",
+        "可以用键盘操作项目树。"
+      ]
+    }
+  },
+  {
     "version": "1.0.49",
     "en": {
       "changed": [
@@ -786,7 +998,7 @@
         "Bücher importieren: Word (DOCX und DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown und HTML. Die Kapitel werden automatisch erkannt und vor dem Import angezeigt. Formatierung, Fußnoten und Bilder bleiben erhalten. Wählen Sie im Menü „Projekt“ die Option „Buch importieren…“ oder ziehen Sie eine Datei in das Fenster.",
         "Schaltflächen zum Erstellen, Öffnen und Importieren, wenn kein Projekt geöffnet ist.",
         "Acht weitere Oberflächensprachen: Deutsch, Spanisch, Französisch, Italienisch, Japanisch, Polnisch, Portugiesisch und Chinesisch.",
-        "Leditor ohne Assistenten: Unter „Einstellungen“ → „Darstellung“ können Sie die Leiste, die Schaltflächen und die Menüpunkte des Assistenten mit einem Schalter ausblenden."
+        "Leditor ohne Assistenten: Unter „Einstellungen“, „Darstellung“ können Sie die Leiste, die Schaltflächen und die Menüpunkte des Assistenten mit einem Schalter ausblenden."
       ],
       "changed": [
         "Chinesischer und japanischer Text: Jedes Zeichen zählt als Wort, wie in Word."
@@ -800,7 +1012,7 @@
         "Importación de libros: Word (DOCX y DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown y HTML. Los capítulos se detectan automáticamente y se muestran antes de iniciar la importación. Se conservan el formato, las notas al pie y las imágenes. Puedes importar un libro desde el menú «Proyecto» o soltar un archivo en la ventana.",
         "Botones para crear, abrir e importar cuando no hay ningún proyecto abierto.",
         "Ocho idiomas más en la interfaz: alemán, español, francés, italiano, japonés, polaco, portugués y chino.",
-        "Leditor sin asistente: en Ajustes → Apariencia puedes ocultar el panel, los botones y las opciones de menú del asistente con un solo interruptor."
+        "Leditor sin asistente: en Ajustes, Apariencia puedes ocultar el panel, los botones y las opciones de menú del asistente con un solo interruptor."
       ],
       "changed": [
         "Texto en chino y japonés: cada carácter cuenta como una palabra, igual que en Word."
@@ -814,7 +1026,7 @@
         "Importation de livres : Word (DOCX et DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown et HTML. Les chapitres sont repérés automatiquement et affichés avant tout ajout. La mise en forme, les notes de bas de page et les images sont conservées. Pour importer un livre, utilisez le menu « Projet » ou déposez un fichier sur la fenêtre.",
         "Boutons pour créer, ouvrir et importer quand aucun projet n’est ouvert.",
         "Huit nouvelles langues d’interface : allemand, espagnol, français, italien, japonais, polonais, portugais et chinois.",
-        "L’application sans assistant : une option dans Réglages → Apparence permet de masquer le panneau, les boutons et les entrées de menu de l’assistant."
+        "L’application sans assistant : une option dans Réglages, Apparence permet de masquer le panneau, les boutons et les entrées de menu de l’assistant."
       ],
       "changed": [
         "Texte chinois et japonais : chaque caractère compte pour un mot, comme dans Word."
@@ -828,7 +1040,7 @@
         "Importazione di libri: Word (DOCX e DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown e HTML. I capitoli vengono riconosciuti automaticamente e mostrati in anteprima prima dell’importazione. La formattazione, le note a piè di pagina e le immagini vengono mantenute. Per importare un libro, usa il menu «Progetto» oppure trascina un file nella finestra.",
         "Pulsanti per creare, aprire e importare quando non è aperto nessun progetto.",
         "Altre otto lingue dell’interfaccia: tedesco, spagnolo, francese, italiano, giapponese, polacco, portoghese e cinese.",
-        "Leditor senza assistente: in Impostazioni → Aspetto puoi disattivarlo per nascondere il pannello, i pulsanti e le voci di menu dell’assistente."
+        "Leditor senza assistente: in Impostazioni, Aspetto puoi disattivarlo per nascondere il pannello, i pulsanti e le voci di menu dell’assistente."
       ],
       "changed": [
         "Testo cinese e giapponese: ogni carattere conta come una parola, come in Word."
@@ -856,7 +1068,7 @@
         "Import książek: Word (DOCX i DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown i HTML. Program automatycznie rozpoznaje rozdziały i wyświetla ich listę przed importem. Zachowuje formatowanie, przypisy i obrazy. Aby zaimportować książkę, wybierz odpowiednie polecenie w menu „Projekt” lub upuść plik w oknie programu.",
         "Przyciski tworzenia, otwierania i importu, gdy nie otwarto żadnego projektu.",
         "Osiem nowych języków interfejsu: niemiecki, hiszpański, francuski, włoski, japoński, polski, portugalski i chiński.",
-        "Program bez asystenta: wystarczy otworzyć Ustawienia → Wygląd i jednym przełącznikiem ukryć panel, przyciski i pozycje menu asystenta."
+        "Program bez asystenta: wystarczy otworzyć Ustawienia, Wygląd i jednym przełącznikiem ukryć panel, przyciski i pozycje menu asystenta."
       ],
       "changed": [
         "Tekst chiński i japoński: każdy znak liczy się jako słowo, tak jak w Wordzie."
@@ -870,7 +1082,7 @@
         "Importação de livros: Word (DOCX e DOC), OpenDocument, RTF, EPUB, FB2, TXT, Markdown e HTML. Os capítulos são identificados automaticamente e exibidos antes da importação. A formatação, as notas de rodapé e as imagens são preservadas. Para importar, use o menu “Projeto” ou solte um arquivo na janela.",
         "Botões para criar, abrir e importar quando nenhum projeto está aberto.",
         "Mais oito idiomas de interface: alemão, espanhol, francês, italiano, japonês, polonês, português e chinês.",
-        "O aplicativo sem o assistente: desative-o em Configurações → Aparência. O painel, os botões e os itens de menu do assistente ficam ocultos."
+        "O aplicativo sem o assistente: desative-o em Configurações, Aparência. O painel, os botões e os itens de menu do assistente ficam ocultos."
       ],
       "changed": [
         "Texto em chinês e japonês: cada caractere conta como uma palavra, como no Word."
@@ -912,7 +1124,7 @@
         "导入书籍：支持 Word（DOCX 和 DOC）、OpenDocument、RTF、EPUB、FB2、TXT、Markdown 和 HTML。章节会自动识别，并在添加之前显示出来；格式、脚注和图片都会保留。可在“项目”菜单中使用，也可以把文件拖到窗口上。",
         "没有打开项目时，显示新建、打开和导入按钮。",
         "新增八种界面语言：德语、西班牙语、法语、意大利语、日语、波兰语、葡萄牙语和中文。",
-        "现在可以在“设置 → 外观”中关闭助手，隐藏其面板、按钮和菜单项。"
+        "现在可以在“设置”的“外观”中关闭助手，隐藏其面板、按钮和菜单项。"
       ],
       "changed": [
         "中文和日文：每个字计为一个词，与 Word 相同。"

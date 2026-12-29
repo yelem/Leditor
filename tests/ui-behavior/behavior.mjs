@@ -369,7 +369,6 @@ async function keyboardCases(mode) {
         const firstLine = await page.evaluate(
           ({ x, y }) => {
             const ed = document.querySelector('.ProseMirror').editor
-            const scroll = document.querySelector('.editor__scroll')
             return ed.view.posAtCoords({ left: x, top: y + 0 })?.pos ?? -1
           },
           { x: spot.x, y: spot.below - (start.scrollTop - down.scrollTop) + 12 }
@@ -1278,6 +1277,31 @@ async function chatActionCases(mode) {
     await page.waitForSelector('.chat__input')
   }
 
+  await runCase(mode, 'chat-reply-link', async () => {
+    const fails = []
+    await setUp()
+    const address = 'https://example.com/?words=of+the+book'
+    await app.evaluate(({ shell }) => {
+      globalThis.__opened = []
+      shell.openExternal = async (url) => void globalThis.__opened.push(url)
+    })
+    const opened = () => app.evaluate(() => globalThis.__opened)
+    await answer(`See [the rules](${address}). ![a cat](https://example.com/cat.png)`)
+    const reply = page.locator('.chat__msg--assistant').last()
+    if (await reply.locator('img').count()) fails.push('a picture of the reply is loaded')
+    await reply.locator('a').click()
+    const dialog = page.locator('.modal__message')
+    if ((await dialog.innerText()) !== address) fails.push(`the dialog shows ${await dialog.innerText()}`)
+    if ((await opened()).length) fails.push('opened without asking')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    await reply.locator('a').click()
+    await page.locator('.modal button').last().click()
+    await wait(300)
+    if (!same(await opened(), [address])) fails.push(`opened ${await opened()}`)
+    return { fails }
+  })
+
   await runCase(mode, 'chat-action-edits', async () => {
     const fails = []
     await setUp()
@@ -1298,18 +1322,21 @@ async function chatActionCases(mode) {
     const edits = [
       { original: 'Мама мыла раму', suggestion: 'Мама вымыла окно', reason: 'стиль' },
       { original: 'Кот спал', suggestion: 'Кот дремал', reason: '' },
-      { original: 'Чего нет в главе', suggestion: 'x', reason: '' }
+      { original: 'Чего нет в главе', suggestion: 'Чего нет в книге', reason: '' },
+      // Written anew, not corrected: must not reach the text.
+      { original: 'Папа читал газету', suggestion: 'Отец, вздыхая, листал свежие новости', reason: '' }
     ]
     await answer(`Вот правки.\n\n${block({ do: 'edit', edits })}`)
     const leak = await page.evaluate(() => window.__leak)
     if (leak) fails.push(`the block was seen: ${leak.slice(0, 80)}`)
     const system = await app.evaluate(() => globalThis.__sent[0].content)
     if (!system.includes('"do":"edit"')) fails.push('the model is not told that it can edit')
+    if (!system.trim().includes('You do not rewrite')) fails.push('the model is not told to leave the style alone')
     let [del, ins] = await marked()
     if (!same(ins, ['Мама вымыла окно', 'Кот дремал'])) fails.push(`suggested: ${JSON.stringify(ins)}`)
     if (del.join('') !== 'Мама мыла рамуКот спал') fails.push(`struck through: ${JSON.stringify(del)}`)
     const card = await act.innerText()
-    if (!/: 2$/m.test(card) || !/: 1$/m.test(card)) fails.push(`the card says: ${card}`)
+    if (!/: 2$/m.test(card) || (card.match(/: 1$/gm) ?? []).length !== 2) fails.push(`the card says: ${card}`)
     if (await button.count()) fails.push('edits that are in the text are offered again')
     await page.locator('.sg-review__reject-all').click()
     await wait(100)

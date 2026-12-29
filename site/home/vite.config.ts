@@ -35,6 +35,11 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
   // The demo is built into dist/demo after this.
-  build: { outDir: '../dist', emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    rollupOptions: { input: ['index.html', 'privacy.html'].map((f) => resolve(import.meta.dirname, f)) }
+  },
   plugins: [csp]
 })

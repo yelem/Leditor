@@ -44,7 +44,6 @@ export function SuggestionsReview({
               title={t('sg.goto')}
             >
               {it.original && <span className="sg-review__old">{it.original}</span>}
-              {it.original && it.suggestion && <Icon name="arrowRight" size={12} className="sg-review__arrow" />}
               {it.suggestion && <span className="sg-review__new">{it.suggestion}</span>}
               {it.reason && <span className="sg-review__reason">{it.reason}</span>}
             </div>

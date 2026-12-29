@@ -15,11 +15,11 @@ export function LoadProblem({ kind, onRetry, onBackups, onStartEmpty }: LoadProb
       <h2>{t('editor.problemTitle')}</h2>
       <p>{t(kind === 'missing' ? 'editor.problemMissing' : 'editor.problemUnreadable')}</p>
       <div className="editor__problem-actions">
+        <button type="button" className="btn btn--primary" onClick={onBackups}>
+          {t('versions.menu')}
+        </button>
         <button type="button" className="btn" onClick={onRetry}>
           {t('editor.problemRetry')}
-        </button>
-        <button type="button" className="btn" onClick={onBackups}>
-          {t('versions.menu')}
         </button>
         {kind === 'missing' && (
           <button type="button" className="btn" onClick={onStartEmpty}>

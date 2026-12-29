@@ -182,6 +182,7 @@ const api: AppApi = {
       ipcRenderer.on(IpcChannels.editorCardAction, listener)
       return () => ipcRenderer.removeListener(IpcChannels.editorCardAction, listener)
     },
+    spellLanguages: () => ipcRenderer.invoke(IpcChannels.spellLanguages),
     listDictionary: () => ipcRenderer.invoke(IpcChannels.spellListWords),
     addToDictionary: (word) => ipcRenderer.invoke(IpcChannels.spellAddWord, word),
     removeFromDictionary: (word) => ipcRenderer.invoke(IpcChannels.spellRemoveWord, word),

@@ -10,7 +10,6 @@ const PATHS = {
   chevronUp: ['m18 15-6-6-6 6'],
   arrowUp: ['m5 12 7-7 7 7', 'M12 19V5'],
   arrowDown: ['M12 5v14', 'm19 12-7 7-7-7'],
-  arrowRight: ['M5 12h14', 'm12 5 7 7-7 7'],
   enter: ['M9 10 4 15l5 5', 'M20 4v7a4 4 0 0 1-4 4H4'],
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   stop: ['M7 7h10v10H7z'],

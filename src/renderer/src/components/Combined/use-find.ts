@@ -94,7 +94,8 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
   )
   const size = sought.query.length
 
-  // The rendered text of each chapter, read when first needed.
+  // The rendered text of each chapter, read when first needed: anew for other chapters.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const texts = useMemo(() => new Map<number, PageText | null>(), [chapters])
   const rangeOf = useCallback(
     (hit: Hit | undefined): Range | null => {

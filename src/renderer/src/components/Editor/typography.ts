@@ -57,8 +57,8 @@ const ABBREVIATIONS = new Set([
  */
 function startsSentence(before: string): boolean {
   // Paragraph start, possibly after a dialogue dash or opening quotes.
-  if (/^[\s«„“"'(\[—–-]*$/.test(before)) return true
-  const m = /([^\s]*)([.!?])[»"”’)\]]*\s+((?:[«„“"'(\[]|[—–]\s+)*)$/.exec(before)
+  if (/^[\s«„“"'([—–-]*$/.test(before)) return true
+  const m = /([^\s]*)([.!?])[»"”’)\]]*\s+((?:[«„“"'([]|[—–]\s+)*)$/.exec(before)
   if (!m) return false
   // In dialogue a dash after "." opens the next line of speech ("…он. — Домой"),
   // but after "?", "!" or "," the author's words follow ("Куда? — спросил").

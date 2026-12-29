@@ -34,6 +34,8 @@ export function AppLayout(): JSX.Element {
   } = useUi()
   const {
     error,
+    notice,
+    clearNotice,
     clearError,
     reportBackupError,
     projectPath,
@@ -141,6 +143,15 @@ export function AppLayout(): JSX.Element {
         <div className="app__error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={clearError} aria-label={t('common.close')}>
+            <Icon name="x" />
+          </button>
+        </div>
+      )}
+
+      {notice && (
+        <div className="app__error app__error--notice" role="status">
+          <span>{notice}</span>
+          <button type="button" onClick={clearNotice} aria-label={t('common.close')}>
             <Icon name="x" />
           </button>
         </div>

@@ -62,7 +62,7 @@ export function FileTree(): JSX.Element {
   } = useProject()
   const { openVersions } = useUi()
 
-  const tree = manifest?.tree ?? []
+  const tree = useMemo(() => manifest?.tree ?? [], [manifest])
   const idx = useMemo(() => indexTree(tree), [tree])
 
   const [collapsed, setCollapsed] = useState<Set<string>>(() => (projectPath ? loadCollapsed(projectPath) : new Set()))
@@ -193,7 +193,7 @@ export function FileTree(): JSX.Element {
 
   const toggleCollapse = (id: string): void => {
     const next = new Set(collapsed)
-    next.has(id) ? next.delete(id) : next.add(id)
+    if (!next.delete(id)) next.add(id)
     applyCollapsed(next)
   }
 
@@ -223,7 +223,7 @@ export function FileTree(): JSX.Element {
   const toggleSelect = (id: string): void => {
     setSelectedIds((s) => {
       const next = new Set(s)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (!next.delete(id)) next.add(id)
       return next
     })
     setAnchorId(id)

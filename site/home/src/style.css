@@ -214,7 +214,7 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 .chapters section + section { margin-top: 90px; }
 .chapters h3 { font-size: 32px; font-weight: 700; }
 .chapters section > p, .chapters ol, .chapters ul { max-width: 38em; margin-top: 14px; }
-.chapters ol, .chapters ul { padding-left: 1.300em; }
+.chapters ol, .chapters ul { padding-left: 1.3em; }
 .chapters li + li { margin-top: 7px; }
 .chapters li::marker { color: var(--link); font-weight: 700; }
 .chapters img { margin-top: 26px; border: 1px solid var(--line); border-radius: 12px; }
@@ -238,6 +238,18 @@ main h2 { font-size: clamp(32px, 3.600vw, 46px); font-weight: 720; }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 72px !important; padding-top: 28px; border-top: 2px solid rgb(43 38 32 / 0.25); }
 footer p { max-width: 30em; }
+
+/* --- A page of text --- */
+
+.hero.hero--plain { padding-bottom: 48px; background: var(--hero); }
+.hero--plain .top, .hero--plain h1 { max-width: 680px; margin: 0 auto; }
+.hero--plain h1 { margin-top: 32px; font-size: 48px; }
+.paper { max-width: 760px; margin: 0 auto; padding: 56px 40px 90px; }
+.paper h2 { margin-top: 44px; font-size: 27px; font-weight: 700; }
+.paper p, .paper ul { margin-top: 12px; }
+.paper ul { padding-left: 1.3em; }
+.paper li + li { margin-top: 8px; }
+.window__note { padding: 10px 14px; font-size: 15px; text-align: center; color: #4a4137; }
 
 /* --- Smaller screens --- */
 

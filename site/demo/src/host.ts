@@ -65,6 +65,7 @@ function registerRest(): void {
   ipcMain.handle(IpcChannels.appSetTheme, () => undefined)
 
   const words = new Set<string>()
+  ipcMain.handle(IpcChannels.spellLanguages, () => null)
   ipcMain.handle(IpcChannels.spellListWords, () => [...words])
   ipcMain.handle(IpcChannels.spellAddWord, (_e, word: string) => void words.add(word))
   ipcMain.handle(IpcChannels.spellRemoveWord, (_e, word: string) => void words.delete(word))

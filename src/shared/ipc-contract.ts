@@ -157,6 +157,8 @@ export const IpcChannels = {
   editorAiAction: 'editor:aiAction',
   /** Story card for the selected name, from the context menu (main → renderer). */
   editorCardAction: 'editor:cardAction',
+  /** Dictionaries of the spell checker: all there are, and those in use. */
+  spellLanguages: 'spell:languages',
   /** Words of the custom dictionary. */
   spellListWords: 'spell:listWords',
   /** Add a word to the dictionary. */
@@ -389,6 +391,8 @@ export interface EditorApi {
   onAiAction: (callback: (kind: 'grammar') => void) => () => void
   /** Subscribe to card actions on a selected name. Returns an unsubscribe function. */
   onCardAction: (callback: (kind: 'create' | 'show', name: string) => void) => () => void
+  /** Dictionaries of the spell checker, all and in use; null where the system chooses. */
+  spellLanguages: () => Promise<{ available: string[]; active: string[] } | null>
   /** Words of the custom dictionary. */
   listDictionary: () => Promise<string[]>
   /** Add a word to the dictionary. */

@@ -45,6 +45,8 @@ interface ProjectState {
   layout: PaneLayout
   busy: boolean
   error: string | null
+  /** Something to know that is not a failure, in a quiet banner. */
+  notice: string | null
   /** Active combined view (or null — the regular editor). */
   combinedScope: CombinedScope | null
   /** Active card board (or null). */
@@ -87,6 +89,7 @@ interface ProjectContextValue extends ProjectState {
   /** Change the project's writing-area settings (saved to project.json). */
   updateSettings: (partial: Partial<ProjectSettings>) => Promise<void>
   clearError: () => void
+  clearNotice: () => void
   /** Show a background failure (auto-snapshot and the like) in the error banner. */
   reportBackupError: (err: unknown) => void
 
@@ -150,6 +153,7 @@ const INITIAL_STATE: ProjectState = {
   layout: singlePane(null),
   busy: false,
   error: null,
+  notice: null,
   combinedScope: null,
   boardScope: null,
   canvasId: null,
@@ -210,6 +214,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         layout,
         busy: false,
         error: null,
+        notice: null,
         combinedScope: null,
         boardScope: null,
         canvasId,
@@ -321,7 +326,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       window.api.app.onChangedOutside((nodeId) =>
         setState((s) => {
           const title = (nodeId && findNode(s.manifest?.tree ?? [], nodeId)?.title) || tGlobal('canvas.cards')
-          return { ...s, error: tGlobal('project.changedOutside', { title }) }
+          return { ...s, notice: tGlobal('project.changedOutside', { title }) }
         })
       ),
     []
@@ -505,6 +510,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   )
 
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), [])
+  const clearNotice = useCallback(() => setState((s) => ({ ...s, notice: null })), [])
 
   const bumpDocVersion = useCallback(() => setDocVersion((v) => v + 1), [])
 
@@ -672,6 +678,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       saveManifest,
       updateSettings,
       clearError,
+      clearNotice,
       reportBackupError,
       createTreeNode,
       renameTreeNode,
@@ -708,6 +715,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       saveManifest,
       updateSettings,
       clearError,
+      clearNotice,
       reportBackupError,
       createTreeNode,
       renameTreeNode,

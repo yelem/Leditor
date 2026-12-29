@@ -32,7 +32,7 @@ import {
 import type { BackupInfo, BackupReason, ChapterVersion, RestoreResult } from '@shared/backup-types'
 import { countDocument } from '@shared/document-text'
 import { collectDocumentIds } from '../domain/project-model'
-import { atomicWriteJson, documentFilePath, pathExists, readManifest } from './storage'
+import { atomicWriteJson, documentFilePath, move, pathExists, readManifest } from './storage'
 import { tMain } from '../i18n'
 
 /** The folders a project's copies are in: the first is the main one. */
@@ -471,18 +471,6 @@ async function assemble(places: BackupPlaces, id: string, dest: string, current:
     if (await pathExists(join(src, name))) await fs.copyFile(join(src, name), join(dest, name))
   }
   return damaged
-}
-
-/** Rename, given time: an antivirus or a cloud program may hold a file for a moment. */
-async function move(from: string, to: string): Promise<void> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await fs.rename(from, to)
-    } catch (error) {
-      if (attempt >= 10 || !['EPERM', 'EBUSY', 'EACCES'].includes(errorCode(error) ?? '')) throw error
-      await new Promise((resolve) => setTimeout(resolve, 100 + attempt * 50))
-    }
-  }
 }
 
 /** While a restore replaces files, the replaced ones are in `.restore-…/old`. */

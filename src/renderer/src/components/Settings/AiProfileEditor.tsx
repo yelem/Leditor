@@ -9,6 +9,7 @@ import { useFrameDim } from '@renderer/lib/frame-dim'
 
 /** Where ChatGPT users review this app's usage and limits. */
 const CHATGPT_USAGE_URL = 'https://chatgpt.com/settings/usage'
+const PRIVACY_URL = 'https://leditor.app/privacy.html'
 
 interface AiProfileEditorProps {
   profile: AiProfile
@@ -288,7 +289,12 @@ export function AiProfileEditor({ profile, isNew = false, onSave, onCancel }: Ai
                       {t('ai.chatgptManageUsage')}
                     </a>
                   </p>
-                  <p className="ai-editor__hint">{t('ai.chatgptPrivacy')}</p>
+                  <p className="ai-editor__hint">
+                    {t('ai.chatgptPrivacy')}{' '}
+                    <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                      {t('ai.privacyPage')}
+                    </a>
+                  </p>
                   {signedOut && !account?.signedIn && <p className="ai-editor__hint">{t('ai.chatgptSignOutNote')}</p>}
                 </>
               )}

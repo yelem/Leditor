@@ -18,6 +18,7 @@ import {
   DEFAULT_TYPOGRAPHY_SETTINGS,
   SETTINGS_SCHEMA_VERSION
 } from '@shared/settings-types'
+import { formerSpellLanguages } from './spell-languages'
 import { type ProjectSettings, DEFAULT_PROJECT_SETTINGS } from '@shared/project-types'
 import {
   type AiProfile,
@@ -184,6 +185,11 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
       paragraphSpacing: bool(inDefaults.paragraphSpacing, DEFAULT_PROJECT_SETTINGS.paragraphSpacing),
       notesFontSize: num(inDefaults.notesFontSize, DEFAULT_PROJECT_SETTINGS.notesFontSize)
     },
+    spellLanguages: Array.isArray(raw?.spellLanguages)
+      ? raw.spellLanguages.filter((l) => typeof l === 'string' && /^[a-zA-Z-]{2,12}$/.test(l)).slice(0, 20)
+      : raw && raw.spellLanguages === undefined
+        ? formerSpellLanguages(language)
+        : null,
     autosaveDelayMs: Math.max(100, num(raw?.autosaveDelayMs, d.autosaveDelayMs)),
     typography: normalizeTypography(raw?.typography),
     backup: {
