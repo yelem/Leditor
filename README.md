@@ -146,9 +146,7 @@ To build it yourself, see [docs/building.md](docs/building.md).
 
 ## How it is made
 
-One person decides what Leditor does and how it looks, and tries every version. The code is
-written together with Claude, an AI model, which is why its name is on many commits. Each
-change goes through several hundred automatic checks: a [suite of its own](tests/ui-behavior/README.md)
+Every change goes through several hundred automatic checks. A [suite of its own](tests/ui-behavior/README.md)
 damages files, takes the disk away and closes the window in the middle of saving, to make
 sure no text is lost.
 
