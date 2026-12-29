@@ -343,6 +343,52 @@ export function FileTree(): JSX.Element {
     if (node.type === 'document') selectDocument(node.id)
   }
 
+  /** The row the arrows are on: the end of a selection made with Shift. */
+  const cursorRef = useRef<string | null>(null)
+  /** Arrows, Home, End and Enter in the tree; false when the key means nothing there. */
+  const moveByKey = (key: string, extend: boolean): boolean => {
+    const cursor = cursorRef.current
+    const at = visibleOrder.indexOf(cursor && selectedIds.has(cursor) ? cursor : (anchorId ?? activeDocId ?? ''))
+    const node = at >= 0 ? idx.nodeOf.get(visibleOrder[at]) : undefined
+    const go = (id: string | null | undefined): true => {
+      if (!id) return true
+      cursorRef.current = id
+      if (extend) selectRange(id)
+      else selectOnly(id)
+      document.getElementById(`tree-${id}`)?.querySelector('.tree__row')?.scrollIntoView({ block: 'nearest' })
+      return true
+    }
+    const isFolder = node?.type === 'folder'
+    const closed = node ? collapsed.has(node.id) : false
+    switch (key) {
+      case 'ArrowDown':
+        return go(visibleOrder[at + 1])
+      case 'ArrowUp':
+        return go(visibleOrder[at < 0 ? visibleOrder.length - 1 : at - 1])
+      case 'Home':
+        return go(visibleOrder[0])
+      case 'End':
+        return go(visibleOrder[visibleOrder.length - 1])
+      case 'ArrowRight':
+        if (!node || !isFolder) return true
+        if (closed) toggleCollapse(node.id)
+        else if (node.children.length > 0) go(visibleOrder[at + 1])
+        return true
+      case 'ArrowLeft':
+        if (!node) return true
+        if (isFolder && !closed) toggleCollapse(node.id)
+        else go(idx.parentOf.get(node.id))
+        return true
+      case 'Enter':
+        if (!node) return false
+        if (isFolder) toggleCollapse(node.id)
+        else selectDocument(node.id)
+        return true
+      default:
+        return false
+    }
+  }
+
   // Tree hotkeys (when the panel is focused).
   const onTreeKeyDown = (e: React.KeyboardEvent): void => {
     // While a name is being typed the keys belong to it.
@@ -356,6 +402,8 @@ export function FileTree(): JSX.Element {
     } else if (e.key === 'Delete' && selectedIds.size > 0) {
       e.preventDefault()
       setConfirmIds([...selectedIds])
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && moveByKey(e.key, e.shiftKey)) {
+      e.preventDefault()
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyN') {
       // e.code, not e.key — independent of the keyboard layout.
       e.preventDefault()
@@ -451,7 +499,16 @@ export function FileTree(): JSX.Element {
       .join(' ')
 
     return (
-      <li className="tree__item" key={node.id}>
+      <li
+        className="tree__item"
+        key={node.id}
+        id={`tree-${node.id}`}
+        role="treeitem"
+        aria-label={node.title}
+        aria-level={depth + 1}
+        aria-selected={isSelected}
+        aria-expanded={isFolder ? !isCollapsed : undefined}
+      >
         <div
           className={rowClass}
           style={{ paddingLeft: 6 + depth * 15 }}
@@ -496,7 +553,7 @@ export function FileTree(): JSX.Element {
           )}
         </div>
         {isFolder && !isCollapsed && node.children.length > 0 && (
-          <ul className="tree__children">{node.children.map((c) => renderNode(c, depth + 1))}</ul>
+          <ul className="tree__children" role="group">{node.children.map((c) => renderNode(c, depth + 1))}</ul>
         )}
       </li>
     )
@@ -543,6 +600,10 @@ export function FileTree(): JSX.Element {
             if (scrollOf.current) setScrollPosition(scrollOf.current, TREE_SCROLL, e.currentTarget.scrollTop)
           }}
           tabIndex={0}
+          role="tree"
+          aria-label={manifest.title}
+          aria-multiselectable="true"
+          aria-activedescendant={anchorId ? `tree-${anchorId}` : undefined}
           onKeyDown={onTreeKeyDown}
           onDragOver={(e) => {
             if (!dragIds) return
@@ -561,7 +622,7 @@ export function FileTree(): JSX.Element {
           }}
         >
           {tree.some((n) => n.type !== 'canvas') ? (
-            <ul className="tree__root">{tree.map((node) => renderNode(node, 0))}</ul>
+            <ul className="tree__root" role="none">{tree.map((node) => renderNode(node, 0))}</ul>
           ) : (
             <div className="tree__empty">{t('tree.empty')}</div>
           )}

@@ -476,6 +476,9 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
                       onCommit={(v) => changeStyle({ spaceAfterPt: v })}
                     />
                   )}
+                  {switchRow(t('appearance.firstLineIndent'), style.firstLineIndent, (v) =>
+                    changeStyle({ firstLineIndent: v })
+                  )}
                   {switchRow(t('export.justify'), style.justify, (v) => changeStyle({ justify: v }))}
                   {switchRow(t('export.hyphenation'), style.hyphenation, (v) =>
                     changeStyle({ hyphenation: v })

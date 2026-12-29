@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { ProjectProvider, SettingsProvider, UiProvider } from '@renderer/store'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { installFocusTrap } from '@renderer/lib/focus-trap'
+import { installImeGuard } from '@renderer/lib/ime'
 import { installSelectEscape } from '@renderer/lib/select-escape'
 import App from './App'
 import './styles/index.css'
@@ -16,6 +17,7 @@ window.api.app.onWillClose(() => {
   )
 })
 
+installImeGuard()
 installSelectEscape()
 installFocusTrap()
 

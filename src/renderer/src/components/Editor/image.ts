@@ -12,6 +12,7 @@ import {
 } from '@shared/image-types'
 import { tGlobal } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
+import { contentEpoch } from '@renderer/lib/editor-reset'
 import { scheduleRecount } from './pagination'
 
 /**
@@ -189,12 +190,19 @@ function caretAfterPicture(editor: Editor): number {
  * Insert picture files at a position (the selection when omitted), one block
  * each, in order. Files that fail are reported and skipped.
  */
-export async function insertPictureFiles(editor: Editor, files: File[], pos?: number): Promise<void> {
+export async function insertPictureFiles(
+  editor: Editor,
+  files: File[],
+  pos?: number,
+  epoch = contentEpoch(editor)
+): Promise<void> {
   let at = pos
   for (const file of files.filter(isPicture)) {
     try {
       const attrs = await storePicture(file)
       if (editor.isDestroyed) return
+      // Another chapter has been opened while the picture was being chosen or read.
+      if (contentEpoch(editor) !== epoch) throw new Error(tGlobal('fmt.imageChapterLeft'))
       const chain = editor.chain().focus()
       if (at === undefined) chain.insertContent({ type: 'image', attrs })
       else chain.insertContentAt(at, { type: 'image', attrs })
@@ -208,15 +216,22 @@ export async function insertPictureFiles(editor: Editor, files: File[], pos?: nu
 
 /** Open the system file picker and insert what was chosen. */
 export function pickPictures(editor: Editor): void {
+  const epoch = contentEpoch(editor)
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = 'image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml'
   input.multiple = true
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? [])
-    if (files.length > 0) void insertPictureFiles(editor, files)
+    if (files.length > 0) void insertPictureFiles(editor, files, undefined, epoch)
   })
   input.click()
+}
+
+/** "Scene break" from the command palette: into the open chapter. */
+export function insertSceneBreak(): void {
+  const editor = context.editor
+  if (editor && !editor.isDestroyed && editor.isEditable) editor.chain().focus().setHorizontalRule().run()
 }
 
 /** "Insert picture" from the command palette: into the open chapter. */

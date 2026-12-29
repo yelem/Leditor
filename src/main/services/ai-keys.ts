@@ -24,16 +24,17 @@ function safeProfileId(profileId: unknown): string {
   return profileId
 }
 
-async function readAll(): Promise<Record<string, string>> {
+/** The saved keys; null when there is a file but it cannot be read. */
+async function readAll(): Promise<Record<string, string> | null> {
   try {
     // The file first: with no keys saved the system keychain is left alone.
     const encrypted = await fs.readFile(keysFilePath())
-    if (!safeStorage.isEncryptionAvailable()) return {}
+    if (!safeStorage.isEncryptionAvailable()) return null
     const json = safeStorage.decryptString(encrypted)
     const parsed: unknown = JSON.parse(json)
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}
-  } catch {
-    return {}
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : null
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? {} : null
   }
 }
 
@@ -56,7 +57,10 @@ export async function setKey(profileId: string, key: string): Promise<void> {
   if (!safeStorage.isEncryptionAvailable()) {
     throw new Error(tMain('main.errStorageUnavailable'))
   }
-  const map = await readAll()
+  const saved = await readAll()
+  // Not written over: the other keys may be readable again later.
+  if (!saved) await fs.rename(keysFilePath(), `${keysFilePath()}.${Date.now()}.unreadable`)
+  const map = saved ?? {}
   if (key) map[id] = key
   else delete map[id]
   await writeAll(map)
@@ -65,7 +69,7 @@ export async function setKey(profileId: string, key: string): Promise<void> {
 export async function getKey(profileId: string): Promise<string | null> {
   const id = safeProfileId(profileId)
   const map = await readAll()
-  return Object.hasOwn(map, id) ? map[id] : null
+  return map && Object.hasOwn(map, id) ? map[id] : null
 }
 
 export async function hasKey(profileId: string): Promise<boolean> {
@@ -76,7 +80,7 @@ export async function hasKey(profileId: string): Promise<boolean> {
 export async function deleteKey(profileId: string): Promise<void> {
   const id = safeProfileId(profileId)
   const map = await readAll()
-  if (Object.hasOwn(map, id)) {
+  if (map && Object.hasOwn(map, id)) {
     delete map[id]
     await writeAll(map)
   }

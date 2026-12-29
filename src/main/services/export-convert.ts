@@ -191,8 +191,9 @@ function blockAlign(node: ProseMirrorNode): 'left' | 'center' | 'right' | 'justi
 /** Inline style for a block: first-line indent + alignment. */
 function blockStyle(node: ProseMirrorNode, tabs: number): string {
   const parts: string[] = []
-  if (tabs > 0) parts.push(`text-indent:${(INDENT_CM_PER_TAB * tabs).toFixed(2)}cm`)
   const align = blockAlign(node)
+  if (tabs > 0) parts.push(`text-indent:${(INDENT_CM_PER_TAB * tabs).toFixed(2)}cm`)
+  else if (align === 'center' || align === 'right') parts.push('text-indent:0')
   if (align) parts.push(`text-align:${align}`)
   return parts.length > 0 ? ` style="${parts.join(';')}"` : ''
 }
@@ -571,7 +572,9 @@ function docxParagraph(
   style: ExportStyle,
   opts: DocxBlockOptions = {}
 ): Paragraph {
-  const { tabs, runs } = indentedRuns(node.content)
+  const { tabs: typed, runs } = indentedRuns(node.content)
+  const align = blockAlign(node)
+  const tabs = typed || (style.firstLineIndent && align !== 'center' && align !== 'right' ? 1 : 0)
   return new Paragraph({
     children: runsToDocx(runs),
     alignment: docxAlign(node, style),
@@ -844,8 +847,8 @@ export async function buildEpub(
   zip.file(
     'OEBPS/style.css',
     // Typography follows the export settings (the editor's by default).
-    // No blanket p{text-indent}: the indent comes from the document itself
-    // (leading tabs → inline text-indent), so paragraphs without one stay flush.
+    // Leading tabs of a paragraph are an inline text-indent; one for every
+    // paragraph is there only when asked for.
     `body{font-family:${cssSafe(style.fontFamily)};` +
       `font-size:${cssNumber(style.fontSizePt, DEFAULT_EXPORT_STYLE.fontSizePt)}pt;` +
       `line-height:${cssNumber(style.lineHeight, DEFAULT_EXPORT_STYLE.lineHeight)};margin:1em}` +
@@ -853,6 +856,7 @@ export async function buildEpub(
       `p{margin:${cssNumber(style.spaceBeforePt, DEFAULT_EXPORT_STYLE.spaceBeforePt)}pt 0 ` +
       `${cssNumber(style.spaceAfterPt, DEFAULT_EXPORT_STYLE.spaceAfterPt)}pt` +
       `${style.justify ? ';text-align:justify' : ''}}` +
+      (style.firstLineIndent ? `p{text-indent:${INDENT_CM_PER_TAB}cm}li p,blockquote p,p.chapter-title{text-indent:0}` : '') +
       // Hyphenation needs the language on <html> (set in chapterDoc) to work.
       (style.hyphenation
         ? `body,p{-webkit-hyphens:auto;-epub-hyphens:auto;-moz-hyphens:auto;hyphens:auto;` +

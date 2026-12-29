@@ -9,6 +9,8 @@ import { join } from 'node:path'
 import {
   type AutoUpdateSettings,
   type BackupSettings,
+  type QuoteStyle,
+  QUOTE_STYLES,
   type GlobalSettings,
   type TypographySettings,
   DEFAULT_AUTO_UPDATE_SETTINGS,
@@ -28,7 +30,6 @@ import {
   type ExportMeta,
   type ExportPreset,
   type ExportStyle,
-  DEFAULT_EXPORT_META,
   DEFAULT_EXPORT_STYLE
 } from '@shared/export-types'
 import { type AccentColor, type UiLanguage, ACCENT_COLORS, UI_LANGUAGES } from '@shared/settings-types'
@@ -90,12 +91,8 @@ export function normalizeAi(raw: Partial<AiSettings> | undefined): AiSettings {
 /** Normalize typography settings. */
 function normalizeTypography(raw: Partial<TypographySettings> | undefined): TypographySettings {
   const d = DEFAULT_TYPOGRAPHY_SETTINGS
-  const quotes =
-    raw?.quotes === 'off' || raw?.quotes === 'guillemets' || raw?.quotes === 'german'
-      ? raw.quotes
-      : d.quotes
   return {
-    quotes,
+    quotes: QUOTE_STYLES.includes(raw?.quotes as QuoteStyle) ? (raw?.quotes as QuoteStyle) : d.quotes,
     dashes: bool(raw?.dashes, d.dashes),
     ellipsis: bool(raw?.ellipsis, d.ellipsis),
     capitalizeSentences: bool(raw?.capitalizeSentences, d.capitalizeSentences)
@@ -103,13 +100,13 @@ function normalizeTypography(raw: Partial<TypographySettings> | undefined): Typo
 }
 
 /** Normalize export metadata (all fields optional — empty is a valid value). */
-function normalizeExportMeta(raw: Partial<ExportMeta> | undefined): ExportMeta {
+function normalizeExportMeta(raw: Partial<ExportMeta> | undefined, language: UiLanguage): ExportMeta {
   const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
   return {
     authorFirstName: text(raw?.authorFirstName),
     authorLastName: text(raw?.authorLastName),
     homePage: text(raw?.homePage),
-    language: str(raw?.language, DEFAULT_EXPORT_META.language)
+    language: str(raw?.language, language)
   }
 }
 
@@ -129,6 +126,7 @@ export function normalizeExportStyle(raw: Partial<ExportStyle> | undefined | nul
     lineHeight: Math.min(4, Math.max(1, num(raw.lineHeight, d.lineHeight))),
     spaceBeforePt: Math.min(72, Math.max(0, num(raw.spaceBeforePt, d.spaceBeforePt))),
     spaceAfterPt: Math.min(72, Math.max(0, num(raw.spaceAfterPt, d.spaceAfterPt))),
+    firstLineIndent: bool(raw.firstLineIndent, d.firstLineIndent),
     justify: bool(raw.justify, d.justify),
     hyphenation: bool(raw.hyphenation, d.hyphenation),
     pageSize: raw.pageSize === 'a5' || raw.pageSize === 'letter' ? raw.pageSize : d.pageSize,
@@ -182,6 +180,8 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
       editorWidth: num(inDefaults.editorWidth, DEFAULT_PROJECT_SETTINGS.editorWidth),
       typewriterMode: bool(inDefaults.typewriterMode, DEFAULT_PROJECT_SETTINGS.typewriterMode),
       pageBreaks: bool(inDefaults.pageBreaks, DEFAULT_PROJECT_SETTINGS.pageBreaks),
+      firstLineIndent: bool(inDefaults.firstLineIndent, DEFAULT_PROJECT_SETTINGS.firstLineIndent),
+      paragraphSpacing: bool(inDefaults.paragraphSpacing, DEFAULT_PROJECT_SETTINGS.paragraphSpacing),
       notesFontSize: num(inDefaults.notesFontSize, DEFAULT_PROJECT_SETTINGS.notesFontSize)
     },
     autosaveDelayMs: Math.max(100, num(raw?.autosaveDelayMs, d.autosaveDelayMs)),
@@ -194,7 +194,7 @@ function normalize(raw: Partial<GlobalSettings> | undefined): GlobalSettings {
         typeof inBackup.customLocation === 'string' ? inBackup.customLocation : '',
       spare: bool(inBackup.spare, d.backup.spare)
     },
-    exportMeta: normalizeExportMeta(raw?.exportMeta),
+    exportMeta: normalizeExportMeta(raw?.exportMeta, language),
     exportPresets: normalizeExportPresets(raw?.exportPresets),
     exportStyle: normalizeExportStyle(raw?.exportStyle),
     ai: normalizeAi(raw?.ai),

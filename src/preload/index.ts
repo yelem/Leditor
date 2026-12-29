@@ -104,6 +104,11 @@ const api: AppApi = {
       ipcRenderer.on(IpcChannels.appOpenProject, listener)
       return () => ipcRenderer.removeListener(IpcChannels.appOpenProject, listener)
     },
+    onChangedOutside: (callback) => {
+      const listener = (_e: unknown, nodeId: string | null): void => callback(nodeId)
+      ipcRenderer.on(IpcChannels.appChangedOutside, listener)
+      return () => ipcRenderer.removeListener(IpcChannels.appChangedOutside, listener)
+    },
     onWillClose: (callback) => {
       const listener = (): void => callback()
       ipcRenderer.on(IpcChannels.appWillClose, listener)

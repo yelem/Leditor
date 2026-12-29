@@ -185,7 +185,7 @@ export async function deleteDocument(projectPath: string, nodeId: string): Promi
 
 // --- Chapter notes (notes/<id>.json) ---
 
-const notePath = (projectPath: string, nodeId: string): string =>
+export const notePath = (projectPath: string, nodeId: string): string =>
   join(projectPath, NOTES_DIRNAME, `${safeNodeId(nodeId)}.json`)
 
 /** Read a chapter note (or an empty string). A damaged one is an error, as with canvases. */
@@ -209,9 +209,9 @@ export async function deleteNote(projectPath: string, nodeId: string): Promise<v
 
 // --- Canvases (canvases/<id>.json) and story cards (cards.json) ---
 
-const canvasPath = (projectPath: string, nodeId: string): string =>
+export const canvasPath = (projectPath: string, nodeId: string): string =>
   join(projectPath, CANVASES_DIRNAME, `${safeNodeId(nodeId)}.json`)
-const cardsPath = (projectPath: string): string => join(projectPath, CARDS_FILENAME)
+export const cardsPath = (projectPath: string): string => join(projectPath, CARDS_FILENAME)
 
 /** A file written by a later version may hold what this one would lose. */
 function assertVersion(data: { version?: unknown }, known: number): void {

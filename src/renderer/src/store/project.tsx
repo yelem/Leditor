@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import type { NodeType, ProjectManifest, ProjectSettings } from '@shared/project-types'
+import type { NodeType, ProjectManifest, ProjectSettings, TreeNode } from '@shared/project-types'
 import { findNode } from '@renderer/lib/tree'
 import { turnTo } from '@renderer/lib/center-transition'
 import { flushAll } from '@renderer/lib/flush-registry'
@@ -158,6 +158,14 @@ const INITIAL_STATE: ProjectState = {
   restoreCount: 0
 }
 
+const firstChapter = (tree: TreeNode[]): string | null => {
+  for (const node of tree) {
+    const id = node.type === 'document' ? node.id : firstChapter(node.children)
+    if (id) return id
+  }
+  return null
+}
+
 /** The center shows one thing: every other view gives way. */
 const CENTER_CLEAR = { combinedScope: null, boardScope: null, canvasId: null } as const
 
@@ -249,7 +257,12 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     setState((s) => ({ ...s, busy: true, error: null }))
     try {
       const result = await window.api.project.create()
-      if (result) applyOpened(result)
+      if (result) {
+        applyOpened(result)
+        // Straight to writing.
+        const first = firstChapter(result.manifest.tree)
+        if (first) setState((s) => ({ ...s, layout: singlePane(first) }))
+      }
       else setState((s) => ({ ...s, busy: false }))
     } catch (err) {
       setState((s) => ({ ...s, busy: false, error: errorMessage(err) }))
@@ -301,6 +314,17 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   useEffect(
     () => window.api.app.onOpenProject((path) => void openProjectByPath(path)),
     [openProjectByPath]
+  )
+
+  useEffect(
+    () =>
+      window.api.app.onChangedOutside((nodeId) =>
+        setState((s) => {
+          const title = (nodeId && findNode(s.manifest?.tree ?? [], nodeId)?.title) || tGlobal('canvas.cards')
+          return { ...s, error: tGlobal('project.changedOutside', { title }) }
+        })
+      ),
+    []
   )
 
   const closeProject = useCallback(async () => {

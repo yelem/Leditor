@@ -75,6 +75,10 @@ export function Board(): JSX.Element {
     setEditing(node.id)
     setDraft(node.synopsis ?? '')
   }
+  // The board is closed or the project left with the text still being typed.
+  const leave = useRef(() => undefined as void)
+  leave.current = () => commitEdit()
+  useEffect(() => () => leave.current(), [])
   const commitEdit = (): void => {
     const id = editing
     if (!id) return
@@ -164,8 +168,8 @@ export function Board(): JSX.Element {
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitEdit}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setEditing(null)
-              else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commitEdit()
+              // Leaving it by any key keeps the text.
+              if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) commitEdit()
             }}
           />
         ) : (

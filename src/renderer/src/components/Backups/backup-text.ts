@@ -6,7 +6,8 @@ export const REASON_KEYS: Record<BackupReason, TranslationKey> = {
   close: 'backups.reasonClose',
   interval: 'backups.reasonInterval',
   manual: 'backups.reasonManual',
-  'pre-restore': 'backups.reasonPreRestore'
+  'pre-restore': 'backups.reasonPreRestore',
+  outside: 'backups.reasonOutside'
 }
 
 export function formatDate(iso: string, locale: string): string {

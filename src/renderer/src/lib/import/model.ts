@@ -24,6 +24,8 @@ export interface ParsedFile {
   notes: Map<string, Block[]>
   /** Text files only: the encoding the text was read in. */
   encoding?: string
+  /** Pages the book lists that are not in the file, or cannot be read. */
+  missing?: number
 }
 
 /** Why a file cannot be imported; the dialog words it for the user. */

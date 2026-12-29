@@ -1114,7 +1114,82 @@ const TYPING = {
   'dash-after-bold': ['BЖоB--<а', '[Жо]--а'],
   'ellipsis-after-bold': ['BЖоB...<а', '[Жо]...а'],
   'bold-on-inside-dash': ['Жо-B-а', 'Жо—[а]'],
-  'letter-after-bold': ['BЖоBа<б', '[Жо]б']
+  'letter-after-bold': ['BЖоBа<б', '[Жо]б'],
+  // By the script of the text; the interface of the tests is English.
+  'english-quotes': [`Don't say "hi" or 'no'.`, 'Don’t say “hi” or ‘no’.'],
+  'russian-quotes': [`Он сказал "да".`, 'Он сказал «да».'],
+  'dash-is-no-list': ['- a', '- A'],
+  // Nothing before the first quote tells the language: set right by the second.
+  'quote-before-russian': [`"Да" и "нет"`, '«Да» и «нет»'],
+  'address-stays-small': ['http://a. www.b', 'http://a. www.b']
+}
+
+/** Paragraphs as in a printed book, and the button of the scene break. */
+async function lookCases(mode) {
+  await runCase(mode, 'paragraphs-and-scene-break', async () => {
+    const fails = []
+    await page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.setContent('<p>one</p><p>two</p><p style="text-align: center">three</p>'))
+    const look = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.ProseMirror > p')].map((p) => [parseFloat(getComputedStyle(p).textIndent) > 0, parseFloat(getComputedStyle(p).marginTop) > 0])
+      )
+    const toggle = async () => {
+      await page.locator('.fmt__view').click()
+      await page.locator('.appearance .switch').nth(0).click()
+      await page.locator('.appearance .switch').nth(1).click()
+      await page.keyboard.press('Escape')
+      await wait(200)
+    }
+    const want = (got, w, what) => JSON.stringify(got) === JSON.stringify(w) || fails.push(`${what}: ${JSON.stringify(got)}`)
+    want(await look(), [[false, false], [false, false], [false, false]], 'at first')
+    await toggle()
+    want(await look(), [[true, false], [true, true], [false, true]], 'both')
+    await toggle()
+    want(await look(), [[false, false], [false, false], [false, false]], 'turned back')
+    await page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.focus('end'))
+    // In a narrow window the button is in the menu of those that do not fit.
+    const button = page.locator('.fmt__btn[title="Scene break"]')
+    if (!(await button.count())) await page.locator('.fmt__btn[title="More formatting"]').click()
+    await button.click()
+    await page.evaluate(() => document.querySelector('.ProseMirror').focus())
+    await page.keyboard.type('Next')
+    want(await page.evaluate(() => [...document.querySelectorAll('.ProseMirror > *')].slice(-2).map((e) => e.nodeName + e.textContent)), ['HR', 'PNext'], 'after the button')
+    await page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.clearContent())
+    return { fails }
+  })
+}
+
+/** Accept all: one step of Undo, after which the edits can be decided on again. */
+async function reviewCases(mode) {
+  await openByTree('E2')
+  await waitTitle('E2')
+  await runCase(mode, 'accept-all-undone', async () => {
+    const fails = []
+    const text = () => page.evaluate(() => document.querySelector('.ProseMirror').editor.getText())
+    await page.evaluate(() => {
+      const ed = document.querySelector('.ProseMirror').editor
+      const edit = (sid, was, now) => [
+        { type: 'text', text: was, marks: [{ type: 'deletion', attrs: { sid } }] },
+        { type: 'text', text: now, marks: [{ type: 'insertion', attrs: { sid } }] },
+        { type: 'text', text: ' ' }
+      ]
+      ed.commands.setContent(
+        { type: 'doc', content: [{ type: 'paragraph', content: [...edit('a', 'one', 'two'), ...edit('b', 'red', 'blue'), ...edit('c', 'old', 'new')] }] },
+        { emitUpdate: true }
+      )
+    })
+    const items = page.locator('.sg-review__item')
+    await page.waitForFunction(() => document.querySelectorAll('.sg-review__item').length === 3).catch(() => fails.push('the edits are not listed'))
+    await wait(700)
+    await page.locator('.sg-review__accept-all').click()
+    if ((await text()).trim() !== 'two blue new') fails.push(`accepted: ${await text()}`)
+    await page.locator('.ProseMirror').click()
+    await page.keyboard.press('Control+KeyZ')
+    if ((await text()).trim() !== 'onetwo redblue oldnew') fails.push(`after one Undo: ${await text()}`)
+    await wait(600)
+    if ((await items.count()) !== 3) fails.push(`${await items.count()} edits listed after Undo`)
+    return { fails }
+  })
 }
 
 async function typingCases(mode) {
@@ -1375,6 +1450,8 @@ for (const mode of MODES) {
   await returnCases(mode)
   await emptyChapterCases(mode)
   if (mode.name === 'plain') await typingCases(mode)
+  if (mode.name === 'plain') await reviewCases(mode)
+  if (mode.name === 'plain') await lookCases(mode)
   if (mode.name === 'plain') await dialogCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
   if (mode.name === 'plain') await chatActionCases(mode)

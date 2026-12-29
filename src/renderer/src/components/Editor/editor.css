@@ -629,6 +629,15 @@
   margin: 0;
 }
 
+/* Paragraphs set apart: the first line moved in, as in a printed book, or a space between. */
+.is-indented .editor__prose > p:not([style*='text-align: center'], [style*='text-align: right']) {
+  text-indent: 2em;
+}
+
+.is-spaced .editor__prose > p + p {
+  margin-top: 0.85em;
+}
+
 .editor__prose h1,
 .editor__prose h2,
 .editor__prose h3 {

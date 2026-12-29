@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useProject, useSettings } from '@renderer/store'
 import type { TranslationKey } from '@shared/i18n'
-import { ACCENT_COLORS, ACCENT_PALETTE } from '@shared/settings-types'
+import { ACCENT_COLORS, ACCENT_PALETTE, QUOTE_STYLES, type QuoteStyle } from '@shared/settings-types'
 import { useT } from '@renderer/lib/i18n'
 import { NumberField, FONT_PX_PRESETS, LINE_HEIGHT_PRESETS } from '@renderer/components/common/NumberField'
 import { FontSelect } from '@renderer/components/common/FontSelect'
@@ -19,6 +19,14 @@ type TabId = 'appearance' | 'typography' | 'export' | 'saving' | 'ai' | 'spell' 
  * `desktop`: makes no sense in a web page. Elements marked with data-desktop are
  * hidden by the browser demo (site/demo) and mean nothing in the program.
  */
+const QUOTE_LABELS: Record<QuoteStyle, TranslationKey> = {
+  auto: 'settings.quotesAuto',
+  guillemets: 'settings.quotesGuillemets',
+  german: 'settings.quotesGerman',
+  english: 'settings.quotesEnglish',
+  off: 'settings.quotesStraight'
+}
+
 const TABS: Array<{ id: TabId; labelKey: TranslationKey; desktop?: boolean }> = [
   { id: 'appearance', labelKey: 'settings.tabAppearance' },
   { id: 'typography', labelKey: 'settings.tabTypography' },
@@ -60,7 +68,9 @@ export function SettingsDialog({
       fontFamily: defaults.fontFamily,
       fontSize: defaults.fontSize,
       lineHeight: defaults.lineHeight,
-      editorWidth: defaults.editorWidth
+      editorWidth: defaults.editorWidth,
+      firstLineIndent: defaults.firstLineIndent,
+      paragraphSpacing: defaults.paragraphSpacing
     })
     setApplied(true)
   }
@@ -239,27 +249,17 @@ export function SettingsDialog({
                 <div className="settings__field settings__field--stack">
                   <span className="settings__label">{t('settings.quotes')}</span>
                   <div className="settings__segmented">
-                    <button
-                      type="button"
-                      className={typography.quotes === 'guillemets' ? 'is-active' : ''}
-                      onClick={() => patch({ typography: { ...typography, quotes: 'guillemets' } })}
-                    >
-                      {t('settings.quotesGuillemets')}
-                    </button>
-                    <button
-                      type="button"
-                      className={typography.quotes === 'german' ? 'is-active' : ''}
-                      onClick={() => patch({ typography: { ...typography, quotes: 'german' } })}
-                    >
-                      {t('settings.quotesGerman')}
-                    </button>
-                    <button
-                      type="button"
-                      className={typography.quotes === 'off' ? 'is-active' : ''}
-                      onClick={() => patch({ typography: { ...typography, quotes: 'off' } })}
-                    >
-                      {t('settings.quotesStraight')}
-                    </button>
+                    {QUOTE_STYLES.map((style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        aria-pressed={typography.quotes === style}
+                        className={typography.quotes === style ? 'is-active' : ''}
+                        onClick={() => patch({ typography: { ...typography, quotes: style } })}
+                      >
+                        {t(QUOTE_LABELS[style])}
+                      </button>
+                    ))}
                   </div>
                 </div>
 

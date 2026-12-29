@@ -50,6 +50,10 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
     setDraft(dialog.type === 'new' ? emptyCard(dialog) : null)
   }
   const [confirm, setConfirm] = useState(false)
+  /** A new card is being left: asked before it is lost. */
+  const [leaving, setLeaving] = useState(false)
+  const written = draft && dialog.type === 'new' && (draft.name.trim() !== (dialog.name ?? '').trim() || Object.values(draft.fields).some((v) => v.trim()) || draft.image || draft.aliases.length > 0)
+  const close = (): void => (written ? setLeaving(true) : onClose())
   const [error, setError] = useState<string | null>(null)
 
   const ordered = useMemo(() => inOrder(work), [work])
@@ -91,8 +95,8 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
       <Dialog
         title={t('canvas.cards')}
         wide
-        blocked={confirm}
-        onClose={onClose}
+        blocked={confirm || leaving}
+        onClose={close}
         footer={
           draft ? (
             <>
@@ -145,6 +149,17 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
           )}
         </div>
       </Dialog>
+      {leaving && (
+        <ConfirmDialog
+          title={t('card.unsaved')}
+          message={t('card.unsavedMessage')}
+          cancelLabel={t('card.keepEditing')}
+          confirmLabel={t('card.discard')}
+          danger
+          onCancel={() => setLeaving(false)}
+          onConfirm={onClose}
+        />
+      )}
       {confirm && chosen && (
         <ConfirmDialog
           title={t('card.delete')}

@@ -35,6 +35,7 @@ import {
   restoreSnapshot
 } from '../services/backup'
 import { withLock } from '../services/lock'
+import { forgetFiles } from '../services/outside-changes'
 import { assertProject, rememberProject, unreadableProjects } from '../services/allowed-paths'
 import { tMain } from '../i18n'
 
@@ -57,7 +58,7 @@ async function allPlacesOf(projectPath: string): Promise<BackupPlaces> {
 }
 
 /** Snapshot under the project lock: never copy files mid-mutation. */
-async function lockedSnapshot(projectPath: string, reason: BackupReason): Promise<BackupInfo | null> {
+export async function lockedSnapshot(projectPath: string, reason: BackupReason): Promise<BackupInfo | null> {
   const places = await placesOf(projectPath)
   return withLock(projectPath, () => createSnapshot(projectPath, reason, places))
 }
@@ -153,7 +154,9 @@ export function registerBackupIpc(getWindow: () => BrowserWindow | null): void {
     async (_event, projectPath: string, id: string): Promise<RestoreResult> => {
       const from = await allPlacesOf(assertProject(projectPath))
       const to = await placesOf(projectPath)
-      return withLock(projectPath, () => restoreSnapshot(projectPath, id, from, to))
+      return withLock(projectPath, () =>
+        restoreSnapshot(projectPath, id, from, to).finally(() => forgetFiles(projectPath))
+      )
     }
   )
 

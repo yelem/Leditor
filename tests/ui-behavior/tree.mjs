@@ -116,6 +116,26 @@ await run('scroll-under-drag', async ({ ok }) => {
   ok((await top()) === still, 'nothing scrolls after the drag')
 })
 
+await run('keyboard', async ({ eq }) => {
+  await scrollTo(0)
+  await pick('Part 0')
+  const chosen = () => page.locator('[role="treeitem"][aria-selected="true"]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')))
+  const press = async (...keys) => {
+    for (const k of keys) await page.keyboard.press(k)
+    await wait(100)
+    return chosen()
+  }
+  eq(await press('ArrowDown', 'ArrowDown'), ['Ch 0.1'], 'down')
+  eq(await press('ArrowLeft'), ['Part 0'], 'left: to the folder')
+  eq(await press('ArrowLeft', 'ArrowDown'), ['Part 1'], 'the folder is closed')
+  eq(await press('ArrowUp', 'ArrowRight', 'ArrowRight'), ['Ch 0.0'], 'opened and entered')
+  eq(await press('Shift+ArrowDown', 'Shift+ArrowDown'), ['Ch 0.0', 'Ch 0.1', 'Ch 0.2'], 'with Shift')
+  eq(await press('ArrowDown', 'Enter'), ['Ch 0.3'], 'one again')
+  eq(await page.locator('.editor__doc-title').first().textContent(), 'Ch 0.3', 'opened by Enter')
+  eq(await press('End'), ['Ch 11.5'], 'the end')
+  await press('Home')
+})
+
 await run('one', async ({ eq }) => {
   await scrollTo(0)
   await pick('Ch 0.0')

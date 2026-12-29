@@ -1,15 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
-import { computeMatches, type Match } from '../Editor/search-extension'
-
-/**
- * Matches in a chapter, counted as the editor does, but only those within one
- * run of text: a match over the end of a paragraph would be replaced together
- * with that end, and in many chapters at once nobody would see it.
- */
-export function matchesIn(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
-  return computeMatches(doc, query, caseSensitive).filter((m) => m.to - m.from === query.length)
-}
+import type { Match } from '../Editor/search-extension'
 
 /** The chapter with these matches replaced; the text keeps its formatting, as when typed over in the editor. */
 export function replaceIn(doc: PMNode, matches: Match[], replacement: string): PMNode {

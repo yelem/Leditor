@@ -365,6 +365,7 @@ export function FormatToolbar({
           {iconBtn('listTask', t('fmt.taskList'), () => chain()?.toggleTaskList().run(), editor?.isActive('taskList'))}
           {iconBtn('quote', t('fmt.quote'), () => chain()?.toggleBlockquote().run(), editor?.isActive('blockquote'))}
           {iconBtn('codeBlock', t('fmt.codeBlock'), () => chain()?.toggleCodeBlock().run(), editor?.isActive('codeBlock'))}
+          {iconBtn('sceneBreak', t('fmt.sceneBreak'), () => chain()?.setHorizontalRule().run())}
           {iconBtn('image', t('fmt.image'), () => editor && pickPictures(editor))}
         </>
       )

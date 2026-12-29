@@ -2,6 +2,7 @@ import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import { searchable } from '@shared/document-text'
 
 export const searchKey = new PluginKey('book-search')
 
@@ -36,7 +37,8 @@ declare module '@tiptap/core' {
 }
 
 /**
- * Find all occurrences of the query in the document's text. Runs on every
+ * Find all occurrences of the query in the document's text, each within one
+ * paragraph: replaced over its end, two paragraphs would become one. Runs on every
  * edit while a search is active, so it works per text node (one string and
  * two numbers each) rather than per character.
  */
@@ -45,10 +47,20 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
   const texts: string[] = []
   const nodePos: number[] = [] // document position of each text node
   const offsets: number[] = [] // its start offset in the joined haystack
+  const breaks: number[] = [] // how many ends of a run of text come before it
   let length = 0
+  let end = -1
+  let broken = 0
   doc.descendants((node, pos) => {
     if (node.isText && typeof node.text === 'string') {
+      if (end !== -1 && pos !== end) {
+        texts.push('\n')
+        length++
+        broken++
+      }
+      end = pos + node.nodeSize
       texts.push(node.text)
+      breaks.push(broken)
       nodePos.push(pos)
       offsets.push(length)
       length += node.text.length
@@ -56,14 +68,11 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
   })
   if (texts.length === 0) return []
   const joined = texts.join('')
-  // toLowerCase keeps the length for the scripts used here (Cyrillic, Latin),
-  // so offsets stay aligned with the original text.
-  const hay = caseSensitive ? joined : joined.toLowerCase()
-  const needle = caseSensitive ? query : query.toLowerCase()
-  if (hay.length !== joined.length) return []
+  const hay = searchable(joined, caseSensitive)
+  const needle = searchable(query, caseSensitive)
 
-  // Haystack offset → document position (binary search over text nodes).
-  const toPos = (offset: number): number => {
+  // The text node a haystack offset is in (binary search).
+  const nodeAt = (offset: number): number => {
     let lo = 0
     let hi = offsets.length - 1
     while (lo < hi) {
@@ -71,13 +80,15 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
       if (offsets[mid] <= offset) lo = mid
       else hi = mid - 1
     }
-    return nodePos[lo] + (offset - offsets[lo])
+    return lo
   }
 
   const matches: Match[] = []
   let idx = hay.indexOf(needle)
   while (idx !== -1) {
-    matches.push({ from: toPos(idx), to: toPos(idx + needle.length - 1) + 1, at: idx })
+    const n = nodeAt(idx)
+    const from = nodePos[n] + (idx - offsets[n])
+    matches.push({ from, to: from + needle.length, at: idx - breaks[n] })
     idx = hay.indexOf(needle, idx + needle.length)
   }
   return matches

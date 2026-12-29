@@ -648,7 +648,7 @@ await test('type/capitalize-sentences-off', async () => {
 await test('type/markdown-input-rules', async () => {
   await open('E17')
   await page.click(EDITOR)
-  for (const line of ['# Заголовок', '## Второй', '- пункт', '1. номер', '> цитата', '**жирно** и *курсив* и ~~зачёрк~~ и `код`', '***', '---']) {
+  for (const line of ['# Заголовок', '## Второй', '- пункт', '* пункт', '1. номер', '> цитата', '**жирно** и *курсив* и ~~зачёрк~~ и `код`', '***', '---']) {
     await page.keyboard.type(line)
     await page.keyboard.press('Enter')
     // leave a list/quote so the next rule starts from a plain paragraph
@@ -673,7 +673,7 @@ await test('keys/tab-shift-tab', async () => {
 await test('keys/tab-in-list', async () => {
   await open('E19')
   await page.click(EDITOR)
-  await page.keyboard.type('- один')
+  await page.keyboard.type('* один')
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
   await page.keyboard.type('вложенный')
@@ -926,7 +926,7 @@ await test('stats/word-counts', async () => {
 await test('typewriter/keeps-caret-centered', async () => {
   await open('Long')
   await page.locator('.fmt [title]', { hasText: 'View' }).click()
-  await page.locator('.appearance__row--switch input').first().check()
+  await page.locator('.appearance__row--switch', { hasText: 'Typewriter' }).locator('input').check()
   await page.keyboard.press('Escape')
   await select('Абзац 150.', { mode: 'after' })
   await page.keyboard.type(' x')
@@ -938,7 +938,7 @@ await test('typewriter/keeps-caret-centered', async () => {
     return Math.round(r.top - (s.top + s.height / 2))
   })
   await page.locator('.fmt [title]', { hasText: 'View' }).click()
-  await page.locator('.appearance__row--switch input').first().uncheck()
+  await page.locator('.appearance__row--switch', { hasText: 'Typewriter' }).locator('input').uncheck()
   await page.keyboard.press('Escape')
   return { caretFromCenterPx: Math.abs(offset) < 40 ? 'centered' : offset }
 })

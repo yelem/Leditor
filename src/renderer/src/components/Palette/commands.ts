@@ -3,7 +3,7 @@ import type { NodeType } from '@shared/project-types'
 import { useProject, useSettings, useUi } from '@renderer/store'
 import { collectDocuments, indexTree } from '@renderer/lib/tree'
 import { useT, type TranslationKey } from '@renderer/lib/i18n'
-import { pickPicturesForChapter } from '@renderer/components/Editor/image'
+import { insertSceneBreak, pickPicturesForChapter } from '@renderer/components/Editor/image'
 import { useBookCanvas } from '@renderer/components/Canvas/book-canvas'
 import { openCardsDialog } from '@renderer/components/Cards/cards-ui'
 import { workOf } from '@shared/card-types'
@@ -184,6 +184,7 @@ export function useCommands(): Command[] {
         { enabled: hasProject }
       ),
       cmd('card.kinds', 'cmd.cardKinds', 'chapter', () => openCardsDialog({ type: 'kinds' }), { enabled: hasProject }),
+      cmd('chapter.sceneBreak', 'cmd.sceneBreak', 'chapter', insertSceneBreak, { enabled: inEditor }),
       cmd('chapter.insertImage', 'cmd.insertImage', 'chapter', () => void pickPicturesForChapter(), {
         enabled: inEditor
       }),

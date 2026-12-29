@@ -2,7 +2,7 @@
 
 import type { ProjectManifest } from './project-types'
 
-export type BackupReason = 'open' | 'close' | 'interval' | 'manual' | 'pre-restore'
+export type BackupReason = 'open' | 'close' | 'interval' | 'manual' | 'pre-restore' | 'outside'
 
 /** One project snapshot (folder backups/<id>/). */
 export interface BackupInfo {

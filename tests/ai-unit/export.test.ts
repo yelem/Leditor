@@ -110,3 +110,15 @@ test('a chapter that is missing or damaged stops the export', async () => {
   await assert.rejects(run({}), /Beta/)
   assert.deepEqual(fs.readdirSync(out), [])
 })
+
+test('the first line of every paragraph is moved in when asked', async () => {
+  const { run, out } = make()
+  const { DEFAULT_EXPORT_STYLE } = await import('../../src/shared/export-types')
+  const indents = async (firstLineIndent: boolean): Promise<number> => {
+    await run({ format: 'docx', replace: true, style: { ...DEFAULT_EXPORT_STYLE, firstLineIndent } })
+    const zip = await JSZip.loadAsync(fs.readFileSync(path.join(out, 'Book.docx')))
+    return (await zip.file('word/document.xml')!.async('string')).split('w:firstLine=').length - 1
+  }
+  assert.equal(await indents(false), 0)
+  assert.ok((await indents(true)) > 0)
+})

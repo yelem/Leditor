@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type ChapterEdit, writeChapter } from '@renderer/lib/chapter-io'
-import type { Match } from '../Editor/search-extension'
-import { matchesIn, pageRange, pageText, replaceIn, type PageText } from './find-text'
+import { type Match, computeMatches } from '../Editor/search-extension'
+import { pageRange, pageText, replaceIn, type PageText } from './find-text'
 
 /** Pause in typing before the search: a novel has a lot of single letters. */
 const SEARCH_DELAY_MS = 120
@@ -88,7 +88,7 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
       !open || !sought.query
         ? []
         : chapters.flatMap((c, chapter) =>
-            c.doc ? matchesIn(c.doc, sought.query, sought.caseSensitive).map((m) => ({ ...m, chapter })) : []
+            c.doc ? computeMatches(c.doc, sought.query, sought.caseSensitive).map((m) => ({ ...m, chapter })) : []
           ),
     [open, sought, chapters]
   )

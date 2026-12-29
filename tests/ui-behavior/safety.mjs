@@ -133,6 +133,32 @@ const cases = [
     eq(text('multi').includes('FIRST'), true, 'the first chapter is saved later')
     eq(await status.textContent(), 'Saved', 'the status at the end')
   }],
+  ['changed-outside', none, async ({ open, type, page, file, text, project, eq }) => {
+    await open('Multi')
+    await type('MINE')
+    await wait(1200)
+    // As a cloud client would: the chapter comes from another computer.
+    const theirs = JSON.parse(text('multi'))
+    theirs.content.push({ type: 'paragraph', content: [{ type: 'text', text: 'THEIRS' }] })
+    fs.writeFileSync(file('multi'), JSON.stringify(theirs))
+    await type('MORE')
+    await wait(1500)
+    eq(text('multi').includes('MINEMORE') && !text('multi').includes('THEIRS'), true, 'the open text is saved')
+    eq(/changed by another program/.test(await page.locator('body').innerText()), true, 'it is told')
+    const kept = fs.readdirSync(path.join(project, 'backups')).some((id) => {
+      const copy = path.join(project, 'backups', id, 'content', 't-multi.json')
+      return fs.existsSync(copy) && fs.readFileSync(copy, 'utf8').includes('THEIRS')
+    })
+    eq(kept, true, 'the other version is in the backups')
+  }],
+  ['synopsis-and-card-kept', none, async ({ page, row, project, eq }) => {
+    await page.keyboard.press('Control+Shift+KeyK')
+    await page.locator('.board__synopsis').first().click()
+    await page.keyboard.type('SYNOPSIS')
+    await page.keyboard.press('Escape')
+    await wait(500)
+    eq(fs.readFileSync(path.join(project, 'project.json'), 'utf8').includes('SYNOPSIS'), true, 'the synopsis after Escape')
+  }],
   ['refused-on-close', none, async ({ app, open, type, answer, closeWindow, file, text, page, eq }) => {
     await open('Multi')
     lock(file('multi'))

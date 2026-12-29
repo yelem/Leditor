@@ -80,6 +80,28 @@ export function AppearancePopover({
       </div>
 
       <label className="appearance__row appearance__row--switch">
+        <span>{t('appearance.firstLineIndent')}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={settings.firstLineIndent ?? false}
+          onChange={(e) => onChange({ firstLineIndent: e.target.checked })}
+        />
+      </label>
+
+      <label className="appearance__row appearance__row--switch">
+        <span>{t('appearance.paragraphSpacing')}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={settings.paragraphSpacing ?? false}
+          onChange={(e) => onChange({ paragraphSpacing: e.target.checked })}
+        />
+      </label>
+
+      <label className="appearance__row appearance__row--switch">
         <span>{t('appearance.typewriter')}</span>
         <input
           type="checkbox"

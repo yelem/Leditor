@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Schema } from '@tiptap/pm/model'
-import { matchesIn, replaceIn } from '../../src/renderer/src/components/Combined/find-text'
+import { replaceIn } from '../../src/renderer/src/components/Combined/find-text'
+import { computeMatches as matchesIn } from '../../src/renderer/src/components/Editor/search-extension'
 
 const schema = new Schema({
   nodes: {
@@ -37,4 +38,12 @@ test('replacing: all matches, longer and empty text, formatting and paragraphs k
   assert.equal(none.textBetween(0, none.content.size, '|'), ' и .|')
   assert.equal(none.childCount, 2)
   assert.equal(doc.textContent, 'Кот и кот.кот')
+})
+
+test('matches: a curly apostrophe, the Turkish capital, places after another paragraph', () => {
+  const doc = schema.node('doc', null, [p(['İstanbul, don’t.']), p(['It isn’t']), p(['ISTANBUL'])])
+  assert.deepEqual(matchesIn(doc, 'istanbul', false).map((m) => m.at), [0, 24])
+  const [match] = matchesIn(doc, "isn't", true)
+  assert.equal(doc.textBetween(match.from, match.to), 'isn’t')
+  assert.equal(match.at, 19)
 })

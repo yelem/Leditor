@@ -101,14 +101,21 @@ export async function parseEpub(name: string, bytes: Uint8Array): Promise<Parsed
   const notes = new Map<string, Block[]>()
   const sheets = new Map<string, string>()
   const blocks: Block[] = []
+  let missing = 0
 
   for (const [index, item] of spine.entries()) {
     if (item === navItem) continue
     const data = await zip.read(item.path)
-    if (!data) continue
+    if (!data) {
+      missing++
+      continue
+    }
     const doc = parsePage(decodeHtml(data))
     const body = doc.querySelector('body') ?? all(doc, 'body')[0]
-    if (!body) continue
+    if (!body) {
+      missing++
+      continue
+    }
 
     const css: string[] = []
     for (const link of all(doc, 'link')) {
@@ -162,7 +169,7 @@ export async function parseEpub(name: string, bytes: Uint8Array): Promise<Parsed
     if (blob) images.set(path, blob)
   }
   if (blocks.length === 0) throw new ImportError('empty')
-  return { name, title, blocks, images, notes }
+  return { name, title, blocks, images, notes, missing }
 }
 
 /**

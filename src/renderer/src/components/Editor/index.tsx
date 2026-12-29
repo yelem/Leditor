@@ -83,7 +83,10 @@ export function Editor(): JSX.Element {
   }, [])
 
   // Apply smart-typography settings to the editor input rules.
-  useEffect(() => setTypographyConfig(globalSettings.typography), [globalSettings.typography])
+  useEffect(
+    () => setTypographyConfig(globalSettings.typography, globalSettings.language),
+    [globalSettings.typography, globalSettings.language]
+  )
 
   // --- Zoom and widths ---
   // The stored views of this project, until something changes. Not copied into

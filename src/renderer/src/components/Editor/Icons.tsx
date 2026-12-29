@@ -65,6 +65,15 @@ const PATHS: Record<string, ReactNode> = {
       <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
     </>
   ),
+  sceneBreak: (
+    <>
+      <path d="M4 5h16" />
+      <path d="M4 19h16" />
+      <path d="M7 12h.01" />
+      <path d="M12 12h.01" />
+      <path d="M17 12h.01" />
+    </>
+  ),
   link: (
     <>
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />

@@ -55,8 +55,10 @@ export const UI_LANGUAGES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'ru
 
 export type UiLanguage = (typeof UI_LANGUAGES)[number]
 
-/** Smart-quote style: off / «guillemets» / „German“. */
-export type QuoteStyle = 'off' | 'guillemets' | 'german'
+/** Smart-quote style: of the language being written / «guillemets» / „German“ / “English” / as typed. */
+export type QuoteStyle = 'auto' | 'guillemets' | 'german' | 'english' | 'off'
+
+export const QUOTE_STYLES: readonly QuoteStyle[] = ['auto', 'guillemets', 'german', 'english', 'off']
 
 /** Smart typography while typing. */
 export interface TypographySettings {
@@ -121,7 +123,7 @@ export interface GlobalSettings {
 }
 
 export const DEFAULT_TYPOGRAPHY_SETTINGS: TypographySettings = {
-  quotes: 'guillemets',
+  quotes: 'auto',
   dashes: true,
   ellipsis: true,
   capitalizeSentences: true

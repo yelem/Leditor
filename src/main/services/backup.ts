@@ -261,7 +261,7 @@ export async function createSnapshot(
   reason: BackupReason,
   places: BackupPlaces
 ): Promise<BackupInfo | null> {
-  const asked = reason === 'manual' || reason === 'pre-restore'
+  const asked = reason === 'manual' || reason === 'pre-restore' || reason === 'outside'
   const manifest = await readManifest(projectPath)
   const now = new Date()
   const about = {
@@ -353,7 +353,8 @@ const ALWAYS_KEPT = 5
 /**
  * Which copies are no longer needed: all of the last 24 hours stay, then the
  * last of each day for a month and of each week for a year. A copy made by the
- * user is never one of them; one made before a restore stays for a month.
+ * user is never one of them; one made before a restore, or of a file
+ * changed by another program, stays for a month.
  */
 export function outdatedCopies(copies: BackupInfo[], now: number): string[] {
   const outdated: string[] = []
@@ -364,7 +365,7 @@ export function outdatedCopies(copies: BackupInfo[], now: number): string[] {
     const age = now - time
     // An unreadable time, or one ahead of the clock, says nothing about age.
     if (i < ALWAYS_KEPT || !(age > DAY)) return
-    if (copy.reason === 'pre-restore') {
+    if (copy.reason === 'pre-restore' || copy.reason === 'outside') {
       if (age > 30 * DAY) outdated.push(copy.id)
       return
     }

@@ -1,11 +1,13 @@
 import { Extension, InputRule } from '@tiptap/core'
 import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
-import type { TypographySettings } from '@shared/settings-types'
+import type { TypographySettings, UiLanguage } from '@shared/settings-types'
 import { DEFAULT_TYPOGRAPHY_SETTINGS } from '@shared/settings-types'
 
 /**
  * Smart typography while typing:
- *   — straight quotes → «guillemets» or „German“ (per setting);
+ *   — straight quotes → those of the language, or of the chosen style;
+ *   — apostrophes, where the language writes them curly;
+ *   — "- " at the start of a paragraph → "— " where dialogue begins so;
  *   — "--" → "—" (em dash);
  *   — "..." → "…" (ellipsis).
  *
@@ -15,8 +17,11 @@ import { DEFAULT_TYPOGRAPHY_SETTINGS } from '@shared/settings-types'
  */
 const config: TypographySettings = { ...DEFAULT_TYPOGRAPHY_SETTINGS }
 
+let interfaceLanguage: UiLanguage = 'en'
+
 /** Update the active typography configuration (from global settings). */
-export function setTypographyConfig(next: TypographySettings): void {
+export function setTypographyConfig(next: TypographySettings, language: UiLanguage): void {
+  interfaceLanguage = language
   config.quotes = next.quotes
   config.dashes = next.dashes
   config.ellipsis = next.ellipsis
@@ -73,13 +78,87 @@ function isAbbreviation(raw: string): boolean {
   return ABBREVIATIONS.has(last.toLocaleLowerCase())
 }
 
-const QUOTE_OPEN: Record<'guillemets' | 'german', string> = {
-  guillemets: '«',
-  german: '„'
+/** Opening and closing quotes of a language. French ones keep a space inside. */
+const QUOTES: Record<UiLanguage, [string, string]> = {
+  en: ['“', '”'],
+  de: ['„', '“'],
+  es: ['«', '»'],
+  fr: ['«\u00a0', '\u00a0»'],
+  it: ['«', '»'],
+  ja: ['「', '」'],
+  pl: ['„', '”'],
+  pt: ['“', '”'],
+  ru: ['«', '»'],
+  uk: ['«', '»'],
+  zh: ['“', '”']
 }
-const QUOTE_CLOSE: Record<'guillemets' | 'german', string> = {
-  guillemets: '»',
-  german: '“'
+/** Languages whose dialogue begins with a dash. */
+const DASH_DIALOGUE: UiLanguage[] = ['ru', 'uk', 'pl', 'es', 'fr', 'pt', 'it']
+const CURLY_APOSTROPHE: UiLanguage[] = ['en', 'de', 'es', 'fr', 'it', 'pl', 'pt']
+
+/**
+ * The language written at a place: told by the script of the last letter
+ * before it. Languages of one script cannot be told apart: that of the
+ * interface is taken, when it is written in that script.
+ */
+function languageAt(state: EditorState, pos: number): UiLanguage {
+  const letter = letterBefore(state, pos)
+  if (!letter) return interfaceLanguage
+  if (/\p{Script=Cyrillic}/u.test(letter)) return interfaceLanguage === 'uk' ? 'uk' : 'ru'
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(letter)) return 'ja'
+  if (/\p{Script=Han}/u.test(letter)) return interfaceLanguage === 'ja' ? 'ja' : 'zh'
+  return CURLY_APOSTROPHE.includes(interfaceLanguage) ? interfaceLanguage : 'en'
+}
+
+function letterBefore(state: EditorState, pos: number): string | undefined {
+  const before = state.doc.textBetween(Math.max(0, pos - 300), pos, ' ')
+  return /\p{L}(?=\P{L}*$)/u.exec(before)?.[0]
+}
+
+/** The quote still open at a place in its paragraph. */
+function openQuote(state: EditorState, pos: number): { pos: number; length: number; char: string } | null {
+  const start = state.doc.resolve(pos).start()
+  const text = state.doc.textBetween(start, pos, undefined, '\ufffc')
+  const open: number[] = []
+  for (let i = 0; i < text.length; i++) {
+    const closesGerman = text[i] === '“' && text[open[open.length - 1]] === '„'
+    if (closesGerman || '»”」'.includes(text[i])) open.pop()
+    else if ('«„“「'.includes(text[i])) open.push(i)
+  }
+  const at = open.pop()
+  if (at === undefined) return null
+  return { pos: start + at, length: text[at + 1] === '\u00a0' ? 2 : 1, char: text[at] }
+}
+
+/**
+ * The closing quote goes with the one that was opened. That one was a guess
+ * when no letter stood before it: then the words between the two tell the
+ * language, and the opening quote is set right too.
+ */
+function closingQuote(state: EditorState, pos: number, quotes: [string, string]): { close: string; opened?: { from: number; to: number } } {
+  const opened = config.quotes === 'auto' ? openQuote(state, pos) : null
+  if (!opened || opened.char === quotes[0][0]) return { close: quotes[1] }
+  if (!letterBefore(state, opened.pos)) {
+    return { close: quotes[1], opened: { from: opened.pos, to: opened.pos + opened.length } }
+  }
+  const pair = { '«': opened.length === 2 ? '\u00a0»' : '»', '„': '“', '“': '”', '「': '」' }[opened.char]
+  return { close: pair ?? quotes[1] }
+}
+
+/** The opening and the closing quote to write at a place; null: as typed. */
+function quotesAt(state: EditorState, pos: number): [string, string] | null {
+  switch (config.quotes) {
+    case 'off':
+      return null
+    case 'guillemets':
+      return ['«', '»']
+    case 'german':
+      return QUOTES.de
+    case 'english':
+      return QUOTES.en
+    default:
+      return QUOTES[languageAt(state, pos)]
+  }
 }
 
 /**
@@ -108,9 +187,10 @@ function replaceQuote(
   state: import('@tiptap/pm/state').EditorState,
   range: { from: number; to: number },
   match: RegExpMatchArray,
-  pick: (style: 'guillemets' | 'german') => string
+  side: 0 | 1
 ): void {
-  if (config.quotes === 'off') return
+  const quotes = quotesAt(state, range.to)
+  if (!quotes) return
   const matched = match[0]
   const sel = state.selection
   const insertAt = sel.to === range.to && sel.from >= range.from ? sel.from : range.to
@@ -120,9 +200,14 @@ function replaceQuote(
   if (from > range.to) return
   // Everything typed, with the trailing straight quote swapped for the
   // typographic one — the straight quote itself never reaches the document.
-  const inserted = matched.slice(matched.length - typedLength, -1) + pick(config.quotes)
+  const closing = side === 1 ? closingQuote(state, from, quotes) : null
+  const inserted = matched.slice(matched.length - typedLength, -1) + (closing?.close ?? quotes[side])
   const tr = state.tr
   tr.insertText(inserted, from, range.to)
+  if (closing?.opened) {
+    const { from: a, to: b } = closing.opened
+    tr.replaceWith(a, b, state.schema.text(quotes[0], state.doc.nodeAt(a)?.marks))
+  }
   // Replacing a non-empty range maps the old selection onto the inserted text,
   // leaving it selected — the next keystroke would wipe it out. Typing must
   // continue after the quote, so place the caret there explicitly.
@@ -209,6 +294,17 @@ export const SmartTypography = Extension.create({
           state.tr.insertText(upper, from, range.to)
         }
       }),
+      // An address begins a sentence, but not with a capital.
+      new InputRule({
+        find: /(?:^|\s)(?:Https?:|Www\.)$/,
+        handler: ({ state, range, match }) => {
+          if (!config.capitalizeSentences) return null
+          const word = match[0].trimStart()
+          const from = range.to - word.length
+          if (state.doc.textBetween(from, range.to) !== word) return null
+          state.tr.insertText(word[0].toLowerCase(), from, from + 1)
+        }
+      }),
       // Em dash: "--" → "—".
       new InputRule({
         find: /--$/,
@@ -227,15 +323,37 @@ export const SmartTypography = Extension.create({
       }),
       // Opening double quote: at the start or after a space/opening character.
       new InputRule({
-        find: /(?:^|[\s([{<«„“])"$/,
+        find: /(?:^|[\s([{<«„“‘「])"$/,
         handler: ({ state, range, match }) =>
-          replaceQuote(state, range, match, (s) => QUOTE_OPEN[s])
+          replaceQuote(state, range, match, 0)
       }),
       // Closing double quote: in all other cases.
       new InputRule({
         find: /"$/,
         handler: ({ state, range, match }) =>
-          replaceQuote(state, range, match, (s) => QUOTE_CLOSE[s])
+          replaceQuote(state, range, match, 1)
+      }),
+      // Apostrophe, and in English also a single opening quote.
+      new InputRule({
+        find: /'$/,
+        handler: ({ state, range }) => {
+          const chosen = config.quotes === 'english' ? 'en' : config.quotes === 'auto' ? languageAt(state, range.to) : null
+          if (!chosen || !CURLY_APOSTROPHE.includes(chosen)) return null
+          const at = range.to - 1
+          const before = state.doc.textBetween(Math.max(state.doc.resolve(at).start(), at - 1), at, ' ')
+          if (/^[^\s([{<“‘—–]$/.test(before)) replaceTyped(state, { from: at, to: range.to }, '’')
+          else if (chosen === 'en') replaceTyped(state, { from: at, to: range.to }, '‘')
+          else return null
+        }
+      }),
+      // A line of dialogue: "- " → "— ".
+      new InputRule({
+        find: /^- $/,
+        handler: ({ state, range }) => {
+          if (!config.dashes || !DASH_DIALOGUE.includes(languageAt(state, range.to))) return null
+          if (state.doc.resolve(range.to).parent.type.name !== 'paragraph') return null
+          replaceTyped(state, range, '— ')
+        }
       })
     ]
   }

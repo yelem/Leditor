@@ -14,6 +14,7 @@ import type { Pane } from '@renderer/store/panes'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { editorExtensions } from './extensions'
+import { pageClass } from './page-class'
 import { restoreTabHtml, wordSafeHtml, type CopyLook } from './clipboard-tabs'
 import { clipboardFragment } from './clipboard-fragment'
 import { closeHistory } from '@tiptap/pm/history'
@@ -33,12 +34,11 @@ import {
 } from './scroll-memory'
 import {
   type SuggestionItem,
-  acceptSuggestion,
   applyReplaceSuggestion,
   buildCharMap,
   collectSuggestions,
+  decideSuggestions,
   newSid,
-  rejectSuggestion,
   scrollToSuggestion
 } from './suggestions'
 import { isRealEdit } from '@shared/grammar-filter'
@@ -224,7 +224,11 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     if (countTimerRef.current) clearTimeout(countTimerRef.current)
     countTimerRef.current = setTimeout(() => {
       countTimerRef.current = null
-      if (!ed.isDestroyed) updateDocCount(ed)
+      if (ed.isDestroyed) return
+      updateDocCount(ed)
+      // Undo and typing also take edits away and bring them back.
+      const now = collectSuggestions(ed, reasonsRef.current)
+      setSuggestions((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now))
     }, 300)
     const docId = loadedDocIdRef.current
     const path = pathRef.current
@@ -385,7 +389,8 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   // Whole-project stats when a project opens.
   useEffect(() => {
     if (projectPath && !split) refreshProjectStats()
-  }, [projectPath, split, refreshProjectStats])
+    // The manifest: chapters come and go, a backup is restored.
+  }, [projectPath, split, manifest, refreshProjectStats])
 
   // Typewriter mode: keep the caret line centered.
   useEffect(() => {
@@ -619,36 +624,19 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     return () => window.removeEventListener('keydown', onKey)
   }, [active, projectPath, chapterId])
 
-  const onAccept = useCallback(
-    (sid: string) => {
+  // The reasons are kept: Undo brings an edit back together with its own.
+  const decide = useCallback(
+    (accept: boolean, sids: string[] | null) => {
       if (!editor) return
-      acceptSuggestion(editor, sid)
-      reasonsRef.current.delete(sid)
+      decideSuggestions(editor, accept, sids)
       refreshSuggestions()
     },
     [editor, refreshSuggestions]
   )
-  const onReject = useCallback(
-    (sid: string) => {
-      if (!editor) return
-      rejectSuggestion(editor, sid)
-      reasonsRef.current.delete(sid)
-      refreshSuggestions()
-    },
-    [editor, refreshSuggestions]
-  )
-  const onAcceptAll = useCallback(() => {
-    if (!editor) return
-    suggestions.forEach((s) => acceptSuggestion(editor, s.sid))
-    reasonsRef.current.clear()
-    refreshSuggestions()
-  }, [editor, suggestions, refreshSuggestions])
-  const onRejectAll = useCallback(() => {
-    if (!editor) return
-    suggestions.forEach((s) => rejectSuggestion(editor, s.sid))
-    reasonsRef.current.clear()
-    refreshSuggestions()
-  }, [editor, suggestions, refreshSuggestions])
+  const onAccept = useCallback((sid: string) => decide(true, [sid]), [decide])
+  const onReject = useCallback((sid: string) => decide(false, [sid]), [decide])
+  const onAcceptAll = useCallback(() => decide(true, null), [decide])
+  const onRejectAll = useCallback(() => decide(false, null), [decide])
 
   // Page view: on/off, and a recount when the text's metrics change.
   useEffect(() => {
@@ -665,6 +653,8 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     settings.fontSize,
     settings.lineHeight,
     settings.editorWidth,
+    settings.firstLineIndent,
+    settings.paragraphSpacing,
     loadedDocId,
     // A longer name may take another line.
     docTitle
@@ -734,7 +724,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
         data-ready={!chapterId || loadedDocId === chapterId || undefined}
       >
         {chapterId ? (
-          <div className="editor__page" style={pageStyle}>
+          <div className={pageClass(settings)} style={pageStyle}>
             <DocTitle
               key={chapterId}
               id={chapterId}

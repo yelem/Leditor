@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DocActivity, DocDay, ProjectStatsReport, WritingDay } from '@shared/stats-types'
 import type { TreeNode } from '@shared/project-types'
+import type { UiLanguage } from '@shared/settings-types'
 import { LANGUAGE_LOCALES, type TranslationKey } from '@shared/i18n'
 import {
   CHAPTER_SORTS,
@@ -31,7 +32,20 @@ import { useFrameDim } from '@renderer/lib/frame-dim'
 /** Days shown in the chart. */
 const DAYS = 30
 /** Characters in an author's sheet (авторский лист) — the measure used by Russian publishers. */
-const CHARS_PER_SHEET = 40_000
+/** The page or sheet a book is measured by, where the language is spoken. */
+const SHEET: Record<UiLanguage, { of: 'chars' | 'words'; n: number }> = {
+  en: { of: 'words', n: 250 },
+  de: { of: 'chars', n: 1800 },
+  es: { of: 'words', n: 250 },
+  fr: { of: 'chars', n: 1500 },
+  it: { of: 'chars', n: 1800 },
+  ja: { of: 'chars', n: 400 },
+  pl: { of: 'chars', n: 40_000 },
+  pt: { of: 'words', n: 250 },
+  ru: { of: 'chars', n: 40_000 },
+  uk: { of: 'chars', n: 40_000 },
+  zh: { of: 'chars', n: 1000 }
+}
 /** Silent reading speed, words per minute. */
 const READING_WPM = 200
 
@@ -243,6 +257,7 @@ export function StatsDialog({ only, onClose }: StatsDialogProps): JSX.Element {
   const [unit, setUnitState] = useState<StatsUnit>(savedUnit)
   const chars = unit === 'chars'
   const locale = LANGUAGE_LOCALES[settings.language]
+  const sheet = SHEET[settings.language]
   // Sunday-first weeks for English, Monday-first for the others.
   const firstDay: FirstDay = ['en', 'ja', 'pt'].includes(settings.language) ? 0 : 1
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale])
@@ -553,7 +568,7 @@ export function StatsDialog({ only, onClose }: StatsDialogProps): JSX.Element {
               )}
               {tile(
                 t('stats.sheets'),
-                (totals.chars / CHARS_PER_SHEET).toLocaleString(locale, { maximumFractionDigits: 1 }),
+                (totals[sheet.of] / sheet.n).toLocaleString(locale, { maximumFractionDigits: sheet.n < 10_000 ? 0 : 1 }),
                 chars
                   ? t('editor.words', { n: nf.format(totals.words) })
                   : t('stats.chars', { n: nf.format(totals.chars) })

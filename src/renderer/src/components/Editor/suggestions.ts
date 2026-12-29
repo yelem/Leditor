@@ -89,16 +89,29 @@ export function scrollToSuggestion(editor: Editor, sid: string): void {
   editor.chain().setTextSelection({ from, to }).run()
 }
 
-/** Accept an edit: remove deletions, unmark insertions (keep the text). */
-export function acceptSuggestion(editor: Editor, sid: string): void {
+/**
+ * Accept edits (the new text stays, the old goes) or reject them (the other way
+ * round), all as one step of Undo. `sids` null: every edit in the text.
+ */
+export function decideSuggestions(editor: Editor, accept: boolean, sids: string[] | null): void {
+  const stays = accept ? 'insertion' : 'deletion'
   editor
     .chain()
     .command(({ tr, state }) => {
-      for (const r of findMarkRanges(editor, 'insertion', sid)) {
-        tr.removeMark(r.from, r.to, state.schema.marks.insertion)
-      }
-      const dels = findMarkRanges(editor, 'deletion', sid).sort((a, b) => b.from - a.from)
-      for (const r of dels) tr.delete(r.from, r.to)
+      const gone: Range[] = []
+      state.doc.descendants((node, pos) => {
+        if (!node.isText) return
+        const range = { from: pos, to: pos + node.nodeSize }
+        for (const mark of node.marks) {
+          const name = mark.type.name
+          if (name !== 'insertion' && name !== 'deletion') continue
+          if (sids && !sids.includes(mark.attrs.sid as string)) continue
+          if (name === stays) tr.removeMark(range.from, range.to, mark)
+          else gone.push(range)
+        }
+      })
+      // From the end: the places before stay where they are.
+      for (const r of gone.reverse()) tr.delete(r.from, r.to)
       return true
     })
     .run()
@@ -131,19 +144,4 @@ export function collectSuggestions(editor: Editor, reasons: Map<string, string>)
     suggestion: ins.get(sid) ?? '',
     reason: reasons.get(sid) ?? ''
   }))
-}
-
-/** Reject an edit: remove insertions, unmark deletions (restore the text). */
-export function rejectSuggestion(editor: Editor, sid: string): void {
-  editor
-    .chain()
-    .command(({ tr, state }) => {
-      for (const r of findMarkRanges(editor, 'deletion', sid)) {
-        tr.removeMark(r.from, r.to, state.schema.marks.deletion)
-      }
-      const ins = findMarkRanges(editor, 'insertion', sid).sort((a, b) => b.from - a.from)
-      for (const r of ins) tr.delete(r.from, r.to)
-      return true
-    })
-    .run()
 }

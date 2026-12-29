@@ -90,6 +90,10 @@ function carryHistory(kept: EditorState, state: EditorState): EditorState | null
   }
 }
 
+const epochs = new WeakMap<Editor, number>()
+/** Changes when the editor is given another text: what was begun in the one before is not for this one. */
+export const contentEpoch = (editor: Editor): number => epochs.get(editor) ?? 0
+
 /**
  * Show another text (chapter, chapter note) in an existing editor as if the
  * editor were new: fresh undo history, plugin state rebuilt, the caret where
@@ -107,6 +111,7 @@ export function resetEditorContent(
   selection?: { type: string; anchor: number; head: number } | null,
   history?: EditorState | null
 ): void {
+  epochs.set(editor, contentEpoch(editor) + 1)
   const doc = parseContent(editor, content)
   const fresh = EditorState.create({
     doc,

@@ -6,5 +6,6 @@ export const editorExportStyle = (settings: ProjectSettings): ExportStyle => ({
   ...DEFAULT_EXPORT_STYLE,
   fontFamily: settings.fontFamily,
   fontSizePt: pxToPt(settings.fontSize),
-  lineHeight: settings.lineHeight
+  lineHeight: settings.lineHeight,
+  firstLineIndent: Boolean(settings.firstLineIndent)
 })

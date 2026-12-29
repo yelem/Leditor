@@ -55,6 +55,8 @@ export interface ExportStyle {
   spaceBeforePt: number
   /** Space below each paragraph, in points (Word "Интервал → После"). */
   spaceAfterPt: number
+  /** Move in the first line of every paragraph, also of those without a tab. */
+  firstLineIndent: boolean
   /**
    * Justify body text. Applies to paragraphs with no explicit alignment set
    * in the editor — those keep their own (left/center/right).
@@ -94,7 +96,7 @@ export const DEFAULT_EXPORT_META: ExportMeta = {
   authorFirstName: '',
   authorLastName: '',
   homePage: '',
-  language: 'ru'
+  language: 'en'
 }
 
 /**
@@ -110,6 +112,7 @@ export const DEFAULT_EXPORT_STYLE: ExportStyle = {
   lineHeight: 1.15,
   spaceBeforePt: 0,
   spaceAfterPt: 0,
+  firstLineIndent: false,
   justify: true,
   hyphenation: true,
   chapterTitle: 'heading',

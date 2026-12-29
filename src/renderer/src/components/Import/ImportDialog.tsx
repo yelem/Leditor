@@ -145,6 +145,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }): JSX.Element 
       }),
     [files, depth, t]
   )
+  const missing = files.reduce((n, f) => n + (f.parsed.missing ?? 0), 0)
   const leaves = useMemo(() => planLeaves(plan), [plan])
   const picked = leaves.filter((n) => isPicked(n, flipped))
   const words = picked.reduce((n, c) => n + c.words, 0)
@@ -482,6 +483,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }): JSX.Element 
             ) : picked.length > 0 ? (
               <span className="export__muted">
                 {t('import.total', { n: picked.length.toLocaleString(), words: words.toLocaleString() })}
+                {missing > 0 && ` ${t('import.missing', { n: missing })}`}
               </span>
             ) : null}
           </div>

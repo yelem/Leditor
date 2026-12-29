@@ -9,6 +9,7 @@ import type { ProjectChatContext } from '@shared/context-selection'
 import {
   readChat,
   readChatContext,
+  notePath,
   readNote,
   readSummaries,
   writeChat,
@@ -16,6 +17,9 @@ import {
   writeNote,
   writeSummaries
 } from '../services/storage'
+import { withLock } from '../services/lock'
+import { noteRead } from '../services/outside-changes'
+import { saveOver } from './save-over'
 import { assertProject } from '../services/allowed-paths'
 
 export function registerWorkspaceIpc(): void {
@@ -43,10 +47,13 @@ export function registerWorkspaceIpc(): void {
     (_e, projectPath: string, context: ProjectChatContext) =>
       writeChatContext(assertProject(projectPath), context)
   )
-  ipcMain.handle(IpcChannels.noteLoad, (_e, projectPath: string, nodeId: string) =>
-    readNote(assertProject(projectPath), nodeId)
-  )
-  ipcMain.handle(IpcChannels.noteSave, (_e, projectPath: string, nodeId: string, text: string) =>
-    writeNote(assertProject(projectPath), nodeId, text)
+  ipcMain.handle(IpcChannels.noteLoad, async (_e, projectPath: string, nodeId: string) => {
+    await noteRead(notePath(assertProject(projectPath), nodeId))
+    return readNote(projectPath, nodeId)
+  })
+  ipcMain.handle(IpcChannels.noteSave, (e, projectPath: string, nodeId: string, text: string) =>
+    withLock(`${assertProject(projectPath)}\u0000note\u0000${nodeId}`, () =>
+      saveOver(e, projectPath, notePath(projectPath, nodeId), nodeId, () => writeNote(projectPath, nodeId, text))
+    )
   )
 }

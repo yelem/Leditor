@@ -100,7 +100,7 @@ await run('welcome', async ({ ok, eq }) => {
   const s = stored()
   eq(s.language, 'de', 'language')
   eq(s.ai.enabled, false, 'assistant')
-  eq(s.typography.quotes, 'german', 'quotes')
+  eq(s.typography.quotes, 'auto', 'quotes')
   eq(s.exportMeta.language, 'de', 'language of the book')
   eq(await page.evaluate(() => document.documentElement.lang), 'de', 'lang of the page')
 })

@@ -34,6 +34,24 @@ export function documentToText(content: DocumentContent, original = false): stri
   return parts.join('').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+/**
+ * A text as it is searched: without the difference of case (unless asked for)
+ * and of straight and curly apostrophes. Always of the same length, so places
+ * in it are places in the text.
+ */
+export function searchable(text: string, caseSensitive: boolean): string {
+  let out = text.replace(/[’ʼ]/g, "'")
+  if (caseSensitive) return out
+  // The Turkish İ becomes two characters in lower case.
+  out = out.replace(/İ/g, 'i')
+  const lower = out.toLowerCase()
+  if (lower.length === out.length) return lower
+  return out.replace(/[\s\S]/g, (c) => {
+    const l = c.toLowerCase()
+    return l.length === 1 ? l : c
+  })
+}
+
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu
 
 /** Words of a text. Chinese and Japanese have no spaces: every character is a word there, as in Word. */

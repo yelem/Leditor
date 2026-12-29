@@ -7,7 +7,11 @@ import { IpcChannels } from '@shared/ipc-contract'
 import { collectNodeIds } from '../domain/project-model'
 import { assertProject } from '../services/allowed-paths'
 import { withLock } from '../services/lock'
+import { noteRead } from '../services/outside-changes'
+import { saveOver } from './save-over'
 import {
+  canvasPath,
+  cardsPath,
   cardsOnCanvases,
   findOnCanvases,
   readCanvas,
@@ -24,11 +28,14 @@ const canvasLock = (projectPath: string, nodeId: string): string =>
 
 export function registerCanvasIpc(): void {
   ipcMain.handle(IpcChannels.canvasLoad, (_e, projectPath: string, nodeId: string) =>
-    withLock(canvasLock(assertProject(projectPath), nodeId), () => readCanvas(projectPath, nodeId))
+    withLock(canvasLock(assertProject(projectPath), nodeId), async () => {
+      await noteRead(canvasPath(projectPath, nodeId))
+      return readCanvas(projectPath, nodeId)
+    })
   )
-  ipcMain.handle(IpcChannels.canvasSave, (_e, projectPath: string, nodeId: string, items: unknown) =>
+  ipcMain.handle(IpcChannels.canvasSave, (e, projectPath: string, nodeId: string, items: unknown) =>
     withLock(canvasLock(assertProject(projectPath), nodeId), () =>
-      writeCanvas(projectPath, nodeId, items)
+      saveOver(e, projectPath, canvasPath(projectPath, nodeId), nodeId, () => writeCanvas(projectPath, nodeId, items))
     )
   )
   ipcMain.handle(IpcChannels.canvasFind, async (_e, projectPath: string, targetId: string) => {
@@ -40,9 +47,14 @@ export function registerCanvasIpc(): void {
     return cardsOnCanvases(projectPath, collectNodeIds(tree, 'canvas'))
   })
   ipcMain.handle(IpcChannels.cardsLoad, (_e, projectPath: string) =>
-    withLock(cardsLock(assertProject(projectPath)), () => readCards(projectPath))
+    withLock(cardsLock(assertProject(projectPath)), async () => {
+      await noteRead(cardsPath(projectPath))
+      return readCards(projectPath)
+    })
   )
-  ipcMain.handle(IpcChannels.cardsSave, (_e, projectPath: string, cards: unknown) =>
-    withLock(cardsLock(assertProject(projectPath)), () => writeCards(projectPath, cards))
+  ipcMain.handle(IpcChannels.cardsSave, (e, projectPath: string, cards: unknown) =>
+    withLock(cardsLock(assertProject(projectPath)), () =>
+      saveOver(e, projectPath, cardsPath(projectPath), null, () => writeCards(projectPath, cards))
+    )
   )
 }

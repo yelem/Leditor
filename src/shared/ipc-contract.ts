@@ -144,6 +144,8 @@ export const IpcChannels = {
   exportLastDir: 'export:lastDir',
   /** Request to open a project by path (double click/association/argument). */
   appOpenProject: 'app:openProject',
+  /** A file that is open was changed by another program (main → renderer). */
+  appChangedOutside: 'app:changedOutside',
   /** Window is closing: renderer must flush unsaved changes (main → renderer). */
   appWillClose: 'app:willClose',
   /** Renderer confirmation: unsaved changes written, safe to close. */
@@ -360,6 +362,11 @@ export interface ExportApi {
 export interface AppEventsApi {
   /** OS request to open a project by path (association/argument/second instance). */
   onOpenProject: (callback: (projectPath: string) => void) => () => void
+  /**
+   * A file open here had been changed by another program: that version is in
+   * the backups now. Told the chapter or canvas, null for the cards.
+   */
+  onChangedOutside: (callback: (nodeId: string | null) => void) => () => void
   /** Window is closing: pending autosaves must be written immediately. */
   onWillClose: (callback: () => void) => () => void
   /** Tell main that unsaved changes are written — the window may close. */

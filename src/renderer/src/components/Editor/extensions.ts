@@ -1,11 +1,13 @@
 import StarterKit from '@tiptap/starter-kit'
 import { CharacterCount, Placeholder } from '@tiptap/extensions'
-import { TaskItem, TaskList } from '@tiptap/extension-list'
+import { wrappingInputRule } from '@tiptap/core'
+import { BulletList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { Superscript } from '@tiptap/extension-superscript'
 import { Subscript } from '@tiptap/extension-subscript'
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
 import type { Extensions } from '@tiptap/react'
+import { countWordsIn } from '@shared/document-text'
 import { tGlobal } from '@renderer/lib/i18n'
 import { TabIndent } from './tab-indent'
 import { EmptySelectAll } from './empty-select-all'
@@ -25,6 +27,14 @@ const SceneBreak = HorizontalRule.extend({
   }
 })
 
+// A list by typing "* " or "+ ". Not "- ": in many languages a line of dialogue
+// begins so (see typography).
+const Bullets = BulletList.extend({
+  addInputRules() {
+    return [wrappingInputRule({ find: /^\s*([+*])\s$/, type: this.type })]
+  }
+})
+
 /**
  * Editor extension set: formatting, alignment, highlight, links,
  * super/subscript, task lists, tab handling.
@@ -35,6 +45,7 @@ export const editorExtensions: Extensions = [
     paragraph: { HTMLAttributes: { style: 'white-space: pre-wrap' } },
     blockquote: { HTMLAttributes: { style: 'white-space: pre-wrap' } },
     horizontalRule: false,
+    bulletList: false,
     // Smaller edit-grouping delay: every typing pause starts a separate undo
     // step, so Ctrl+Z does not roll back a whole paragraph at once.
     undoRedo: { newGroupDelay: 200 },
@@ -51,6 +62,7 @@ export const editorExtensions: Extensions = [
     // Kept off so list editing behaves exactly as before.
     listKeymap: false
   }),
+  Bullets,
   SceneBreak,
   ImageBlock,
   ColorHighlight,
@@ -69,5 +81,5 @@ export const editorExtensions: Extensions = [
   DragSelect,
   InactiveSelection,
   Placeholder.configure({ placeholder: () => tGlobal('editor.placeholder') }),
-  CharacterCount
+  CharacterCount.configure({ wordCounter: countWordsIn })
 ]

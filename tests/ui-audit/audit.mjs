@@ -1269,6 +1269,18 @@ for (const { theme, size, tag } of RUNS) {
   // AUDIT_INJECT_CSS: extra CSS, to check that the checks catch a known slip.
   if (process.env.AUDIT_INJECT_CSS) await page.addStyleTag({ content: process.env.AUDIT_INJECT_CSS })
 
+  /**
+   * Something is over it, so a click would only wait in vain. In view first:
+   * what is scrolled away is not covered.
+   */
+  const covered = (el) =>
+    el.evaluate((e) => {
+      e.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      const r = e.getBoundingClientRect()
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return !!at && !e.contains(at) && !at.contains(e)
+    })
+
   /** Lists opened already: the same one is on several screens. */
   const opened = new Set()
   /** Open every list on the screen: drawn by the app, in the window, closed by Escape alone. */
@@ -1277,6 +1289,7 @@ for (const { theme, size, tag } of RUNS) {
     for (const el of await page.locator('select:visible:enabled').elementHandles()) {
       const about = await el.evaluate((s) => ({ key: `${s.className} ${[...s.options].slice(0, 4).map((o) => o.text).join('|')}`, at: `select.${s.className || s.parentElement.className}` }))
       if (opened.has(about.key)) continue
+      if (await covered(el)) continue
       const say = (detail) => issues.push({ check: 'list', at: about.at, detail, level: 'error' })
       try {
         await el.click({ timeout: 1500 })
@@ -1317,6 +1330,7 @@ for (const { theme, size, tag } of RUNS) {
     for (const el of await page.locator('button[aria-expanded=false]:visible:enabled').elementHandles()) {
       const at = await el.evaluate((b) => `button.${b.className} "${b.title || b.getAttribute('aria-label') || b.textContent}"`)
       if (pressed.has(at)) continue
+      if (await covered(el)) continue
       const state = () => el.evaluate((b) => (b.isConnected ? b.getAttribute('aria-expanded') : 'gone'))
       const seen = []
       try {

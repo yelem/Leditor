@@ -53,6 +53,10 @@ export interface ProjectSettings {
   typewriterMode: boolean
   /** Show the chapter as separate A4-proportioned pages (view only). */
   pageBreaks: boolean
+  /** The first line of a paragraph is moved in, as in printed books. */
+  firstLineIndent: boolean
+  /** Empty space between paragraphs. */
+  paragraphSpacing: boolean
   notesFontSize: number
 }
 
@@ -108,6 +112,8 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   editorWidth: 700,
   typewriterMode: false,
   pageBreaks: false,
+  firstLineIndent: false,
+  paragraphSpacing: false,
   notesFontSize: 13
 }
 

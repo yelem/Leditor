@@ -18,6 +18,7 @@ import { TextMap } from './TextMap'
 import { useCombinedFind } from './use-find'
 import './combined.css'
 import { Icon } from '@renderer/components/common/Icon'
+import { pageClass } from '@renderer/components/Editor/page-class'
 
 const ZOOM_KEY = 'book-editor.combinedZoom'
 const MAP_KEY = 'book-editor.combinedMap'
@@ -289,7 +290,7 @@ export function CombinedView(): JSX.Element {
             <div className="combined__empty">{t('combined.empty')}</div>
           ) : (
             // One continuous page with all chapters in a row.
-            <article className="editor__page combined__page" style={pageStyle}>
+            <article className={`${settings ? pageClass(settings) : 'editor__page'} combined__page`} style={pageStyle}>
               {items.map((it, i) => (
                 <section key={it.id} className={`combined__chapter${i > 0 ? ' is-next' : ''}`}>
                   <h1 className="editor__doc-title">{it.title}</h1>

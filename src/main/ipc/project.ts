@@ -59,6 +59,7 @@ import {
   deleteDocument,
   deleteNote,
   readCanvas,
+  documentFilePath,
   readDocument,
   readManifest,
   writeCanvas,
@@ -66,6 +67,8 @@ import {
   writeManifest
 } from '../services/storage'
 import { withLock } from '../services/lock'
+import { noteRead } from '../services/outside-changes'
+import { saveOver } from './save-over'
 import { finishRestore } from '../services/backup'
 import { cardsLock } from './canvas'
 import { saveImage } from '../services/images'
@@ -239,14 +242,15 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
   ipcMain.handle(
     IpcChannels.documentLoad,
     async (_event, projectPath: string, nodeId: string): Promise<DocumentContent | null> => {
-      return readDocument(assertProject(projectPath), nodeId)
+      await noteRead(documentFilePath(assertProject(projectPath), nodeId))
+      return readDocument(projectPath, nodeId)
     }
   )
 
   ipcMain.handle(
     IpcChannels.documentSave,
     async (
-      _event,
+      event,
       projectPath: string,
       nodeId: string,
       content: DocumentContent
@@ -258,7 +262,9 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       await withLock(key, async () => {
         // The count before this save, for the daily writing log.
         const before = await documentStats(projectPath, nodeId).catch(() => null)
-        await writeDocument(projectPath, nodeId, content)
+        await saveOver(event, projectPath, documentFilePath(projectPath, nodeId), nodeId, () =>
+          writeDocument(projectPath, nodeId, content)
+        )
         await rememberDocumentStats(projectPath, nodeId, content)
         // Statistics must never make a save fail.
         await recordSave(projectPath, nodeId, before ?? { words: 0, chars: 0 }, countDocument(content)).catch(

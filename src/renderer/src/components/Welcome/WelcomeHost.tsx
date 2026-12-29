@@ -4,20 +4,10 @@ import { useT } from '@renderer/lib/i18n'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 import { usedBefore } from '@renderer/lib/used-before'
 import { LanguageSelect } from '@renderer/components/common/LanguageSelect'
-import { UI_LANGUAGES, type QuoteStyle, type UiLanguage } from '@shared/settings-types'
+import { UI_LANGUAGES, type UiLanguage } from '@shared/settings-types'
 import '@renderer/components/common/modal.css'
 import '@renderer/components/Settings/settings.css'
 import './welcome.css'
-
-/** Quotes set while typing, where one of the offered styles is the usual one. */
-const QUOTES: Partial<Record<UiLanguage, QuoteStyle>> = {
-  de: 'german',
-  es: 'guillemets',
-  fr: 'guillemets',
-  it: 'guillemets',
-  ru: 'guillemets',
-  uk: 'guillemets'
-}
 
 /** The language of the system, if the app speaks it. */
 function systemLanguage(): UiLanguage {
@@ -52,11 +42,10 @@ function WelcomeDialog(): JSX.Element {
   }, [settings.language, patch])
 
   const start = (): void => {
-    const { language, ai, typography, exportMeta } = settings
+    const { language, ai, exportMeta } = settings
     patch({
       welcomed: true,
       ai: { ...ai, enabled: assistant },
-      typography: { ...typography, quotes: QUOTES[language] ?? 'off' },
       exportMeta: { ...exportMeta, language }
     })
   }
