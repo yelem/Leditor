@@ -1,5 +1,107 @@
 [
   {
+    "version": "1.0.49",
+    "en": {
+      "changed": [
+        "Interface texts are shorter and clearer in all eleven languages."
+      ],
+      "fixed": [
+        "Story cards: names separated by a Chinese or Japanese comma are now read as separate names.",
+        "The zoom and width of open chapters are no longer sometimes forgotten after a restart."
+      ]
+    },
+    "de": {
+      "changed": [
+        "Die Texte der Oberfläche sind in allen elf Sprachen kürzer und klarer."
+      ],
+      "fixed": [
+        "Karten: Namen, die durch ein chinesisches oder japanisches Komma getrennt sind, werden jetzt als einzelne Namen erkannt.",
+        "Zoom und Breite geöffneter Kapitel gehen nach einem Neustart nicht mehr gelegentlich verloren."
+      ]
+    },
+    "es": {
+      "changed": [
+        "Los textos de la interfaz son más breves y claros en los once idiomas."
+      ],
+      "fixed": [
+        "Fichas: los nombres separados por una coma china o japonesa ahora se reconocen por separado.",
+        "El zoom y el ancho de los capítulos abiertos ya no se pierden a veces al reiniciar el programa."
+      ]
+    },
+    "fr": {
+      "changed": [
+        "Les textes de l’interface sont plus courts et plus clairs dans les onze langues."
+      ],
+      "fixed": [
+        "Fiches : les noms séparés par une virgule chinoise ou japonaise sont désormais reconnus séparément.",
+        "Le zoom et la largeur des chapitres ouverts ne sont plus parfois oubliés après un redémarrage."
+      ]
+    },
+    "it": {
+      "changed": [
+        "I testi dell’interfaccia sono più brevi e chiari in tutte e undici le lingue."
+      ],
+      "fixed": [
+        "Schede: i nomi separati da una virgola cinese o giapponese ora vengono riconosciuti separatamente.",
+        "Lo zoom e la larghezza dei capitoli aperti non vengono più dimenticati a volte dopo il riavvio."
+      ]
+    },
+    "ja": {
+      "changed": [
+        "11言語すべてで、画面の文章を短くわかりやすくしました。"
+      ],
+      "fixed": [
+        "カード：「、」や「，」で区切った別名が、それぞれ別の名前として認識されるようになりました。",
+        "再起動すると、開いている章の表示倍率や幅が元に戻ってしまうことがある問題を修正しました。"
+      ]
+    },
+    "pl": {
+      "changed": [
+        "Teksty interfejsu są krótsze i jaśniejsze we wszystkich jedenastu językach."
+      ],
+      "fixed": [
+        "Karty: imiona rozdzielone chińskim lub japońskim przecinkiem są teraz rozpoznawane osobno.",
+        "Powiększenie i szerokość otwartych rozdziałów nie znikają już czasem po ponownym uruchomieniu."
+      ]
+    },
+    "pt": {
+      "changed": [
+        "Os textos da interface estão mais curtos e claros nos onze idiomas."
+      ],
+      "fixed": [
+        "Fichas: nomes separados por vírgula chinesa ou japonesa agora são reconhecidos separadamente.",
+        "O zoom e a largura dos capítulos abertos não se perdem mais às vezes ao reiniciar o programa."
+      ]
+    },
+    "ru": {
+      "changed": [
+        "Тексты интерфейса стали короче и понятнее на всех одиннадцати языках."
+      ],
+      "fixed": [
+        "Карточки: имена, разделённые китайской или японской запятой, теперь читаются как отдельные.",
+        "Масштаб и ширина открытых глав больше не сбрасываются иногда после перезапуска."
+      ]
+    },
+    "uk": {
+      "changed": [
+        "Тексти інтерфейсу стали коротшими й зрозумілішими всіма одинадцятьма мовами."
+      ],
+      "fixed": [
+        "Картки: імена, розділені китайською або японською комою, тепер читаються як окремі.",
+        "Масштаб і ширина відкритих розділів більше не скидаються інколи після перезапуску."
+      ]
+    },
+    "zh": {
+      "changed": [
+        "全部 11 种语言的界面文字更简洁、更清楚。"
+      ],
+      "fixed": [
+        "卡片：用“，”或“、”分隔的别名现在会被识别为不同的名字。",
+        "修复了重新启动后，已打开章节的缩放比例和宽度有时会丢失的问题。"
+      ]
+    }
+  },
+  {
     "version": "1.0.48",
     "en": {
       "added": [

@@ -536,7 +536,7 @@ await run('find-in-picked-chapters', async ({ eq, ok }) => {
   eq(await page.locator('.find__done').count(), 0, 'nothing more to undo')
   await field.first().fill('абзац.Второй')
   await wait(350)
-  eq(await count.textContent(), 'none', 'not over the end of a paragraph')
+  eq(await count.textContent(), 'No matches', 'not over the end of a paragraph')
   await page.keyboard.press('Escape')
   eq(await page.locator('.combined .find').count(), 0, 'closed')
   eq(await marked('combined-find'), '', 'no marks left')

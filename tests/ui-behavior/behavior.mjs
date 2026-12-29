@@ -1234,7 +1234,7 @@ async function chatActionCases(mode) {
     if (!same(ins, ['Мама вымыла окно', 'Кот дремал'])) fails.push(`suggested: ${JSON.stringify(ins)}`)
     if (del.join('') !== 'Мама мыла рамуКот спал') fails.push(`struck through: ${JSON.stringify(del)}`)
     const card = await act.innerText()
-    if (!/: 2\./.test(card) || !/: 1$/m.test(card)) fails.push(`the card says: ${card}`)
+    if (!/: 2$/m.test(card) || !/: 1$/m.test(card)) fails.push(`the card says: ${card}`)
     if (await button.count()) fails.push('edits that are in the text are offered again')
     await page.locator('.sg-review__reject-all').click()
     await wait(100)
@@ -1248,7 +1248,7 @@ async function chatActionCases(mode) {
     await wait(500)
     ;[del, ins] = await marked()
     if (ins.length) fails.push('edits came back after a restart')
-    if (!/: 2\./.test(await act.innerText())) fails.push('what was done is forgotten after a restart')
+    if (!/: 2$/m.test(await act.innerText())) fails.push('what was done is forgotten after a restart')
 
     // Another chapter is open: nothing is done until asked, then in the right one.
     await openByTree('Target')

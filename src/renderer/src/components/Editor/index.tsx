@@ -86,12 +86,20 @@ export function Editor(): JSX.Element {
   useEffect(() => setTypographyConfig(globalSettings.typography), [globalSettings.typography])
 
   // --- Zoom and widths ---
-  const [views, setViews] = useState(() => loadViews(projectPath))
-  const [viewsOf, setViewsOf] = useState(projectPath)
-  if (viewsOf !== projectPath) {
-    setViewsOf(projectPath)
-    setViews(loadViews(projectPath))
-  }
+  // The stored views of this project, until something changes. Not copied into
+  // the state while rendering: an update queued then could bring back the old one.
+  const stored = useMemo(() => ({ views: loadViews(projectPath) }), [projectPath])
+  const [changed, setChanged] = useState({ of: stored, views: stored.views })
+  const views = changed.of === stored ? changed.views : stored.views
+  const setViews = useCallback(
+    (change: (all: Record<string, PaneView>) => Record<string, PaneView>) =>
+      setChanged((c) => {
+        const all = c.of === stored ? c.views : stored.views
+        const next = change(all)
+        return next === all ? c : { of: stored, views: next }
+      }),
+    [stored]
+  )
   const viewOf = (id: string): PaneView => views[id] ?? NEW_VIEW
   // Shares of the whole: below 1 in all, flex-grow would leave a part empty.
   const total = panes.reduce((n, p) => n + viewOf(p.id).size, 0)
@@ -101,7 +109,7 @@ export function Editor(): JSX.Element {
       for (const [id, v] of Object.entries(patch)) next[id] = { ...(all[id] ?? NEW_VIEW), ...v }
       return next
     })
-  }, [])
+  }, [setViews])
   // A closed pane is forgotten: the next one to open starts afresh.
   const open = panes.map((p) => p.id).join()
   useLayoutEffect(() => {
@@ -109,7 +117,7 @@ export function Editor(): JSX.Element {
       const kept = Object.entries(all).filter(([id]) => open.split(',').includes(id))
       return kept.length === Object.keys(all).length ? all : Object.fromEntries(kept)
     })
-  }, [open])
+  }, [open, setViews])
   useEffect(() => {
     if (projectPath) localStorage.setItem(viewsKey(projectPath), JSON.stringify(views))
   }, [projectPath, views])
