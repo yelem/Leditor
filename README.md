@@ -3,11 +3,11 @@
 A free program for writing books: chapters, notes, characters and the plan of the story
 in one window, on your own computer.
 
-![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/demo-film.webp)
+![Leditor in 40 seconds: import, chapters side by side, the canvas, contradictions, the card board and export](docs/images/film-1-0-52.webp)
 
 **[Try it in the browser](https://leditor.app/)** or **[download Leditor for Windows, macOS or Linux](../../releases/latest)**. With sound, 75 seconds:
 
-https://github.com/user-attachments/assets/bb0475ee-73c6-4a1d-afc3-70a8587cfb85
+https://github.com/user-attachments/assets/644d3e96-d4d0-49a0-b38b-57df617a045c
 
 <sub>Music: "Porch Swing Days - slower" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shortened, with sound effects added.</sub>
 
