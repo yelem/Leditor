@@ -9,6 +9,7 @@ import { CardsHost } from '@renderer/components/Cards/CardsHost'
 import { CommandHost } from '@renderer/components/Palette/CommandHost'
 import { DockColumn, DockEdge } from '@renderer/components/Dock/Dock'
 import { UpdateHost } from '@renderer/components/WhatsNew/UpdateHost'
+import { StartScreen } from '@renderer/components/Start/StartScreen'
 import { WelcomeHost } from '@renderer/components/Welcome/WelcomeHost'
 import { Resizer } from './Resizer'
 import { useT } from '@renderer/lib/i18n'
@@ -39,6 +40,7 @@ export function AppLayout(): JSX.Element {
     clearError,
     reportBackupError,
     projectPath,
+    restoring,
     combinedScope,
     boardScope,
     canvasId,
@@ -125,15 +127,17 @@ export function AppLayout(): JSX.Element {
     return () => clearInterval(id)
   }, [projectPath, backupInterval, reportBackupError])
 
+  const atStart = !projectPath && !restoring
+  const focused = focusMode && !atStart
   // A side with no panels docked takes no room at all.
   const showLeft = !focusMode && !leftCollapsed && dock.left.length > 0
   const showRight = !focusMode && !rightCollapsed && dock.right.length > 0
 
   return (
-    <div className={`app${focusMode ? ' app--focus' : ''}`}>
+    <div className={`app${focused ? ' app--focus' : ''}`}>
       {/* In focus mode a bare strip stays: it drags the window and keeps the
           system window buttons off the text. */}
-      {focusMode ? <div className="titlebar-strip" /> : <Toolbar />}
+      {focused ? <div className="titlebar-strip" /> : <Toolbar atStart={atStart} />}
       <CommandHost />
       <CardsHost />
       <UpdateHost />
@@ -157,33 +161,37 @@ export function AppLayout(): JSX.Element {
         </div>
       )}
 
-      <div className="workspace">
-        {showLeft ? (
-          <>
-            <aside className="panel panel--left" style={{ width: leftWidth }}>
-              <DockColumn side="left" />
-            </aside>
-            <Resizer onResize={resizeLeft} ariaLabel={t('app.resizeLeft')} />
-          </>
-        ) : (
-          !focusMode && <DockEdge side="left" />
-        )}
+      {atStart ? (
+        <StartScreen />
+      ) : (
+        <div className="workspace">
+          {showLeft ? (
+            <>
+              <aside className="panel panel--left" style={{ width: leftWidth }}>
+                <DockColumn side="left" />
+              </aside>
+              <Resizer onResize={resizeLeft} ariaLabel={t('app.resizeLeft')} />
+            </>
+          ) : (
+            !focusMode && <DockEdge side="left" />
+          )}
 
-        <main className="panel panel--center">
-          {canvasId ? <Canvas /> : boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
-        </main>
+          <main className="panel panel--center">
+            {canvasId ? <Canvas /> : boardScope ? <Board /> : combinedScope ? <CombinedView /> : <Editor />}
+          </main>
 
-        {showRight ? (
-          <>
-            <Resizer onResize={resizeRight} ariaLabel={t('app.resizeRight')} />
-            <aside className="panel panel--right" style={{ width: rightWidth }}>
-              <DockColumn side="right" />
-            </aside>
-          </>
-        ) : (
-          !focusMode && <DockEdge side="right" />
-        )}
-      </div>
+          {showRight ? (
+            <>
+              <Resizer onResize={resizeRight} ariaLabel={t('app.resizeRight')} />
+              <aside className="panel panel--right" style={{ width: rightWidth }}>
+                <DockColumn side="right" />
+              </aside>
+            </>
+          ) : (
+            !focusMode && <DockEdge side="right" />
+          )}
+        </div>
+      )}
     </div>
   )
 }

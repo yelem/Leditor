@@ -30,14 +30,17 @@ export function normalizeFragment(s: string): string {
 }
 
 /**
- * Fragments that are the same text: only Unicode form, runs of whitespace and
- * a typed "..." for "…" are ignored. Quotes and dashes are NOT unified here —
- * "Он - врач" → "Он — врач" and "" → «» are real corrections.
+ * Fragments that are the same text: only Unicode form, spaces at the ends (a
+ * model adds and loses them) and a typed "..." for "…" are ignored. Quotes and
+ * dashes are NOT unified here — "Он - врач" → "Он — врач" and "" → «» are real
+ * corrections, and so are fewer spaces between words.
  */
 export function sameFragment(a: string, b: string): boolean {
   const canon = (s: string): string =>
     s.normalize('NFC').replace(/\.{3}/g, '…').replace(/\s+/g, ' ').trim()
-  return canon(a) === canon(b)
+  if (canon(a) !== canon(b)) return false
+  const spaces = (s: string): number => s.trim().match(/[^\S\n]/g)?.length ?? 0
+  return a.includes('\n') || spaces(b) >= spaces(a)
 }
 
 /**

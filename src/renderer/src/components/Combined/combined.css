@@ -6,6 +6,7 @@
 }
 
 .combined__body {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -108,6 +109,11 @@
 
 /* The map beside the text is its scrollbar. */
 @container combined (min-width: 560.02px) {
+  .find-place:has(+ .combined__body > .has-map) .find {
+    right: 128px;
+    max-width: calc(100% - 140px);
+  }
+
   .combined__scroll.has-map {
     scrollbar-width: none;
   }

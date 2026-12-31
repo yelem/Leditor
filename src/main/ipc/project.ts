@@ -61,6 +61,7 @@ import {
   readCanvas,
   documentFilePath,
   readDocument,
+  projectReachable,
   readManifest,
   writeCanvas,
   writeDocument,
@@ -168,6 +169,10 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
       // project, a launch argument). A readable manifest is what admits it.
       return openProject(projectPath)
     }
+  )
+
+  ipcMain.handle(IpcChannels.projectReachable, (_event, paths: string[]): Promise<boolean[]> =>
+    Promise.all(paths.map(projectReachable))
   )
 
   ipcMain.handle(

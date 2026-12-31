@@ -14,7 +14,7 @@ const SEARCH_DELAY_MS = 250
 export function ProjectSearch(): JSX.Element {
   const t = useT()
   const { projectPath, manifest, selectDocument } = useProject()
-  const { searchFocusTick, setPendingFind } = useUi()
+  const { searchFocusTick, setPendingFind, pendingSearch, clearPendingSearch } = useUi()
   const [query, setQuery] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(false)
   const [result, setResult] = useState<ProjectSearchResult | null>(null)
@@ -29,6 +29,14 @@ export function ProjectSearch(): JSX.Element {
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [searchFocusTick])
+
+  // Sent on from the search in one chapter.
+  useEffect(() => {
+    if (!pendingSearch) return
+    setQuery(pendingSearch.query)
+    setCaseSensitive(pendingSearch.caseSensitive)
+    clearPendingSearch()
+  }, [pendingSearch, clearPendingSearch])
 
   // Search after a pause in typing. Unsaved edits are written first: the
   // search reads the chapters from disk. Only the latest answer is shown.

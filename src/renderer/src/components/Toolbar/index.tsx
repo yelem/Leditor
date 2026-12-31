@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useUi, useProject } from '@renderer/store'
 import { useT } from '@renderer/lib/i18n'
 import { formatShortcut } from '@renderer/components/Palette/commands'
+import { Icon } from '@renderer/components/common/Icon'
 import './toolbar.css'
 
 /** Sidebar toggle icon: a window with the left or right column marked. */
@@ -30,14 +31,18 @@ function PanelIcon({ side }: { side: 'left' | 'right' }): JSX.Element {
  * the window, the system window buttons sit over its right end (Windows) or
  * left end (macOS). The centre holds the project name as a command-palette
  * field, like an editor's "command center".
+ *
+ * On the start screen (`atStart`) only the settings are left of it.
  */
-export function Toolbar(): JSX.Element {
+export function Toolbar({ atStart }: { atStart: boolean }): JSX.Element {
   const t = useT()
   const { leftCollapsed, rightCollapsed, toggleLeft, toggleRight, openDialog, openImport, openPalette } = useUi()
-  const { manifest, busy, createProject, openProject, closeProject, showCombined, showBoard } =
+  const { manifest, busy, createProject, openProject, closeProject, showCombined, showBoard, projectPath, recent, openProjectByPath } =
     useProject()
+  const others = recent.filter((p) => p.path !== projectPath)
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const [recentOpen, setRecentOpen] = useState(false)
   const [menuPos, setMenuPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 })
   const menuBtnRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -65,6 +70,7 @@ export function Toolbar(): JSX.Element {
     }
     const rect = menuBtnRef.current?.getBoundingClientRect()
     if (rect) setMenuPos({ left: rect.left, top: rect.bottom + 4 })
+    setRecentOpen(false)
     setMenuOpen(true)
   }
 
@@ -76,105 +82,138 @@ export function Toolbar(): JSX.Element {
   return (
     <>
       <header className="toolbar">
-        <div className="toolbar__group">
-          <button
-            type="button"
-            className="toolbar__icon-toggle"
-            onClick={toggleLeft}
-            title={leftCollapsed ? t('toolbar.showLeft') : t('toolbar.hideLeft')}
-            aria-pressed={!leftCollapsed}
-          >
-            <PanelIcon side="left" />
-          </button>
+        {!atStart && (
+          <>
+            <div className="toolbar__group">
+              <button
+                type="button"
+                className="toolbar__icon-toggle"
+                onClick={toggleLeft}
+                title={leftCollapsed ? t('toolbar.showLeft') : t('toolbar.hideLeft')}
+                aria-pressed={!leftCollapsed}
+              >
+                <PanelIcon side="left" />
+              </button>
 
-          <div className="toolbar__dropdown" ref={menuRef}>
-          <button
-            ref={menuBtnRef}
-            type="button"
-            className={`toolbar__menu-btn${menuOpen ? ' is-active' : ''}`}
-            aria-expanded={menuOpen}
-            onClick={openMenu}
-            disabled={busy}
-          >
-            {t('toolbar.project')}
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            </svg>
-          </button>
+              <div className="toolbar__dropdown" ref={menuRef}>
+              <button
+                ref={menuBtnRef}
+                type="button"
+                className={`toolbar__menu-btn${menuOpen ? ' is-active' : ''}`}
+                aria-expanded={menuOpen}
+                onClick={openMenu}
+                disabled={busy}
+              >
+                {t('toolbar.project')}
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+              </button>
 
-          {menuOpen && (
-            <ul className="toolbar__menu" style={{ left: menuPos.left, top: menuPos.top }}>
-              <li className="toolbar__menu-item" onClick={() => run(createProject)}>
-                {t('toolbar.create')}
-              </li>
-              <li className="toolbar__menu-item" onClick={() => run(openProject)}>
-                {t('toolbar.open')}
-              </li>
-              <li className="toolbar__menu-item" onClick={() => run(() => openImport())}>
-                {t('toolbar.import')}
-              </li>
-              {manifest && (
-                <li className="toolbar__menu-item" onClick={() => run(closeProject)}>
-                  {t('toolbar.closeProject')}
-                </li>
+              {menuOpen && (
+                <ul className="toolbar__menu" style={{ left: menuPos.left, top: menuPos.top }}>
+                  <li className="toolbar__menu-item" onClick={() => run(createProject)}>
+                    {t('toolbar.create')}
+                  </li>
+                  <li className="toolbar__menu-item" onClick={() => run(openProject)}>
+                    {t('toolbar.open')}
+                  </li>
+                  {others.length > 0 && (
+                    <li
+                      className="toolbar__menu-item toolbar__menu-item--more"
+                      aria-haspopup="menu"
+                      onMouseEnter={() => setRecentOpen(true)}
+                      onMouseLeave={() => setRecentOpen(false)}
+                      onClick={() => setRecentOpen(true)}
+                    >
+                      {t('toolbar.recent')}
+                      <Icon name="chevronRight" />
+                      {recentOpen && (
+                        <ul className="toolbar__menu toolbar__submenu">
+                          {others.map(({ path, title }) => (
+                            <li
+                              key={path}
+                              className="toolbar__menu-item"
+                              title={path}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                run(() => void openProjectByPath(path))
+                              }}
+                            >
+                              {title}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  )}
+                  <li className="toolbar__menu-item" onClick={() => run(() => openImport())}>
+                    {t('toolbar.import')}
+                  </li>
+                  {manifest && (
+                    <li className="toolbar__menu-item" onClick={() => run(closeProject)}>
+                      {t('toolbar.closeProject')}
+                    </li>
+                  )}
+                  {manifest && (
+                    <>
+                      <li className="toolbar__menu-sep" />
+                      <li
+                        className="toolbar__menu-item"
+                        onClick={() => run(() => showCombined({ type: 'all' }))}
+                      >
+                        {t('toolbar.combineAll')}
+                      </li>
+                      <li
+                        className="toolbar__menu-item"
+                        onClick={() => run(() => showBoard({ type: 'all' }))}
+                      >
+                        {t('toolbar.board')}
+                      </li>
+                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('stats'))}>
+                        {t('toolbar.stats')}
+                      </li>
+                      <li className="toolbar__menu-sep" />
+                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('export'))}>
+                        {t('toolbar.export')}
+                      </li>
+                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('backups'))}>
+                        {t('toolbar.backups')}
+                      </li>
+                    </>
+                  )}
+                </ul>
               )}
-              {manifest && (
-                <>
-                  <li className="toolbar__menu-sep" />
-                  <li
-                    className="toolbar__menu-item"
-                    onClick={() => run(() => showCombined({ type: 'all' }))}
-                  >
-                    {t('toolbar.combineAll')}
-                  </li>
-                  <li
-                    className="toolbar__menu-item"
-                    onClick={() => run(() => showBoard({ type: 'all' }))}
-                  >
-                    {t('toolbar.board')}
-                  </li>
-                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('stats'))}>
-                    {t('toolbar.stats')}
-                  </li>
-                  <li className="toolbar__menu-sep" />
-                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('export'))}>
-                    {t('toolbar.export')}
-                  </li>
-                  <li className="toolbar__menu-item" onClick={() => run(() => openDialog('backups'))}>
-                    {t('toolbar.backups')}
-                  </li>
-                </>
-              )}
-            </ul>
-          )}
-          </div>
-        </div>
+              </div>
+            </div>
 
-        <button
-          type="button"
-          className="toolbar__center"
-          title={t('toolbar.commandsTitle')}
-          onClick={() => openPalette('commands')}
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className={`toolbar__project-name${manifest ? '' : ' is-empty'}`}>
-            {manifest?.title ?? t('toolbar.noProject')}
-          </span>
-          <kbd className="toolbar__kbd">{formatShortcut({ code: 'KeyP' })}</kbd>
-        </button>
+            <button
+              type="button"
+              className="toolbar__center"
+              title={t('toolbar.commandsTitle')}
+              onClick={() => openPalette('commands')}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span className={`toolbar__project-name${manifest ? '' : ' is-empty'}`}>
+                {manifest?.title ?? t('toolbar.noProject')}
+              </span>
+              <kbd className="toolbar__kbd">{formatShortcut({ code: 'KeyP' })}</kbd>
+            </button>
+          </>
+        )}
 
         <div className="toolbar__group toolbar__group--right">
           <button
@@ -198,15 +237,17 @@ export function Toolbar(): JSX.Element {
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
-          <button
-            type="button"
-            className="toolbar__icon-toggle"
-            onClick={toggleRight}
-            title={rightCollapsed ? t('toolbar.showRight') : t('toolbar.hideRight')}
-            aria-pressed={!rightCollapsed}
-          >
-            <PanelIcon side="right" />
-          </button>
+          {!atStart && (
+            <button
+              type="button"
+              className="toolbar__icon-toggle"
+              onClick={toggleRight}
+              title={rightCollapsed ? t('toolbar.showRight') : t('toolbar.hideRight')}
+              aria-pressed={!rightCollapsed}
+            >
+              <PanelIcon side="right" />
+            </button>
+          )}
         </div>
       </header>
     </>

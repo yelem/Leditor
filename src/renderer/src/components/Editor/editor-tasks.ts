@@ -11,6 +11,8 @@ export interface EditorTask {
   docId: string
   /** Null: proofread the chapter. */
   edits: GrammarEdit[] | null
+  /** With the edits, the extra spaces of the chapter. */
+  spaces?: boolean
   /** The whole text becomes this one. */
   replaceWith?: DocumentContent
 }

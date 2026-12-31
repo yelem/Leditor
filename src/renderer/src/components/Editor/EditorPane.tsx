@@ -24,6 +24,7 @@ import { setImageContext } from './image'
 import { parseContent, recallHistory, rememberHistory, resetEditorContent } from '@renderer/lib/editor-reset'
 import { DocTitle } from './DocTitle'
 import { FindBar } from './FindBar'
+import { type FindCall, useFindKeys } from './find-options'
 import { SuggestionsReview } from './SuggestionsReview'
 import {
   getSavedSelection,
@@ -39,8 +40,11 @@ import {
   collectSuggestions,
   decideSuggestions,
   newSid,
-  scrollToSuggestion
+  readMap,
+  scrollToSuggestion,
+  spacesIn
 } from './suggestions'
+import type { GrammarEdit } from '@shared/ai-types'
 import { isRealEdit } from '@shared/grammar-filter'
 import { locateEdits } from '@shared/edit-locate'
 import { type PlacedEdits, takeTask, useWaitingTask } from './editor-tasks'
@@ -112,6 +116,11 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     index: number
   } | null>(null)
   const [findSeq, setFindSeq] = useState(0)
+  const [findCall, setFindCall] = useState<FindCall>({ n: 0 })
+  const callFind = useCallback((call: Omit<FindCall, 'n'>) => {
+    setFindOpen(true)
+    setFindCall(({ n }) => ({ ...call, n: n + 1 }))
+  }, [])
   /** Why the chapter cannot be shown, if it cannot. */
   const [loadProblem, setLoadProblem] = useState<'missing' | 'unreadable' | null>(null)
   const [loadTry, setLoadTry] = useState(0)
@@ -123,6 +132,9 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
   useEffect(() => {
     if (!pendingFind || pendingFind.docId !== loadedDocId) return
     setPendingFind(null)
+    // Without a query only the bar is asked for (the "find in chapter" command).
+    if (!pendingFind.query) return callFind({ replace: pendingFind.replace })
+    setFindCall({ n: 0 })
     setFindInitial({
       query: pendingFind.query,
       caseSensitive: pendingFind.caseSensitive,
@@ -130,7 +142,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     })
     setFindSeq((n) => n + 1)
     setFindOpen(true)
-  }, [pendingFind, loadedDocId, setPendingFind])
+  }, [pendingFind, loadedDocId, setPendingFind, callFind])
   const reasonsRef = useRef<Map<string, string>>(new Map())
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -453,25 +465,51 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       try {
         const coords = editor.view.coordsAtPos(editor.state.selection.from)
         const rect = scroll.getBoundingClientRect()
-        const target = coords.top - rect.top - rect.height / 2 + scroll.scrollTop
-        scroll.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+        const by = coords.top - rect.top - rect.height / 2
+        // Sliding through the whole chapter takes long and shows nothing: straight there.
+        const behavior = Math.abs(by) < rect.height * 1.5 ? 'smooth' : 'auto'
+        scroll.scrollTo({ top: Math.max(0, scroll.scrollTop + by), behavior })
       } catch {
         /* the position may have disappeared — ignore */
       }
     })
   }, [editor])
 
+  /** A match that is in view already stays where it is, unless the find bar lies over it. */
+  const showMatch = useCallback(() => {
+    const scroll = scrollRef.current
+    if (!editor || !scroll) return
+    const area = scroll.getBoundingClientRect()
+    const { from, to } = editor.state.selection
+    const start = editor.view.coordsAtPos(from)
+    const end = editor.view.coordsAtPos(to)
+    const bar = scroll.parentElement?.querySelector('.find')?.getBoundingClientRect()
+    // Over two lines the match reaches the right edge.
+    const right = end.top > start.top + 1 ? area.right : end.right
+    const covered = bar && start.top < bar.bottom + 8 && right > bar.left - 8
+    if (covered || start.top < area.top + 40 || end.bottom > area.bottom - 40) centerSelection()
+  }, [editor, centerSelection])
+
   /** Show edits as suggestions in the text and go to the first of them. */
   const placeEdits = useCallback(
     (
       from: number,
       to: number,
-      edits: Array<{ original: string; suggestion: string; reason: string }>
+      edits: GrammarEdit[],
+      spaces?: 'extra' | 'all'
     ): PlacedEdits => {
       if (!editor) return { added: 0, missed: 0 }
       const map = buildCharMap(editor, from, to)
       // One character of the text for each place of the map.
       const { found, missed } = locateEdits(map.map((m) => m.ch).join(''), edits)
+      if (spaces) {
+        const own = found.length
+        for (const s of spacesIn(editor, map, spaces === 'all')) {
+          // Not beside another edit either: the two would run into one.
+          if (found.slice(0, own).some((f) => s.from <= f.to && s.to >= f.from)) continue
+          found.push({ ...s, reason: t(s.suggestion ? 'sg.missingSpace' : 'sg.extraSpace') })
+        }
+      }
       const sids = new Set<string>()
       // Apply right-to-left so positions do not shift.
       for (const l of [...found].sort((a, b) => b.from - a.from)) {
@@ -503,7 +541,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       if (aiRequestRef.current) return null
       const docId = loadedDocIdRef.current
       const { from, to } = range ?? { from: 0, to: editor.state.doc.content.size }
-      const text = editor.state.doc.textBetween(from, to, '\n')
+      const { text, index } = readMap(buildCharMap(editor, from, to))
       if (!text.trim()) return { added: 0, missed: 0 }
       const requestId = crypto.randomUUID()
       aiRequestRef.current = requestId
@@ -512,12 +550,15 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       setAiError(null)
       try {
         // Main has filtered already; this is the last guard.
-        const edits = (await window.api.ai.grammar(requestId, text)).filter(isRealEdit)
+        const edits = (await window.api.ai.grammar(requestId, text)).filter(isRealEdit).map(({ within, ...e }): GrammarEdit =>
+          // Into places of the map: it also has the pending edits.
+          within ? { ...e, within: [index[within[0]], index[within[1]] ?? index[index.length - 1]] } : e
+        )
         // Cancelled, or the pane shows another chapter by now.
         if (aiRequestRef.current !== requestId || editor.isDestroyed || loadedDocIdRef.current !== docId) return null
         // The text may have become shorter meanwhile.
         const size = editor.state.doc.content.size
-        return placeEdits(Math.min(from, size), range ? Math.min(to, size) : size, edits)
+        return placeEdits(Math.min(from, size), range ? Math.min(to, size) : size, edits, 'all')
       } catch (err) {
         // A cancelled request is not shown as an error.
         if (aiRequestRef.current === requestId) setAiError(ipcErrorText(err))
@@ -542,6 +583,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     }
     const placed = await proofread({ from, to })
     if (placed?.added === 0) setAiError(t(placed.missed > 0 ? 'editor.matchFailed' : 'editor.noEdits'))
+    else if (placed && placed.missed > 0) setAiError(t('act.missed', { n: placed.missed }))
   }, [editor, proofread, t])
 
   // What the assistant asks of this chapter from the chat.
@@ -577,7 +619,9 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
       } catch {
         task.done(null)
       }
-    } else if (task.edits) task.done(placeEdits(0, editor.state.doc.content.size, task.edits))
+    } else if (task.edits) {
+      task.done(placeEdits(0, editor.state.doc.content.size, task.edits, task.spaces ? 'extra' : undefined))
+    }
     else void proofread(null).then(task.done)
   }, [editor, waitingTask, loadedDocId, loadProblem, projectPath, chapterId, placeEdits, proofread])
 
@@ -609,20 +653,22 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
     })
   }, [active, runAction])
 
-  // Ctrl+F — find/replace.
-  useEffect(() => {
-    if (!active) return
-    const onKey = (e: KeyboardEvent): void => {
-      // e.code (physical key), not e.key — independent of keyboard layout.
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyF') {
-        if (!projectPath || !chapterId) return
-        e.preventDefault()
-        setFindOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [active, projectPath, chapterId])
+  const closeFind = useCallback(() => {
+    setFindOpen(false)
+    setFindInitial(null)
+    if (!editor || editor.isDestroyed) return
+    editor.commands.clearSearch()
+    // Back to the text, at the place that was found; at once, while tiptap's
+    // own command would take the cursor from a bar opened again right after.
+    editor.view.focus()
+  }, [editor])
+  useFindKeys({
+    active: active && Boolean(projectPath && chapterId),
+    open: findOpen,
+    onCall: callFind,
+    onClose: closeFind,
+    text: () => editor?.view.dom
+  })
 
   // The reasons are kept: Undo brings an edit back together with its own.
   const decide = useCallback(
@@ -679,20 +725,6 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
 
   return (
     <>
-      {findOpen && (
-        <FindBar
-          key={findSeq}
-          editor={editor}
-          initial={findInitial ?? undefined}
-          onNavigate={centerSelection}
-          onClose={() => {
-            setFindOpen(false)
-            setFindInitial(null)
-            editor?.commands.clearSearch()
-          }}
-        />
-      )}
-
       {suggestions.length > 0 && (
         <SuggestionsReview
           items={suggestions}
@@ -716,6 +748,19 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
             <UiIcon name="x" />
           </button>
         </div>
+      )}
+
+      {findOpen && (
+        <FindBar
+          key={findSeq}
+          editor={editor}
+          docId={loadedDocId}
+          scrollRef={scrollRef}
+          call={findCall}
+          initial={findInitial ?? undefined}
+          onNavigate={showMatch}
+          onClose={closeFind}
+        />
       )}
 
       <div

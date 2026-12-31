@@ -1,6 +1,9 @@
 import { type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, { type Components, type Options } from 'react-markdown'
+import type { Processor } from 'unified'
+import { gfmTable } from 'micromark-extension-gfm-table'
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
 import { useT } from '@renderer/lib/i18n'
 import { advance, closeMarks, splitBlocks, wholeWords } from './reply-text'
@@ -94,6 +97,18 @@ function wordsApart() {
 const PLUGINS = [wordsApart]
 
 /**
+ * Tables, which plain markdown has not. Not the whole of GitHub's markdown: it
+ * would also make a link of an address that is still being written.
+ */
+function tables(this: Processor): void {
+  const data = this.data() as { micromarkExtensions?: unknown[]; fromMarkdownExtensions?: unknown[] }
+  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), gfmTable()]
+  data.fromMarkdownExtensions = [...(data.fromMarkdownExtensions ?? []), gfmTableFromMarkdown()]
+}
+
+const MARKUP: Options['remarkPlugins'] = [tables]
+
+/**
  * A link written by the model. Its text may say one thing and its address
  * another, or carry words of the book away: the address is shown first.
  */
@@ -135,11 +150,17 @@ function ReplyLink({ href, children }: { href?: string; children?: ReactNode }):
 /** Pictures are not loaded: asking for one would tell its server. */
 const COMPONENTS: Components = {
   a: ({ href, children }) => <ReplyLink href={href}>{children}</ReplyLink>,
-  img: ({ alt }) => <span>{alt}</span>
+  img: ({ alt }) => <span>{alt}</span>,
+  // A table wider than the chat is scrolled in its own place.
+  table: ({ children }) => (
+    <div className="chat__table">
+      <table>{children}</table>
+    </div>
+  )
 }
 
 const Block = memo(function Block({ text }: { text: string }): JSX.Element {
-  return <ReactMarkdown rehypePlugins={PLUGINS} components={COMPONENTS}>{text}</ReactMarkdown>
+  return <ReactMarkdown remarkPlugins={MARKUP} rehypePlugins={PLUGINS} components={COMPONENTS}>{text}</ReactMarkdown>
 })
 
 interface ReplyProps {
@@ -161,7 +182,7 @@ export function Reply({ content, streaming, busy, status, onGrow }: ReplyProps):
   }, [text, writing, busy, onGrow])
 
   if (!writing) {
-    return <div className="chat__md">{content && <ReactMarkdown components={COMPONENTS}>{content}</ReactMarkdown>}</div>
+    return <div className="chat__md">{content && <ReactMarkdown remarkPlugins={MARKUP} components={COMPONENTS}>{content}</ReactMarkdown>}</div>
   }
   const pending = (
     <span className="chat__pending">

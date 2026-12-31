@@ -456,6 +456,41 @@ button.chat__chip {
   background: none;
   padding: 0;
 }
+/* Drawn as the cards under a reply: thin lines, a quiet head. */
+.chat__table {
+  margin: 8px 0;
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+.chat__md table {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  border-collapse: collapse;
+}
+.chat__md th,
+.chat__md td {
+  min-width: 88px;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  border: solid var(--border);
+  border-width: 0 0 1px 1px;
+}
+.chat__md th:first-child,
+.chat__md td:first-child {
+  border-left: none;
+}
+.chat__md tr:last-child > td {
+  border-bottom: none;
+}
+.chat__md th {
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
 .chat__md strong {
   font-weight: 700;
 }

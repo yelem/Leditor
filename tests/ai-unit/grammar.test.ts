@@ -12,7 +12,8 @@ import { normalizeAi } from '../../src/main/services/settings'
 
 test('no-op edits are not real edits', () => {
   assert.equal(isRealEdit({ original: 'Он пришёл домой.', suggestion: 'Он пришёл домой.', reason: '' }), false)
-  assert.equal(isRealEdit({ original: 'Он  пришёл', suggestion: 'Он пришёл ', reason: 'пробел' }), false)
+  assert.equal(isRealEdit({ original: 'Он пришёл ', suggestion: 'Он пришёл', reason: 'пробел' }), false)
+  assert.equal(isRealEdit({ original: 'Он пришёл', suggestion: 'Он  пришёл', reason: 'пробел' }), false)
   assert.equal(isRealEdit({ original: 'Так...', suggestion: 'Так…', reason: '' }), false)
   assert.equal(isRealEdit({ original: '', suggestion: 'x', reason: '' }), false)
 })
@@ -62,6 +63,10 @@ test('parseGrammar returns nothing when every entry is a no-op (no fallback to o
       { original: 'B.', suggestion: 'B.', reason: 'no error' }
     ])
   assert.deepEqual(parseGrammar(raw), [])
+})
+
+test('a space taken out between words is a real edit', () => {
+  assert.equal(isRealEdit({ original: 'Он  пришёл', suggestion: 'Он пришёл', reason: 'лишний пробел' }), true)
 })
 
 test('parseConfirmedIds', () => {

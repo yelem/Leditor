@@ -2,7 +2,7 @@
  * Full-text search across every chapter of a project.
  *
  * Matches are counted exactly the way the editor's find bar counts them (text
- * within one paragraph, `searchable` of document-text, non-overlapping), so "match n" here is match n in the editor too and a hit
+ * within one paragraph, `findAll` of document-text, non-overlapping), so "match n" here is match n in the editor too and a hit
  * can be opened right on its spot.
  *
  * Chapter texts are cached by file identity (mtime + size), like the word
@@ -11,7 +11,7 @@
 
 import { promises as fs } from 'node:fs'
 import type { DocumentContent, ProseMirrorNode } from '@shared/project-types'
-import { searchable } from '@shared/document-text'
+import { findAll } from '@shared/document-text'
 import type { ProjectSearchResult, SearchDocResult } from '@shared/search-types'
 import { documentFilePath, readDocument } from './storage'
 
@@ -85,28 +85,24 @@ export async function searchProject(
   let listed = 0
   let truncated = false
   if (!query) return { results, truncated }
-  const needle = searchable(query, caseSensitive)
 
   for (const docId of docIds) {
     // An unreadable chapter must not break the search in the others.
     const text = await documentText(projectPath, docId).catch(() => null)
     if (!text) continue
-    const hay = searchable(text, caseSensitive)
-
     const doc: SearchDocResult = { docId, total: 0, hits: [] }
-    let idx = hay.indexOf(needle)
-    while (idx !== -1) {
+    for (const idx of findAll(text, query, caseSensitive)) {
       if (doc.hits.length < MAX_HITS_PER_DOC && listed < MAX_HITS_TOTAL) {
         const start = Math.max(0, idx - CONTEXT)
-        const end = Math.min(text.length, idx + needle.length + CONTEXT)
+        const end = Math.min(text.length, idx + query.length + CONTEXT)
         doc.hits.push({
           index: doc.total,
           before:
             (start > 0 ? '…' : '') +
             slice(text, start, idx).trimStart(),
-          match: slice(text, idx, idx + needle.length),
+          match: slice(text, idx, idx + query.length),
           after:
-            slice(text, idx + needle.length, end).trimEnd() +
+            slice(text, idx + query.length, end).trimEnd() +
             (end < text.length ? '…' : '')
         })
         listed++
@@ -114,7 +110,6 @@ export async function searchProject(
         truncated = true
       }
       doc.total++
-      idx = hay.indexOf(needle, idx + needle.length)
     }
     if (doc.total > 0) results.push(doc)
   }

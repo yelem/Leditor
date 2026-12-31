@@ -141,6 +141,15 @@ export function useCommands(): Command[] {
         },
         { keys: { code: 'KeyF' }, elsewhere: true, enabled: inEditor }
       ),
+      cmd(
+        'replace.chapter',
+        'cmd.replaceInChapter',
+        'navigate',
+        () => {
+          if (activeDocId) ui.setPendingFind({ docId: activeDocId, query: '', caseSensitive: false, index: 0, replace: true })
+        },
+        { keys: IS_MAC ? { code: 'KeyF', alt: true } : { code: 'KeyH' }, elsewhere: true, enabled: inEditor }
+      ),
       cmd('chapter.next', 'cmd.nextChapter', 'navigate', () => goRelative(1), {
         keys: { code: 'PageDown' },
         enabled: docs.length > 0

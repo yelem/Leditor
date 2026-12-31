@@ -41,12 +41,14 @@ interface PartProps {
 /** Edits of the chapter (null: a check of the whole of it), shown in its text. */
 function EditsCard({
   edits: offered,
+  spaces,
   docId,
   auto,
   result,
   onResult
 }: PartProps & {
   edits: GrammarEdit[] | null
+  spaces?: boolean
   docId: string | null
   /** The reply has just come: no click is needed while the chapter is open. */
   auto: () => boolean
@@ -59,13 +61,13 @@ function EditsCard({
   const onScreen = docId === activeDocId && !canvasId && !combinedScope && !boardScope
 
   const run = useCallback(async (): Promise<void> => {
-    if (!docId || edits?.length === 0) return
+    if (!docId || (edits?.length === 0 && !spaces)) return
     setBusy(true)
     if (!onScreen) selectDocument(docId)
-    const placed = await giveTask({ docId, edits })
+    const placed = await giveTask({ docId, edits, spaces })
     setBusy(false)
     if (placed) onResult({ ...placed, left: (offered?.length ?? 0) - (edits?.length ?? 0) })
-  }, [docId, offered, edits, onScreen, selectDocument, onResult])
+  }, [docId, offered, edits, spaces, onScreen, selectDocument, onResult])
 
   useEffect(() => {
     if (auto() && !result && chapter && onScreen) void run()
@@ -80,16 +82,16 @@ function EditsCard({
       {result ? (
         <>
           {(added > 0 || missed === 0) && (
-            <p className="act__line">{added > 0 ? t('act.placed', { n: added }) : t('act.clean')}</p>
+            <p className="act__line">{added > 0 ? t('act.placed', { n: added }) : t(edits ? 'act.noSpaces' : 'act.clean')}</p>
           )}
           {missed > 0 && <p className="act__line act__line--faint">{t('act.missed', { n: missed })}</p>}
         </>
       ) : !chapter ? (
         <p className="act__line act__line--faint">{t('act.noChapter')}</p>
-      ) : edits?.length === 0 ? null : (
+      ) : edits?.length === 0 && !spaces ? null : (
         <div className="act__buttons">
           <button type="button" className="settings__minor-btn" disabled={busy} onClick={() => void run()}>
-            {edits ? t('act.show', { n: edits.length }) : t('act.runCheck')}
+            {!edits ? t('act.runCheck') : edits.length > 0 ? t('act.show', { n: edits.length }) : t('act.findSpaces')}
           </button>
         </div>
       )}
@@ -343,7 +345,14 @@ export function ActionCards({ actions, path, workId, index, docId, done, onResul
           case 'edit':
           case 'proofread':
             return (
-              <EditsCard key={i} edits={action.do === 'edit' ? action.edits : null} docId={docId} auto={auto} {...part} />
+              <EditsCard
+                key={i}
+                edits={action.do === 'edit' ? action.edits : null}
+                spaces={action.do === 'edit' && action.spaces}
+                docId={docId}
+                auto={auto}
+                {...part}
+              />
             )
           case 'card':
             return <StoryCardCard key={i} action={action} {...part} />

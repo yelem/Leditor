@@ -132,28 +132,6 @@
   font-size: 13px;
 }
 
-.editor__start {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  margin-top: 8px;
-}
-
-.editor__recover {
-  padding: 6px 10px;
-  font-size: 13px;
-  color: var(--text-muted);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius);
-}
-
-.editor__recover:hover {
-  color: var(--text);
-  background: var(--bg-hover);
-}
-
 /* --- Formatting toolbar --- */
 .editor__toolbar-wrap {
   position: relative;
@@ -912,6 +890,17 @@
   border-radius: 2px;
 }
 
+/* The class sits on the mark or inside it. */
+.editor__prose del .sg-space,
+.editor__prose del.sg-space {
+  background: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.editor__prose ins .sg-space,
+.editor__prose ins.sg-space {
+  background: color-mix(in srgb, var(--success) 45%, transparent);
+}
+
 /* Search result highlighting. */
 .editor__prose .pm-search {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -922,96 +911,184 @@
   color: var(--accent-contrast);
 }
 
-/* Find/replace bar. */
+/* Find/replace: a card over the upper right corner of the text, where lines
+   are often short. Its place takes no height, so the text does not move. */
+.find-place {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 0;
+  height: 0;
+}
+
 .find {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
-}
-
-.find__row {
-  display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.find__input {
-  flex: 1;
-  min-width: 0;
-  height: var(--control-h);
-  padding: 0 9px;
-  font-size: 13px;
-  color: var(--text);
+  width: 460px;
+  max-width: calc(100% - 32px);
+  padding: 8px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  outline: none;
-}
-
-.find__input:focus {
-  border-color: var(--accent);
-}
-
-.find__count {
-  min-width: 48px;
-  font-size: 12px;
-  color: var(--text-faint);
-  text-align: center;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16);
 }
 
 .find__nav,
-.find__close,
-.find__btn {
-  flex: 0 0 auto;
+.find__acts {
+  display: flex;
+  gap: 2px;
+}
+
+/* The field with its count and options inside. */
+.find__field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
   height: var(--control-h);
-  padding: 0 10px;
+  padding-right: 2px;
+  background: var(--editor-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.find__field:focus-within {
+  border-color: var(--accent);
+}
+
+.find__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--text);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.find__count {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.find__option {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.find__option:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.find__option.is-active {
+  color: var(--accent);
+  background: var(--bg-selected);
+}
+
+.find__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.find__icon:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.find__more.is-active {
+  color: var(--accent);
+}
+
+/* Flat, as the signs above them. */
+.find__btn {
+  flex: 1 1 auto;
+  height: var(--control-h);
+  padding: 0 6px;
   font-size: 12px;
   color: var(--text);
-  background: var(--btn-bg);
-  border: 1px solid transparent;
+  background: transparent;
+  border: none;
   border-radius: var(--radius);
   white-space: nowrap;
-  box-shadow: var(--btn-shadow);
 }
 
-.find__nav {
-  width: 30px;
-  padding: 0;
+.find__btn:hover:not(:disabled) {
+  background: var(--bg-hover);
 }
 
-.find__nav:hover:not(:disabled),
-.find__btn:hover:not(:disabled),
-.find__close:hover {
-  border-color: transparent;
-  background: var(--btn-bg-hover);
-}
-
-.find__nav:disabled,
+.find__icon:disabled,
 .find__btn:disabled {
   opacity: 0.45;
 }
 
-.find__cs {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-muted);
-  cursor: pointer;
+/* Found places beside the scrollbar (ScrollMarks.tsx). */
+.scroll-marks {
+  position: absolute;
+  z-index: 2;
+  width: 8px;
+  pointer-events: none;
 }
 
-/* What was replaced in the combined view, and the way back. */
+.scroll-marks i {
+  position: absolute;
+  right: 1px;
+  width: 6px;
+  height: 2px;
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.scroll-marks .is-current {
+  right: 0;
+  width: 8px;
+  height: 4px;
+  background: var(--accent);
+}
+
+/* What was replaced; in the combined view with the way back. */
 .find__done {
   display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  padding: 0 10px;
   align-items: center;
   gap: 10px;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.find__done .find__btn {
+  flex: 0 0 auto;
+  color: var(--accent);
 }
 
 .find__done.is-error {
@@ -1249,6 +1326,26 @@
 
 .sg-review__new {
   color: var(--text);
+}
+
+/* Only spaces change: seen between the words around them. */
+.sg-review__around {
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.sg-review__gone,
+.sg-review__put {
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.sg-review__gone {
+  background: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.sg-review__put {
+  background: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .sg-review__reason {

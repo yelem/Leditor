@@ -1,5 +1,173 @@
 [
   {
+    "version": "1.0.51",
+    "en": {
+      "added": [
+        "A start screen with your recent projects. They are also in the Project menu.",
+        "A new find and replace: whole words, exact match, marks beside the scrollbar and a step from one chapter to all of them.",
+        "The assistant can clean up extra spaces in a chapter."
+      ],
+      "changed": [
+        "Tables in the assistant’s replies are shown as tables."
+      ],
+      "fixed": [
+        "Ctrl+F brings you back to the search field, and Esc closes it.",
+        "Small corrections by the assistant no longer get lost or end up in the wrong place.",
+        "When you go straight from one project to another, the one you leave is backed up too."
+      ]
+    },
+    "de": {
+      "added": [
+        "Ein Startbildschirm mit den zuletzt geöffneten Projekten. Sie stehen auch im Menü „Projekt“.",
+        "Neues Suchen und Ersetzen: ganze Wörter, genaue Schreibweise, Markierungen neben der Bildlaufleiste und die Suche in allen Kapiteln.",
+        "Der Assistent kann überflüssige Leerzeichen in einem Kapitel entfernen."
+      ],
+      "changed": [
+        "Tabellen in Antworten des Assistenten werden als Tabellen angezeigt."
+      ],
+      "fixed": [
+        "Strg+F führt zurück ins Suchfeld, und Esc schließt die Suche.",
+        "Kleine Korrekturen des Assistenten gehen nicht mehr verloren und landen nicht mehr an der falschen Stelle.",
+        "Beim direkten Wechsel in ein anderes Projekt wird auch das verlassene gesichert."
+      ]
+    },
+    "es": {
+      "added": [
+        "Una pantalla de inicio con los proyectos recientes. También están en el menú Proyecto.",
+        "Nueva función de buscar y reemplazar: palabras completas, mayúsculas exactas, marcas junto a la barra de desplazamiento y búsqueda en todos los capítulos.",
+        "El asistente puede quitar los espacios sobrantes de un capítulo."
+      ],
+      "changed": [
+        "Las tablas en las respuestas del asistente se muestran como tablas."
+      ],
+      "fixed": [
+        "Ctrl+F devuelve al campo de búsqueda y Esc la cierra.",
+        "Las correcciones pequeñas del asistente ya no se pierden ni aparecen en otro lugar.",
+        "Al pasar directamente de un proyecto a otro, también se hace una copia del que dejas."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Un écran d’accueil avec vos projets récents. Ils sont aussi dans le menu Projet.",
+        "Une nouvelle recherche avec remplacement : mots entiers, casse exacte, repères près de la barre de défilement et recherche dans tous les chapitres.",
+        "L’assistant peut supprimer les espaces en trop d’un chapitre."
+      ],
+      "changed": [
+        "Les tableaux dans les réponses de l’assistant s’affichent comme des tableaux."
+      ],
+      "fixed": [
+        "Ctrl+F ramène au champ de recherche et Échap la ferme.",
+        "Les petites corrections de l’assistant ne se perdent plus et n’arrivent plus au mauvais endroit.",
+        "Quand vous passez directement d’un projet à un autre, celui que vous quittez est sauvegardé aussi."
+      ]
+    },
+    "it": {
+      "added": [
+        "Una schermata iniziale con i progetti recenti. Si trovano anche nel menu Progetto.",
+        "Nuovo trova e sostituisci: parole intere, maiuscole esatte, segni accanto alla barra di scorrimento e ricerca in tutti i capitoli.",
+        "L’assistente può togliere gli spazi di troppo da un capitolo."
+      ],
+      "changed": [
+        "Le tabelle nelle risposte dell’assistente appaiono come tabelle."
+      ],
+      "fixed": [
+        "Ctrl+F riporta al campo di ricerca ed Esc la chiude.",
+        "Le piccole correzioni dell’assistente non si perdono più e non finiscono nel posto sbagliato.",
+        "Passando direttamente da un progetto a un altro, viene salvata una copia anche di quello che lasci."
+      ]
+    },
+    "ja": {
+      "added": [
+        "最近使ったプロジェクトが並ぶスタート画面。「プロジェクト」メニューからも開けます。",
+        "検索と置換を一新：単語単位、大文字と小文字の区別、スクロールバー横の目印、すべての章の検索。",
+        "アシスタントが章の余分な空白を取り除けます。"
+      ],
+      "changed": [
+        "アシスタントの返答にある表が、表として表示されます。"
+      ],
+      "fixed": [
+        "Ctrl+F で検索欄に戻り、Esc で閉じます。",
+        "アシスタントの細かな修正が抜けたり、別の場所に入ったりしなくなりました。",
+        "別のプロジェクトへ直接移るときも、元のプロジェクトのバックアップを作成します。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Ekran startowy z ostatnimi projektami. Są też w menu Projekt.",
+        "Nowe wyszukiwanie i zamiana: całe słowa, dokładna wielkość liter, znaczniki przy pasku przewijania i szukanie we wszystkich rozdziałach.",
+        "Asystent potrafi usunąć zbędne spacje z rozdziału."
+      ],
+      "changed": [
+        "Tabele w odpowiedziach asystenta wyglądają jak tabele."
+      ],
+      "fixed": [
+        "Ctrl+F wraca do pola wyszukiwania, a Esc je zamyka.",
+        "Drobne poprawki asystenta nie giną już i nie trafiają w złe miejsce.",
+        "Przy przejściu prosto z jednego projektu do drugiego powstaje też kopia tego, który opuszczasz."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Uma tela inicial com os projetos recentes. Eles também estão no menu Projeto.",
+        "Novo localizar e substituir: palavras inteiras, maiúsculas exatas, marcas ao lado da barra de rolagem e busca em todos os capítulos.",
+        "O assistente pode tirar os espaços sobrando de um capítulo."
+      ],
+      "changed": [
+        "As tabelas nas respostas do assistente aparecem como tabelas."
+      ],
+      "fixed": [
+        "Ctrl+F volta ao campo de busca e Esc a fecha.",
+        "As pequenas correções do assistente não se perdem mais nem vão parar no lugar errado.",
+        "Ao ir direto de um projeto para outro, o que você deixa também ganha uma cópia."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Главный экран с недавними проектами. Они есть и в меню «Проект».",
+        "Новый поиск с заменой: слово целиком, точное совпадение, метки у полосы прокрутки и переход к поиску по всем главам. «Еще» теперь находит и «ещё».",
+        "Ассистент умеет убирать лишние пробелы в главе."
+      ],
+      "changed": [
+        "Таблицы в ответах ассистента выглядят как таблицы."
+      ],
+      "fixed": [
+        "Ctrl+F возвращает в поле поиска, а Esc его закрывает.",
+        "Мелкие правки ассистента больше не теряются и не попадают в другое место.",
+        "При переходе из одного проекта прямо в другой сохраняется копия и того, который вы оставили."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Головний екран із нещодавніми проєктами. Вони є і в меню «Проєкт».",
+        "Новий пошук із заміною: слово цілком, урахування регістру, позначки біля смуги прокручування та перехід до пошуку в усіх розділах.",
+        "Асистент уміє прибирати зайві пробіли в розділі."
+      ],
+      "changed": [
+        "Таблиці у відповідях асистента мають вигляд таблиць."
+      ],
+      "fixed": [
+        "Ctrl+F повертає в поле пошуку, а Esc його закриває.",
+        "Дрібні правки асистента більше не губляться й не потрапляють в інше місце.",
+        "Під час переходу з одного проєкту просто в інший зберігається копія й того, який ви залишили."
+      ]
+    },
+    "zh": {
+      "added": [
+        "新的开始界面，列出最近的项目，也可从“项目”菜单打开。",
+        "全新的查找和替换：全字匹配、区分大小写、滚动条旁的标记，并可转到所有章节搜索。",
+        "助手可以清除章节中多余的空格。"
+      ],
+      "changed": [
+        "助手回复中的表格现在显示为表格。"
+      ],
+      "fixed": [
+        "按 Ctrl+F 回到搜索框，按 Esc 关闭。",
+        "助手的细小修改不再丢失，也不会改错位置。",
+        "从一个项目直接转到另一个时，离开的项目也会备份。"
+      ]
+    }
+  },
+  {
     "version": "1.0.50",
     "en": {
       "added": [

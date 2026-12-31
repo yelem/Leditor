@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type ChapterEdit, writeChapter } from '@renderer/lib/chapter-io'
 import { type Match, computeMatches } from '../Editor/search-extension'
+import { type FindCall, type FindOptions, asQuery, lastFind } from '../Editor/find-options'
 import { pageRange, pageText, replaceIn, type PageText } from './find-text'
 
 /** Pause in typing before the search: a novel has a lot of single letters. */
@@ -46,11 +47,14 @@ interface Options {
 
 export interface CombinedFind {
   open: boolean
-  show: () => void
+  call: FindCall
+  show: (call?: Omit<FindCall, 'n'>) => void
   hide: () => void
   query: string
-  caseSensitive: boolean
-  search: (query: string, caseSensitive: boolean) => void
+  options: FindOptions
+  /** Nothing is found, and not because all of it was just replaced. */
+  nothing: boolean
+  search: (query: string, options: FindOptions) => void
   total: number
   /** From 1; 0 when nothing is found. */
   current: number
@@ -69,10 +73,13 @@ export interface CombinedFind {
 /** Find and replace over all the chapters of the combined view. */
 export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChanged, onStale }: Options): CombinedFind {
   const [open, setOpen] = useState(false)
+  const [call, setCall] = useState<FindCall>({ n: 0 })
   const [query, setQuery] = useState('')
-  const [caseSensitive, setCaseSensitive] = useState(false)
+  const [options, setOptions] = useState<FindOptions>({ caseSensitive: false, wholeWord: false })
   /** What is searched for: follows the typing after a pause. */
-  const [sought, setSought] = useState({ query: '', caseSensitive: false })
+  const [sought, setSought] = useState({ query: '', caseSensitive: false, wholeWord: false })
+  /** The search whose matches were replaced. */
+  const [replacedFor, setReplacedFor] = useState<typeof sought | null>(null)
   const [current, setCurrent] = useState(0)
   const [busy, setBusy] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -88,7 +95,7 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
       !open || !sought.query
         ? []
         : chapters.flatMap((c, chapter) =>
-            c.doc ? computeMatches(c.doc, sought.query, sought.caseSensitive).map((m) => ({ ...m, chapter })) : []
+            c.doc ? computeMatches(c.doc, sought.query, sought.caseSensitive, sought.wholeWord).map((m) => ({ ...m, chapter })) : []
           ),
     [open, sought, chapters]
   )
@@ -204,17 +211,18 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
   }, [hits, rangeOf])
   useEffect(() => setCurrentMark(rangeOf(hits[current])), [hits, current, rangeOf])
 
-  const settle = (q: string, cs: boolean): void => {
+  const settle = (q: string, o: FindOptions): void => {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
     goal.current = 'view'
-    setSought({ query: q, caseSensitive: cs })
+    setSought({ query: q, ...o })
   }
-  const search = (q: string, cs: boolean): void => {
+  const search = (q: string, o: FindOptions): void => {
+    Object.assign(lastFind, { query: q, ...o })
     setQuery(q)
-    setCaseSensitive(cs)
+    setOptions(o)
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => settle(q, cs), SEARCH_DELAY_MS)
+    timer.current = setTimeout(() => settle(q, o), SEARCH_DELAY_MS)
   }
   useEffect(
     () => () => {
@@ -225,11 +233,25 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
 
   const go = (step: 1 | -1): void => {
     // Enter before the pause is over: search now.
-    if (timer.current) return settle(query, caseSensitive)
+    if (timer.current) return settle(query, options)
     if (hits.length === 0) return
     const next = (current + step + hits.length) % hits.length
     setCurrent(next)
     bringToView(hits[next])
+  }
+
+  const show = (next: Omit<FindCall, 'n'> = {}): void => {
+    setCall(({ n }) => ({ ...next, n: n + 1 }))
+    setOpen(true)
+    const selection = window.getSelection()
+    const inText = scrollRef.current?.contains(selection?.anchorNode ?? null)
+    const chosen = next.step || !inText ? '' : asQuery(selection?.toString() ?? '')
+    if (chosen || !open) {
+      const o = { caseSensitive: lastFind.caseSensitive, wholeWord: lastFind.wholeWord }
+      const q = chosen || lastFind.query
+      search(q, o)
+      settle(q, o)
+    } else if (next.step) go(next.step)
   }
 
   const working = useRef(false)
@@ -265,7 +287,7 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
 
   const replace = (replacement: string, all: boolean): void => {
     // What is found is not what is typed yet.
-    if (timer.current) return settle(query, caseSensitive)
+    if (timer.current) return settle(query, options)
     const chosen = all ? hits : hits.slice(current, current + 1)
     if (chosen.length === 0) return
     void exclusively(async () => {
@@ -277,8 +299,10 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
       })
       // On to the next one, past what was put in: it may hold the same word.
       if (!all) goal.current = { chapter: chosen[0].chapter, at: chosen[0].at + replacement.length }
-      if (await change(changes)) setSteps((s) => [...s, { count: chosen.length, changes }])
-      else goal.current = null
+      if (await change(changes)) {
+        setSteps((s) => [...s, { count: chosen.length, changes }])
+        setReplacedFor(sought)
+      } else goal.current = null
     })
   }
 
@@ -295,10 +319,12 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
   const last = steps[steps.length - 1]
   return {
     open,
-    show: () => setOpen(true),
+    call,
+    show,
     hide: () => setOpen(false),
     query,
-    caseSensitive,
+    options,
+    nothing: sought.query.trim() !== '' && hits.length === 0 && replacedFor !== sought,
     search,
     total: hits.length,
     current: hits.length > 0 ? current + 1 : 0,

@@ -62,6 +62,13 @@ export interface PendingFind {
   query: string
   caseSensitive: boolean
   index: number
+  /** Without a query: open the bar for replacing. */
+  replace?: boolean
+}
+
+export interface AllSearch {
+  query: string
+  caseSensitive: boolean
 }
 
 interface UiContextValue extends UiState {
@@ -100,6 +107,11 @@ interface UiContextValue extends UiState {
   showSearch: () => void
   /** Bumped by showSearch: the search field focuses itself when it changes. */
   searchFocusTick: number
+  /** Open the search of the whole project with this query. */
+  searchAll: (search: AllSearch) => void
+  /** Taken by the project search. */
+  pendingSearch: AllSearch | null
+  clearPendingSearch: () => void
   pendingFind: PendingFind | null
   setPendingFind: (find: PendingFind | null) => void
 }
@@ -257,6 +269,15 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
     activatePanel('search')
     setSearchFocusTick((n) => n + 1)
   }, [activatePanel])
+  const [pendingSearch, setPendingSearch] = useState<AllSearch | null>(null)
+  const searchAll = useCallback(
+    (search: AllSearch) => {
+      setPendingSearch(search)
+      showSearch()
+    },
+    [showSearch]
+  )
+  const clearPendingSearch = useCallback(() => setPendingSearch(null), [])
 
   const value = useMemo<UiContextValue>(
     () => ({
@@ -286,6 +307,9 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       setPanelDrag,
       showSearch,
       searchFocusTick,
+      searchAll,
+      pendingSearch,
+      clearPendingSearch,
       pendingFind,
       setPendingFind
     }),
@@ -315,6 +339,9 @@ export function UiProvider({ children }: { children: ReactNode }): JSX.Element {
       panelDrag,
       showSearch,
       searchFocusTick,
+      searchAll,
+      pendingSearch,
+      clearPendingSearch,
       pendingFind
     ]
   )

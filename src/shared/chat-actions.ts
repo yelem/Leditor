@@ -16,7 +16,8 @@ import { sameFragment } from './grammar-filter'
 import type { FieldName } from './story-extract'
 
 export type ChatAction =
-  | { do: 'edit'; edits: GrammarEdit[] }
+  /** `spaces`: the extra spaces too, which the program finds itself. */
+  | { do: 'edit'; edits: GrammarEdit[]; spaces?: true }
   | { do: 'proofread' }
   | { do: 'card'; kind: CardKind; name: string; aliases: string[]; fields: Record<string, string> }
   | { do: 'export'; format: ExportFormat | null; chapter: string }
@@ -40,6 +41,7 @@ export function actionsPart(options: {
   const actions: string[] = []
   if (chapter) {
     actions.push(
+      '- Take out the extra spaces of the current chapter: double ones, at the end of a paragraph, before a comma. The app finds all of them itself, so do not look for them, count them or list them: {"do":"spaces"}',
       '- Check the whole current chapter for spelling, punctuation and grammar mistakes. The app does it itself, carefully, part by part, so do not look for the mistakes yourself: {"do":"proofread"}'
     )
     if (hasText) {
@@ -127,12 +129,22 @@ function readEdits(raw: unknown): GrammarEdit[] {
   return edits
 }
 
+/** Is there an edit that only takes spaces out? */
+const onlySpaces = (raw: unknown): boolean =>
+  (Array.isArray(raw) ? raw : []).some((item) => {
+    const { original: a, suggestion: b } = rec(item) ?? {}
+    return typeof a === 'string' && typeof b === 'string' && a.length > b.length && a.replace(/\s/g, '') === b.replace(/\s/g, '')
+  })
+
 /** One action; null when it asks for nothing. */
 function readAction(raw: unknown): ChatAction | null {
   const r = rec(raw)
   if (r?.do === 'proofread') return { do: 'proofread' }
+  if (r?.do === 'spaces') return { do: 'edit', edits: [], spaces: true }
   if (r?.do === 'edit') {
     const edits = readEdits(r.edits)
+    // Spaces at the end of a fragment are lost on the way: they are found anew.
+    if (onlySpaces(r.edits)) return { do: 'edit', edits, spaces: true }
     return edits.length > 0 ? { do: 'edit', edits } : null
   }
   if (r?.do === 'card') {
@@ -170,7 +182,7 @@ function readBlock(body: string): ChatAction[] {
 const isAction = (body: string): boolean => {
   const value = readJson(body)
   const first = rec(Array.isArray(value) ? value[0] : value)
-  return ['edit', 'proofread', 'card', 'export'].includes(first?.do as string)
+  return ['edit', 'spaces', 'proofread', 'card', 'export'].includes(first?.do as string)
 }
 
 /** The first line of an action written without its fence. */
@@ -238,11 +250,12 @@ export function splitReply(content: string, ended: boolean): SplitReply {
 /** Edits of several blocks are one set. */
 function joinEdits(actions: ChatAction[]): ChatAction[] {
   const edits = actions.flatMap((a) => (a.do === 'edit' ? a.edits : []))
+  const spaces = actions.some((a) => a.do === 'edit' && a.spaces)
   const first = actions.findIndex((a) => a.do === 'edit')
   // The same thing asked for twice is done once.
   const again = (a: ChatAction, i: number): boolean =>
     actions.some((b, j) => j < i && JSON.stringify(a) === JSON.stringify(b))
-  return actions.flatMap((a, i): ChatAction[] => (a.do !== 'edit' ? (again(a, i) ? [] : [a]) : i === first ? [{ do: 'edit', edits }] : []))
+  return actions.flatMap((a, i): ChatAction[] => (a.do !== 'edit' ? (again(a, i) ? [] : [a]) : i === first ? [{ do: 'edit', edits, ...(spaces && { spaces }) }] : []))
 }
 
 // --- Cards and chapters ---

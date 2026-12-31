@@ -52,6 +52,29 @@ export function searchable(text: string, caseSensitive: boolean): string {
   })
 }
 
+/**
+ * Places of the query in a text, none over another. Unless asked for exactly,
+ * "е" also finds "ё", as most texts are typed without it; "ё" finds only itself.
+ */
+export function findAll(text: string, query: string, exact: boolean, accept?: (at: number) => boolean): number[] {
+  const hay = searchable(text, exact)
+  const needle = searchable(query, exact)
+  if (!needle) return []
+  const fold = (s: string): string => (exact ? s : s.replace(/ё/g, 'е'))
+  const foldedHay = fold(hay)
+  const foldedNeedle = fold(needle)
+  const yo = exact ? [] : [...needle.matchAll(/ё/g)].map((m) => m.index)
+  const places: number[] = []
+  let at = foldedHay.indexOf(foldedNeedle)
+  while (at !== -1) {
+    const start = at
+    const fits = yo.every((i) => hay[start + i] === 'ё') && (!accept || accept(start))
+    if (fits) places.push(at)
+    at = foldedHay.indexOf(foldedNeedle, at + (fits ? needle.length : 1))
+  }
+  return places
+}
+
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu
 
 /** Words of a text. Chinese and Japanese have no spaces: every character is a word there, as in Word. */

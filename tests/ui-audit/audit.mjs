@@ -139,13 +139,22 @@ const ALLOW = [
   ['row-icons', '.chat__field-row svg'],
   // The marker and the small arrow to its colors are one split button.
   ['row-icons', '.fmt__marker svg'],
+  // The search is a card over the text.
+  ['overlap', '.find, .find *'],
+  // The options of the search sit inside its field.
+  ['row-heights', '.find__input'],
   // Effort levels: a name with a one-line explanation under it, by design.
   // Each line is still checked for clipping.
   ['wrapped', '.chat__model-item--rich'],
   // A card in the list: its name, and who it is under it.
   ['wrapped', '.cast__row'],
   // An earlier version: its time, and what it is under it.
-  ['wrapped', '.versions__item']
+  ['wrapped', '.versions__item'],
+  // The start screen: two lines and a date in a row, the cross in the date's
+  // place while the row is pointed at, a quiet button beside the main ones.
+  ['wrapped', '.start__open'],
+  ['overlap', '.start__item, .start__item *'],
+  ['row-outlines', '.start__actions > .btn, .start__recover']
 ]
 
 // ------------------------------------------------------------------ checks --
@@ -1005,6 +1014,11 @@ const STATES = [
       const messages = [
         ...says('Предложил правки в диалоге.', { do: 'edit', edits }),
         ...says('Предложил правки в диалоге.', { do: 'edit', edits }, { done: { 0: { added: 5, missed: 1 } } }),
+        {
+          role: 'assistant',
+          content:
+            'В целом соответствует, но есть несколько расхождений:\n\n| Библия | Текст |\n|---|---|\n| Орден Пламенеющего Сердца | Орден Пламенного Сердца |\n| Энергетические массивы создают исключительно маги | Старый Ли утверждает, что простейшие доступны даже смертным |\n\n| Имя | Возраст | Дом | Стихия |\n|---|---|---|---|\n| Олег | 30 | Северный | Воля |'
+        },
         ...says('Проверю главу.', { do: 'proofread' }, { done: { 0: { added: 0, missed: 0 } } }),
         ...says('Собрал карточку по тексту главы.', { do: 'card', kind: 'character', name: 'Капитан Олдридж', aliases: ['Старый Том'], fields }),
         ...says('Дополню карточку.', { do: 'card', kind: 'character', name: 'Борис', fields: { goal: 'Уехать за пролив' } }),
@@ -1021,6 +1035,9 @@ const STATES = [
       return '.panel--right'
     },
     async (audit) => {
+      await page.locator('.chat__table').last().scrollIntoViewIfNeeded()
+      await wait(80)
+      await audit('chat-table', '.panel--right')
       const cards = page.locator('.act')
       for (let i = 0; i < (await cards.count()); i++) {
         await cards.nth(i).scrollIntoViewIfNeeded()
@@ -1184,6 +1201,29 @@ const STATES = [
   ['cards-collect', async () => (await command(LABELS.collect), topModal())],
   ['combined', async () => (await command(LABELS.combined), null)],
   [
+    'find-bar',
+    async () => {
+      await page.locator('.tree__label', { hasText: /^Long$/ }).first().click()
+      await wait(500)
+      await page.keyboard.press('Control+KeyF')
+      await page.keyboard.type('абзац')
+      await wait(400)
+      return null
+    },
+    async (audit) => {
+      await audit('find-bar', null)
+      await page.keyboard.press('Control+KeyH')
+      await wait(200)
+      await audit('find-replace', null)
+      await page.locator('.find__input').first().fill('нет такого')
+      await wait(200)
+      await audit('find-none', null)
+      await page.keyboard.press('Escape')
+      await page.locator('.tree__label', { hasText: /^Multi$/ }).first().click()
+      await wait(400)
+    }
+  ],
+  [
     'combined-find',
     async () => {
       await command(LABELS.combined)
@@ -1191,6 +1231,47 @@ const STATES = [
       await page.keyboard.type('абзац')
       await wait(400)
       return null
+    }
+  ],
+  [
+    'start',
+    async () => null,
+    async (audit) => {
+      const size = await page.evaluate(() => [innerWidth, innerHeight])
+      const again = async (selector) => {
+        await page.reload()
+        await page.waitForSelector(selector, { timeout: 30_000 })
+        await setWindowSize(...size)
+        await wait(400)
+      }
+      const kept = await page.evaluate(() => {
+        const key = 'book-editor.recentProjects'
+        const last = localStorage.getItem('book-editor.lastProjectPath')
+        const list = localStorage.getItem(key)
+        const day = 86_400_000
+        localStorage.setItem(key, JSON.stringify([
+          ...JSON.parse(list),
+          { path: 'E:\\Books\\Long.bookproj', title: 'Очень длинное название романа, которое никак не помещается в одну строку списка недавних проектов', openedAt: Date.now() - 3 * day },
+          { path: 'Z:\\Рукописи\\Маяк.bookproj', title: 'Маяк', openedAt: Date.now() - 90 * day }
+        ]))
+        localStorage.removeItem('book-editor.lastProjectPath')
+        return { last, list }
+      })
+      await again('.start__item.is-missing')
+      await audit('start', null)
+      await page.locator('.start__item').nth(1).hover()
+      await page.screenshot({ path: path.join(WORK, `${size[0] > 1000 ? 'wide' : 'narrow'}-start-hover.png`) })
+      await page.locator('.start__open').first().click()
+      await page.waitForSelector('.tree__label')
+      await page.locator('.toolbar__menu-btn').click()
+      await page.locator('.toolbar__menu-item--more').hover()
+      await audit('start-recent-menu', '.toolbar__menu')
+      await page.keyboard.press('Escape')
+      await page.evaluate(({ last, list }) => {
+        localStorage.setItem('book-editor.lastProjectPath', last)
+        localStorage.setItem('book-editor.recentProjects', list)
+      }, kept)
+      await again('.tree__label')
     }
   ],
   [

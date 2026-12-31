@@ -1,6 +1,6 @@
 {
   "name": "leditor",
-  "version": "1.0.50",
+  "version": "1.0.51",
   "description": "Cross-platform desktop editor for writing books, with an integrated AI assistant",
   "main": "./out/main/index.js",
   "author": "yelem",
@@ -71,6 +71,8 @@
     "jose": "^6.3.1",
     "jszip": "^3.10.1",
     "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm-table": "^2.0.1",
+    "micromark-extension-gfm-table": "^2.1.2",
     "perfect-freehand": "^1.2.3",
     "react-markdown": "^9.1.0"
   },

@@ -11,6 +11,16 @@ import {
 import type { NodeType, ProjectManifest, ProjectSettings, TreeNode } from '@shared/project-types'
 import { findNode } from '@renderer/lib/tree'
 import { turnTo } from '@renderer/lib/center-transition'
+import {
+  type RecentProject,
+  openedBefore,
+  readRecent,
+  splitPath,
+  withOlder,
+  withOpened,
+  without,
+  writeRecent
+} from '@renderer/lib/recent-projects'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { putBackUnwritten, takeUnwritten } from '@renderer/lib/chapter-io'
 import { putBackNotes, takeUnwrittenNotes } from '@renderer/lib/note-io'
@@ -44,6 +54,8 @@ interface ProjectState {
   /** Chapters open side by side. */
   layout: PaneLayout
   busy: boolean
+  /** The last project is being opened at the start of the program. */
+  restoring: boolean
   error: string | null
   /** Something to know that is not a failure, in a quiet banner. */
   notice: string | null
@@ -71,6 +83,10 @@ interface ProjectContextValue extends ProjectState {
   /** Open a project by a known path (drag-and-drop / association). */
   openProjectByPath: (path: string) => Promise<void>
   closeProject: () => Promise<void>
+  /** Projects opened before, the latest first. */
+  recent: RecentProject[]
+  /** Take a project off that list; its files stay. */
+  forgetProject: (path: string) => void
   selectDocument: (nodeId: string) => void
   /** Open a chapter next to a pane (the active one), side by side with it. */
   openBesidePane: (nodeId: string, paneId?: string, side?: 'before' | 'after') => void
@@ -152,6 +168,7 @@ const INITIAL_STATE: ProjectState = {
   manifest: null,
   layout: singlePane(null),
   busy: false,
+  restoring: false,
   error: null,
   notice: null,
   combinedScope: null,
@@ -183,7 +200,21 @@ const damagedNote = (titles: string[]): string | null =>
   titles.length > 0 ? tGlobal('backups.damaged', { list: titles.join(', ') }) : null
 
 export function ProjectProvider({ children }: { children: ReactNode }): JSX.Element {
-  const [state, setState] = useState<ProjectState>(INITIAL_STATE)
+  const [state, setState] = useState<ProjectState>(() => ({
+    ...INITIAL_STATE,
+    restoring: localStorage.getItem(LAST_PROJECT_KEY) !== null
+  }))
+  const [recent, setRecent] = useState(readRecent)
+  const [older] = useState(openedBefore)
+  useEffect(() => writeRecent(recent), [recent])
+  // The list is new: it begins with what earlier versions opened and is still there.
+  useEffect(() => {
+    if (older.length === 0) return
+    void window.api.project
+      .reachable(older.map((p) => p.path))
+      .then((found) => setRecent((list) => withOlder(list, older.filter((_, i) => found[i]))))
+  }, [older])
+  const forgetProject = useCallback((path: string) => setRecent((list) => without(list, path)), [])
   // Kept out of the main context value: it changes on every autosave and only
   // the chat panel cares. Inside the main value it re-rendered the whole app.
   const [docVersion, setDocVersion] = useState(0)
@@ -198,7 +229,14 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
 
   const applyOpened = useCallback(
     (result: { projectPath: string; manifest: ProjectManifest }) => {
+      // Straight from another project: it gets its copy on closing too.
+      const left = stateRef.current.projectPath
+      if (left && left !== result.projectPath) void window.api.backup.projectClosing(left).catch(reportBackupError)
       localStorage.setItem(LAST_PROJECT_KEY, result.projectPath)
+      const { title } = result.manifest
+      setRecent((list) =>
+        withOpened(list, { path: result.projectPath, title: title || splitPath(result.projectPath).name, openedAt: Date.now() })
+      )
       // Restore the open chapters that still exist.
       const layout = parsePanes(
         readJson(panesKey(result.projectPath)),
@@ -213,6 +251,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         manifest: result.manifest,
         layout,
         busy: false,
+        restoring: false,
         error: null,
         notice: null,
         combinedScope: null,
@@ -243,7 +282,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       .catch((err: unknown) => {
         // Not forgotten: its disk may only be out of reach for now.
         const error = tGlobal('project.notOpened', { path: lastPath, reason: errorMessage(err) })
-        if (!cancelled) setState((s) => ({ ...s, busy: false, error }))
+        if (!cancelled) setState((s) => ({ ...s, busy: false, restoring: false, error }))
       })
     return () => {
       cancelled = true
@@ -661,6 +700,8 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const value = useMemo<ProjectContextValue>(
     () => ({
       ...state,
+      recent,
+      forgetProject,
       activeDocId: activePane(state.layout).docId,
       createProject,
       showImported,
@@ -699,6 +740,8 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     }),
     [
       state,
+      recent,
+      forgetProject,
       createProject,
       showImported,
       openProject,

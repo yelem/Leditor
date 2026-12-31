@@ -169,6 +169,27 @@ body.is-pointer-down .titlebar-strip {
   background: var(--bg-hover);
 }
 
+.toolbar__menu-item--more {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.toolbar__submenu {
+  position: absolute;
+  top: -5px;
+  left: 100%;
+  max-width: 300px;
+}
+
+.toolbar__submenu .toolbar__menu-item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .toolbar__menu-sep {
   height: 1px;
   margin: 4px 6px;

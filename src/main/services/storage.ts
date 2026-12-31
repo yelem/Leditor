@@ -104,6 +104,10 @@ export async function pathExists(target: string): Promise<boolean> {
 }
 
 const manifestPath = (projectPath: string): string => join(projectPath, MANIFEST_FILENAME)
+/** Whether there is a project at this path; one that cannot be reached is not. */
+export const projectReachable = (projectPath: string): Promise<boolean> =>
+  pathExists(manifestPath(projectPath)).catch(() => false)
+
 const contentDir = (projectPath: string): string => join(projectPath, CONTENT_DIRNAME)
 const documentPath = (projectPath: string, nodeId: string): string =>
   join(contentDir(projectPath), `${safeNodeId(nodeId)}.json`)

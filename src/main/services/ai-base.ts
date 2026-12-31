@@ -321,6 +321,10 @@ export abstract class BaseProvider implements AiProvider {
     const budget = chatOpts.maxTokens ?? GRAMMAR_MAX_TOKENS
     const tuned: ChatOptions = { reasoning: GRAMMAR_REASONING[this.effort], ...chatOpts }
     const chunks = splitForGrammar(text, GRAMMAR_CHUNK_CHARS[this.effort])
+    const starts: number[] = []
+    for (const [i, chunk] of chunks.entries()) {
+      starts.push(text.indexOf(chunk, i > 0 ? starts[i - 1] + chunks[i - 1].length : 0))
+    }
     const results: GrammarEdit[][] = new Array(chunks.length)
     let done = 0
     let next = 0
@@ -346,7 +350,9 @@ export abstract class BaseProvider implements AiProvider {
       while (failure === null && next < chunks.length) {
         const index = next++
         try {
-          results[index] = await checkOne(chunks[index])
+          const start = starts[index]
+          const within: [number, number] = [start, start + chunks[index].length]
+          results[index] = (await checkOne(chunks[index])).map((e) => ({ ...e, within }))
         } catch (error) {
           failure ??= error
           return

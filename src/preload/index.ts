@@ -14,6 +14,7 @@ const api: AppApi = {
     create: (forBook) => ipcRenderer.invoke(IpcChannels.projectCreate, forBook),
     open: () => ipcRenderer.invoke(IpcChannels.projectOpen),
     openPath: (projectPath) => ipcRenderer.invoke(IpcChannels.projectOpenPath, projectPath),
+    reachable: (projectPaths) => ipcRenderer.invoke(IpcChannels.projectReachable, projectPaths),
     save: (projectPath, manifest) =>
       ipcRenderer.invoke(IpcChannels.projectSave, projectPath, manifest),
     stats: (projectPath) => ipcRenderer.invoke(IpcChannels.projectStats, projectPath),

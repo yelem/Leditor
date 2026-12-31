@@ -43,8 +43,18 @@ export function SuggestionsReview({
               onClick={() => onGoto(it.sid)}
               title={t('sg.goto')}
             >
-              {it.original && <span className="sg-review__old">{it.original}</span>}
-              {it.suggestion && <span className="sg-review__new">{it.suggestion}</span>}
+              {it.around ? (
+                <span className="sg-review__around">
+                  {it.around.before}
+                  <span className={it.original ? 'sg-review__gone' : 'sg-review__put'}>{it.original || it.suggestion}</span>
+                  {it.around.after}
+                </span>
+              ) : (
+                <>
+                  {it.original && <span className="sg-review__old">{it.original}</span>}
+                  {it.suggestion && <span className="sg-review__new">{it.suggestion}</span>}
+                </>
+              )}
               {it.reason && <span className="sg-review__reason">{it.reason}</span>}
             </div>
             <div className="sg-review__buttons">

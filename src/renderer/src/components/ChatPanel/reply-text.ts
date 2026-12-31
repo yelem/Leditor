@@ -52,6 +52,29 @@ export function splitBlocks(text: string): string[] {
   return blocks
 }
 
+const ROW = /^\s*\|/
+/** The line under the head of a table. */
+const RULE = /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/
+
+/** A table row by row: until it is known to be one, its bars are not shown. */
+function wholeRows(block: string): string {
+  const lines = block.trimEnd().split('\n')
+  if (!ROW.test(lines[lines.length - 1])) return block
+  let start = lines.length - 1
+  while (start > 0 && ROW.test(lines[start - 1])) start--
+  const rows = lines.slice(start)
+  // The last line is over when the next one has begun.
+  if (rows.length === 1) return lines.slice(0, start).join('\n')
+  const cells = (row: string): number => row.match(/\|/g)?.length ?? 0
+  if (rows.length === 2 && !(RULE.test(rows[1]) && cells(rows[1]) >= cells(rows[0]))) {
+    return /^[\s|:-]*$/.test(rows[1]) ? lines.slice(0, start).join('\n') : block
+  }
+  const last = rows[rows.length - 1]
+  const whole = /\|\s*$/.test(last) && cells(last) >= cells(rows[1])
+  if (RULE.test(rows[1]) && rows.length > 2 && !whole) return lines.slice(0, -1).join('\n')
+  return block
+}
+
 /**
  * The block being written, with its open marks closed: otherwise "**bold"
  * shows its asterisks until the closing ones come, and then jumps.
@@ -60,7 +83,7 @@ export function closeMarks(block: string): string {
   if ((block.match(/^\s*(```|~~~)/gm)?.length ?? 0) % 2 === 1) return block
   // The start of a list, a heading or a rule: not known yet which. "-" under
   // a line of text would make a heading of that line.
-  let text = block.replace(/(^|\n)[ \t]*(?:[-=*+_#>`~]+|\d+[.)]?)[ \t]*$/, '$1').trimEnd()
+  let text = wholeRows(block).replace(/(^|\n)[ \t]*(?:[-=*+_#>`~]+|\d+[.)]?)[ \t]*$/, '$1').trimEnd()
   const close = (mark: string, count: number): void => {
     if (count % 2 === 0) return
     text = text.endsWith(mark) ? text.slice(0, -mark.length).trimEnd() : text + mark

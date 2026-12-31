@@ -132,11 +132,12 @@ export function registerBackupIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle(IpcChannels.backupProjectClosing, async (_event, projectPath: string) => {
     assertProject(projectPath)
+    // Before the copy, not after: by then the project may be open again.
+    if (currentProjectPath === projectPath) currentProjectPath = null
     const { backup } = await getSettings()
     if (backup.onClose) {
       await lockedSnapshot(projectPath, 'close')
     }
-    if (currentProjectPath === projectPath) currentProjectPath = null
   })
 
   ipcMain.handle(

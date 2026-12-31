@@ -13,6 +13,8 @@ import { ZOOM_STEP, clampZoom } from '../Editor/use-zoom'
 import { editorExtensions } from '../Editor/extensions'
 import { useT } from '@renderer/lib/i18n'
 import { FindFields } from '../Editor/FindFields'
+import { ScrollMarks } from '../Editor/ScrollMarks'
+import { useFindKeys } from '../Editor/find-options'
 import { formatShortcut } from '@renderer/components/Palette/commands'
 import { TextMap } from './TextMap'
 import { useCombinedFind } from './use-find'
@@ -187,19 +189,19 @@ export function CombinedView(): JSX.Element {
     },
     onStale: () => setReload((n) => n + 1)
   })
+  useFindKeys({
+    active: true,
+    open: find.open,
+    onCall: find.show,
+    onClose: find.hide,
+    text: () => scrollRef.current
+  })
   const findRef = useRef(find)
   findRef.current = find
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
-      if (e.code === 'KeyF') {
-        e.preventDefault()
-        findRef.current.show()
-        // Open already: back to the field.
-        const input = document.querySelector<HTMLInputElement>('.combined .find__input')
-        input?.focus()
-        input?.select()
-      } else if (e.code === 'KeyZ' && findRef.current.last) {
+      if (e.code === 'KeyZ' && findRef.current.last) {
         // In a field, or in the notes beside, it undoes the typing.
         const el = document.activeElement
         if (el instanceof HTMLElement && (el.isContentEditable || el.matches('input, textarea'))) return
@@ -236,7 +238,7 @@ export function CombinedView(): JSX.Element {
           aria-pressed={find.open}
           aria-label={t('search.tab')}
           title={`${t('search.tab')} (${formatShortcut({ code: 'KeyF' })})`}
-          onClick={find.open ? find.hide : find.show}
+          onClick={find.open ? find.hide : () => find.show()}
         >
           <Icon name="search" />
         </button>
@@ -258,7 +260,8 @@ export function CombinedView(): JSX.Element {
       {find.open && (
         <FindFields
           query={find.query}
-          caseSensitive={find.caseSensitive}
+          {...find.options}
+          call={find.call}
           onSearch={find.search}
           total={find.total}
           current={find.current}
@@ -269,6 +272,11 @@ export function CombinedView(): JSX.Element {
           onClose={find.hide}
           busy={find.busy}
         >
+          {find.nothing && (
+            <div className="find__done find__none" role="status">
+              {t('find.none')}
+            </div>
+          )}
           {find.saveFailed && (
             <div className="find__done is-error" role="alert">
               {t('editor.statusError')}
@@ -300,6 +308,16 @@ export function CombinedView(): JSX.Element {
             </article>
           )}
         </div>
+        {/* The map has the marks on it; here they are for the scrollbar. */}
+        {find.open && !withMap && (
+          <ScrollMarks
+            scrollRef={scrollRef}
+            count={find.marks.length}
+            current={find.current - 1}
+            topOf={(n) => find.marks[n]?.getBoundingClientRect().top ?? null}
+            places={find.marks}
+          />
+        )}
         {withMap && items.length > 0 && <TextMap scrollRef={scrollRef} content={items} marks={find.marks} current={find.currentMark} />}
       </div>
       <footer className="editor__status">

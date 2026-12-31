@@ -23,6 +23,9 @@ pieces and checks every edit twice.
   shows how much text that is. Each book keeps its own conversation and instructions.
 - **Corrects when asked.** "Fix the mistakes", "this phrase is clumsy". Corrections appear
   in the text as suggestions. You accept or reject each one, and nothing is applied silently.
+- **Takes out extra spaces.** Double ones, at the end of a paragraph, before a comma. The app
+  finds them itself, so none are missed, and shows them as suggested edits. A proofreading
+  finds them too, along with a space missing after a comma or a full stop.
 - **Does not rewrite.** The style is yours. Asked to rewrite a passage, the assistant
   declines and tells you in words what could be better. The app also drops a suggestion
   that replaces too many words. This cannot be switched off.

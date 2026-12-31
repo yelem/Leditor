@@ -1,10 +1,10 @@
 import { Extension } from '@tiptap/core'
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
+import { type EditorState, Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { searchable } from '@shared/document-text'
+import { findAll } from '@shared/document-text'
 
-export const searchKey = new PluginKey('book-search')
+export const searchKey = new PluginKey<SearchState>('book-search')
 
 export interface Match {
   from: number
@@ -16,6 +16,7 @@ export interface Match {
 interface SearchState {
   query: string
   caseSensitive: boolean
+  wholeWord: boolean
   matches: Match[]
   current: number
   deco: DecorationSet
@@ -24,17 +25,26 @@ interface SearchState {
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     bookSearch: {
-      setSearch: (query: string, caseSensitive: boolean) => ReturnType
+      /**
+       * Look for the text; the first match from `from` on is the current one.
+       * Without `select` the cursor stays where it is.
+       */
+      setSearch: (query: string, caseSensitive: boolean, wholeWord: boolean, from: number, select: boolean) => ReturnType
+      /** From the cursor on, as it may have been put elsewhere since. */
       searchNext: () => ReturnType
       searchPrev: () => ReturnType
       /** Select the match with this index (0-based, clamped). */
       searchGoto: (index: number) => ReturnType
       clearSearch: () => ReturnType
+      /** Replace the match one is at and go on to the next; when one is elsewhere, only go to it. */
       replaceCurrent: (replacement: string) => ReturnType
       replaceAll: (replacement: string) => ReturnType
     }
   }
 }
+
+const WORD_END = /[\p{L}\p{N}\p{M}_]$/u
+const WORD_START = /^[\p{L}\p{N}\p{M}_]/u
 
 /**
  * Find all occurrences of the query in the document's text, each within one
@@ -42,7 +52,7 @@ declare module '@tiptap/core' {
  * edit while a search is active, so it works per text node (one string and
  * two numbers each) rather than per character.
  */
-export function computeMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
+export function computeMatches(doc: PMNode, query: string, caseSensitive: boolean, wholeWord = false): Match[] {
   if (!query) return []
   const texts: string[] = []
   const nodePos: number[] = [] // document position of each text node
@@ -68,8 +78,6 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
   })
   if (texts.length === 0) return []
   const joined = texts.join('')
-  const hay = searchable(joined, caseSensitive)
-  const needle = searchable(query, caseSensitive)
 
   // The text node a haystack offset is in (binary search).
   const nodeAt = (offset: number): number => {
@@ -83,15 +91,16 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
     return lo
   }
 
-  const matches: Match[] = []
-  let idx = hay.indexOf(needle)
-  while (idx !== -1) {
+  // A sign at the edge of the query has no word to go on.
+  const cut = (at: number): boolean =>
+    WORD_END.test(joined.slice(Math.max(0, at - 2), at)) && WORD_START.test(joined.slice(at, at + 2))
+  const whole = (at: number): boolean => !cut(at) && !cut(at + query.length)
+
+  return findAll(joined, query, caseSensitive, wholeWord ? whole : undefined).map((idx) => {
     const n = nodeAt(idx)
     const from = nodePos[n] + (idx - offsets[n])
-    matches.push({ from, to: from + needle.length, at: idx - breaks[n] })
-    idx = hay.indexOf(needle, idx + needle.length)
-  }
-  return matches
+    return { from, to: from + query.length, at: idx - breaks[n] }
+  })
 }
 
 function buildDeco(doc: PMNode, matches: Match[], current: number): DecorationSet {
@@ -115,6 +124,7 @@ export const SearchHighlight = Extension.create({
             return {
               query: '',
               caseSensitive: false,
+              wholeWord: false,
               matches: [],
               current: 0,
               deco: DecorationSet.empty
@@ -126,14 +136,15 @@ export const SearchHighlight = Extension.create({
               const query = meta.query !== undefined ? meta.query : value.query
               const caseSensitive =
                 meta.caseSensitive !== undefined ? meta.caseSensitive : value.caseSensitive
-              const matches = computeMatches(tr.doc, query, caseSensitive)
+              const wholeWord = meta.wholeWord !== undefined ? meta.wholeWord : value.wholeWord
+              const matches = computeMatches(tr.doc, query, caseSensitive, wholeWord)
               let current = meta.current !== undefined ? meta.current : value.current
               if (matches.length === 0) current = 0
               else current = ((current % matches.length) + matches.length) % matches.length
-              return { query, caseSensitive, matches, current, deco: buildDeco(tr.doc, matches, current) }
+              return { query, caseSensitive, wholeWord, matches, current, deco: buildDeco(tr.doc, matches, current) }
             }
             if (tr.docChanged && value.query) {
-              const matches = computeMatches(tr.doc, value.query, value.caseSensitive)
+              const matches = computeMatches(tr.doc, value.query, value.caseSensitive, value.wholeWord)
               const current = matches.length === 0 ? 0 : Math.min(value.current, matches.length - 1)
               return { ...value, matches, current, deco: buildDeco(tr.doc, matches, current) }
             }
@@ -150,20 +161,33 @@ export const SearchHighlight = Extension.create({
   },
 
   addCommands() {
-    const selectCurrent = (tr: import('@tiptap/pm/state').Transaction, st: SearchState): void => {
+    const selectCurrent = (tr: Transaction, st: SearchState): void => {
       const m = st.matches[st.current]
       if (m) tr.setSelection(TextSelection.create(tr.doc, m.from, m.to))
     }
 
+    /** The match that is selected is the current one. */
+    const isAt = (state: EditorState, st: SearchState): boolean => {
+      const m = st.matches[st.current]
+      return m !== undefined && state.selection.from === m.from && state.selection.to === m.to
+    }
+    const firstFrom = (matches: Match[], pos: number): number =>
+      Math.max(0, matches.findIndex((m) => m.from >= pos))
+    const goTo = (tr: Transaction, st: SearchState, current: number): void => {
+      tr.setMeta(searchKey, { current })
+      selectCurrent(tr, { ...st, current })
+    }
+
     return {
       setSearch:
-        (query, caseSensitive) =>
+        (query, caseSensitive, wholeWord, from, select) =>
         ({ tr, dispatch, state }) => {
           if (dispatch) {
-            tr.setMeta(searchKey, { query, caseSensitive, current: 0 })
-            const next = computeMatches(state.doc, query, caseSensitive)
-            if (next.length > 0) {
-              tr.setSelection(TextSelection.create(tr.doc, next[0].from, next[0].to))
+            const next = computeMatches(state.doc, query, caseSensitive, wholeWord)
+            const current = firstFrom(next, from)
+            tr.setMeta(searchKey, { query, caseSensitive, wholeWord, current })
+            if (select && next.length > 0) {
+              tr.setSelection(TextSelection.create(tr.doc, next[current].from, next[current].to))
             }
             dispatch(tr)
           }
@@ -175,9 +199,8 @@ export const SearchHighlight = Extension.create({
           const st = searchKey.getState(state)
           if (!st || st.matches.length === 0) return false
           if (dispatch) {
-            const current = (st.current + 1) % st.matches.length
-            tr.setMeta(searchKey, { current })
-            selectCurrent(tr, { ...st, current })
+            const next = isAt(state, st) ? (st.current + 1) % st.matches.length : firstFrom(st.matches, state.selection.from)
+            goTo(tr, st, next)
             dispatch(tr)
           }
           return true
@@ -188,9 +211,11 @@ export const SearchHighlight = Extension.create({
           const st = searchKey.getState(state)
           if (!st || st.matches.length === 0) return false
           if (dispatch) {
-            const current = (st.current - 1 + st.matches.length) % st.matches.length
-            tr.setMeta(searchKey, { current })
-            selectCurrent(tr, { ...st, current })
+            const n = st.matches.length
+            const before = isAt(state, st)
+              ? st.current - 1
+              : st.matches.filter((m) => m.to <= state.selection.from).length - 1
+            goTo(tr, st, (before + n) % n)
             dispatch(tr)
           }
           return true
@@ -224,8 +249,13 @@ export const SearchHighlight = Extension.create({
           const m = st?.matches[st.current]
           if (!st || !m) return false
           if (dispatch) {
-            tr.insertText(replacement, m.from, m.to)
-            tr.setMeta(searchKey, { query: st.query, caseSensitive: st.caseSensitive, current: st.current })
+            if (!isAt(state, st)) goTo(tr, st, firstFrom(st.matches, state.selection.from))
+            else {
+              tr.insertText(replacement, m.from, m.to)
+              // On past what was put in: it may hold the same word.
+              const matches = computeMatches(tr.doc, st.query, st.caseSensitive, st.wholeWord)
+              goTo(tr, { ...st, matches }, firstFrom(matches, m.from + replacement.length))
+            }
             dispatch(tr)
           }
           return true
@@ -239,7 +269,7 @@ export const SearchHighlight = Extension.create({
             for (const m of [...st.matches].sort((a, b) => b.from - a.from)) {
               tr.insertText(replacement, m.from, m.to)
             }
-            tr.setMeta(searchKey, { query: st.query, caseSensitive: st.caseSensitive, current: 0 })
+            tr.setMeta(searchKey, { current: 0 })
             dispatch(tr)
           }
           return true

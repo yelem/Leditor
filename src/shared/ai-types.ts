@@ -85,6 +85,8 @@ export interface GrammarEdit {
   original: string
   suggestion: string
   reason: string
+  /** The part of the checked text it was found in: the same words may stand elsewhere too. */
+  within?: [number, number]
 }
 
 /** Progress of a grammar check (main → renderer). */

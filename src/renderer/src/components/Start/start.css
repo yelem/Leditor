@@ -1,0 +1,164 @@
+/* The window without a project. */
+.start {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 24px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.start__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(600px, 100%);
+  margin: 0 auto;
+  padding: clamp(24px, 16vh, 160px) 0 40px;
+}
+
+.start__name {
+  margin: 0 0 20px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.start__hint {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.start__recent {
+  width: 100%;
+  margin-top: 32px;
+}
+
+.start__heading {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* The rows reach out by their padding: their text is in line with the heading. */
+.start__list {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.start__item {
+  position: relative;
+  display: flex;
+  border-radius: var(--radius);
+}
+
+.start__item:hover,
+.start__item:focus-within {
+  background: var(--bg-hover);
+}
+
+.start__open {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  padding: 9px 12px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.start__book {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.start__title,
+.start__folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start__title {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.start__when,
+.start__folder {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.start__when {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.start__item.is-missing .start__title {
+  color: var(--text-muted);
+}
+
+/* In the place of the date while the row is pointed at. */
+.start__forget {
+  position: absolute;
+  top: calc(50% - 14px);
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  opacity: 0;
+}
+
+.start__item:hover .start__forget,
+.start__forget:focus-visible {
+  opacity: 1;
+}
+
+.start__item:hover .start__when,
+.start__item:has(.start__forget:focus-visible) .start__when {
+  visibility: hidden;
+}
+
+.start__forget:hover {
+  color: var(--text);
+}
+
+.start__recover {
+  /* Its text ends where the column does. */
+  height: var(--control-h-lg);
+  margin: 0 -10px 0 auto;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.start__recover:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}

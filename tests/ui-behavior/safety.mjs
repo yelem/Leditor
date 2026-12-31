@@ -31,7 +31,7 @@ async function start(name, prepare = () => undefined) {
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(6000)
-  await page.waitForSelector('.tree__label, .editor__recover')
+  await page.waitForSelector('.tree__label, .start__recover')
   await wait(400)
   const row = (title) => page.locator('.tree__label', { hasText: new RegExp(`^${title}$`) }).first()
   const prose = page.locator('.editor__pane .ProseMirror').first()
@@ -312,6 +312,77 @@ const cases = [
     eq(/Первый абзац/.test(await prose.innerText()), true, 'the old text')
     eq(await page.evaluate(async () => (await window.api.backup.list(localStorage.getItem('book-editor.lastProjectPath')))[0].reason), 'pre-restore', 'the newest copy')
   }],
+  ['start-screen', ({ project }) => {
+    const other = path.join(path.dirname(project), 'Other.bookproj')
+    fs.cpSync(project, other, { recursive: true })
+    const file = path.join(other, 'project.json')
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), title: 'Other book' }))
+  }, async ({ page, project, open, type, text, eq }) => {
+    const folder = path.dirname(project)
+    const other = path.join(folder, 'Other.bookproj')
+    const own = JSON.parse(fs.readFileSync(path.join(project, 'project.json'), 'utf8')).title
+    const menu = async (item) => {
+      await page.locator('.toolbar__menu-btn').click()
+      await page.locator('.toolbar__menu > .toolbar__menu-item', { hasText: item }).click()
+    }
+    const title = (name) => page.locator('.toolbar__project-name', { hasText: name }).waitFor()
+    const names = () => page.locator('.start__title').allTextContents()
+    // Unsaved words are written before the project is left.
+    await open('Multi')
+    await type(' Before leaving.')
+    await menu('Close project')
+    await page.waitForSelector('.start')
+    eq(/Before leaving/.test(text('multi')), true, 'the last words are in the file')
+    eq(await page.locator('.dock, .status, .toolbar__menu-btn').count(), 0, 'nothing of the project around it')
+    eq((await names()).join(), own, 'the project is in the list')
+    eq(await page.locator('.start__when').textContent(), 'today', 'opened today')
+    // A second project, and between the two through the menu.
+    await page.evaluate((p) => {
+      const list = JSON.parse(localStorage.getItem('book-editor.recentProjects'))
+      localStorage.setItem('book-editor.recentProjects', JSON.stringify([...list, { path: p, title: 'Other book', openedAt: 1e12 }]))
+    }, other)
+    await page.reload()
+    await page.locator('.start__open').nth(1).click()
+    await title('Other book')
+    await open('Multi')
+    await type(' In the other.')
+    await page.locator('.toolbar__menu-btn').click()
+    await page.locator('.toolbar__menu-item--more').hover()
+    eq((await page.locator('.toolbar__submenu .toolbar__menu-item').allTextContents()).join(), own, 'all but the open one')
+    await shot(page, 'recent-menu')
+    await page.locator('.toolbar__submenu .toolbar__menu-item').click()
+    await title(own)
+    // Made in the background; meta.json is written last.
+    const closed = () => fs.readdirSync(path.join(other, 'backups')).map((d) => path.join(other, 'backups', d)).find((d) =>
+      fs.existsSync(path.join(d, 'meta.json')) && JSON.parse(fs.readFileSync(path.join(d, 'meta.json'), 'utf8')).reason === 'close')
+    for (let i = 0; i < 40 && !closed(); i++) await wait(100)
+    eq(!!closed() && /In the other/.test(fs.readFileSync(path.join(closed(), 'content', 't-multi.json'), 'utf8')), true, 'the project that was left has its copy')
+    await menu('Close project')
+    await page.waitForSelector('.start')
+    eq((await names()).join(), `${own},Other book`, 'the last one is first')
+    // Its folder is away: said so, kept in the list, and opened once it is back.
+    fs.renameSync(other, `${other}-away`)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForSelector('.start__item.is-missing')
+    eq(await page.locator('.is-missing .start__when').textContent(), 'Folder unavailable', 'the mark')
+    await shot(page, 'start')
+    await page.locator('.is-missing .start__open').click()
+    await page.waitForSelector('.app__error')
+    eq((await names()).length, 2, 'still in the list')
+    fs.renameSync(`${other}-away`, other)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForSelector('.start__item.is-missing', { state: 'detached' })
+    // Off the list, and for good; the files stay.
+    await page.locator('.start__item').nth(1).hover()
+    await page.locator('.start__forget').nth(1).click()
+    eq((await names()).join(), own, 'taken off')
+    eq(fs.existsSync(path.join(other, 'project.json')), true, 'its files stay')
+    await page.reload()
+    await page.waitForSelector('.start__open')
+    eq((await names()).join(), own, 'after a restart too')
+    await page.locator('.start__open').click()
+    await page.waitForSelector('.tree__label')
+  }],
   ['damaged-project', ({ project }) => {
     // The copies are in the project folder; project.json is cut short.
     const copy = path.join(project, 'backups', '20260101-120000-000')
@@ -321,7 +392,7 @@ const cases = [
     fs.truncateSync(path.join(project, 'project.json'), 40)
   }, async ({ app, page, project, open, prose, eq }) => {
     await page.waitForSelector('.app__error')
-    await page.locator('.editor__recover').click()
+    await page.locator('.start__recover').click()
     await page.waitForSelector('.recover__item')
     await shot(page, 'recover')
     const target = path.join(path.dirname(project), 'recovered.bookproj')

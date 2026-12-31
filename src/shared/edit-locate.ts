@@ -34,12 +34,13 @@ export function trimSame(original: string, suggestion: string): { start: number;
 
 /**
  * Find the places of a model's edits in the text, tolerating differences in
- * quotes, dashes and spaces. Each edit takes its first occurrence that no other
- * edit has taken, whole words before parts of words.
+ * quotes, dashes and spaces. Each edit takes an occurrence that no other edit
+ * has taken: whole words before parts of words, then one in the part of the
+ * text it was found in, then one after the edit before it, then the first.
  */
 export function locateEdits(
   text: string,
-  edits: Array<{ original: string; suggestion: string; reason: string }>
+  edits: Array<{ original: string; suggestion: string; reason: string; within?: [number, number] }>
 ): { found: LocatedEdit[]; missed: number } {
   // One to one with the text, so the indexes match.
   let hay = ''
@@ -47,36 +48,61 @@ export function locateEdits(
   const used: Array<[number, number]> = []
   const found: LocatedEdit[] = []
   let missed = 0
+  /** Where the last edit of the same part ended: a model goes through it in order. */
+  let last: { part: number; end: number } | null = null
 
-  const search = (needle: string): number => {
-    let part = -1
-    for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + 1)) {
-      const end = at + needle.length
+  // The text with every run of spaces as one: a model quotes it like that.
+  let tight = ''
+  const tightAt: number[] = []
+  for (let i = 0; i < hay.length; i++) {
+    if (hay[i] === ' ' && hay[i - 1] === ' ') continue
+    tight += hay[i]
+    tightAt.push(i)
+  }
+  tightAt.push(hay.length)
+
+  const search = (needle: string, within?: [number, number], loose = false): [number, number] | null => {
+    const where = loose ? tight : hay
+    let best: [number, number] | null = null
+    let bestScore = -1
+    for (let i = where.indexOf(needle); i !== -1; i = where.indexOf(needle, i + 1)) {
+      const at = loose ? tightAt[i] : i
+      const end = loose ? tightAt[i + needle.length - 1] + 1 : i + needle.length
       if (used.some(([s, e]) => at < e && end > s)) continue
       const cut = (isWord(hay[at]) && isWord(hay[at - 1])) || (isWord(hay[end - 1]) && isWord(hay[end]))
-      if (!cut) return at
-      if (part === -1) part = at
+      const here = !within || (at >= within[0] && end <= within[1])
+      const next = !within || last?.part !== within[0] || at >= last.end
+      const score = (cut ? 0 : 4) + (here ? 2 : 0) + (next ? 1 : 0)
+      if (score > bestScore) {
+        best = [at, end]
+        bestScore = score
+      }
+      if (score === 7) break
     }
-    return part
+    return best
   }
 
   for (const edit of edits) {
     const needle = normalizeFragment(edit.original)
     if (!needle.trim()) continue
-    let length = needle.length
-    let at = search(needle)
+    let place = search(needle, edit.within)
     let suggestion = edit.suggestion
-    if (at === -1 && needle !== needle.trim()) {
-      length = needle.trim().length
-      at = search(needle.trim())
+    if (!place && needle !== needle.trim()) {
+      place = search(needle.trim(), edit.within)
       suggestion = suggestion.trim()
     }
-    if (at === -1) {
+    if (!place) {
+      place = search(needle.trim().replace(/ +/g, ' '), edit.within, true)
+      suggestion = suggestion.trim()
+    }
+    if (!place) {
       missed += 1
       continue
     }
-    used.push([at, at + length])
-    const own = text.slice(at, at + length)
+    used.push(place)
+    const [at, end] = place
+    if (edit.within) last = { part: edit.within[0], end }
+    const own = text.slice(at, end)
     // Matched loosely, the "fix" can turn out to be the text as it stands.
     if (sameFragment(own, suggestion)) continue
     const cut = trimSame(own, suggestion)

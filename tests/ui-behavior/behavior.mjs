@@ -1223,6 +1223,132 @@ async function typingCases(mode) {
   }
 }
 
+/** The find bar of a chapter: where the cursor goes, and what is found next. */
+async function findCases(mode) {
+  const field = page.locator('.find__input').first()
+  const count = page.locator('.find__count')
+  const inField = () => field.evaluate((el) => el === document.activeElement)
+  const selected = () =>
+    page.evaluate(() => {
+      const { state } = document.querySelector('.ProseMirror').editor
+      return [state.selection.from, state.doc.textBetween(state.selection.from, state.selection.to)]
+    })
+  const text = () => page.evaluate(() => document.querySelector('.ProseMirror').textContent)
+  const cursor = (pos) =>
+    page.evaluate((p) => {
+      const { editor } = document.querySelector('.ProseMirror')
+      editor.commands.setTextSelection(p)
+      editor.view.focus()
+    }, pos)
+  const undo = () => page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.undo())
+
+  await runCase(mode, 'find-bar', async () => {
+    const fails = []
+    const eq = (a, b, what) => JSON.stringify(a) !== JSON.stringify(b) && fails.push(`${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`)
+    await openByTree('FindDoc')
+    await page.waitForFunction(() => document.querySelector('.ProseMirror')?.textContent.startsWith('кот и'))
+    // "кот и Кот и КОТ." starts at 1: the words are at 1, 7 and 13, and one at 23.
+    await cursor(5)
+    await page.keyboard.press('Control+KeyF')
+    await page.keyboard.type('кот')
+    eq([await count.textContent(), await selected()], ['2 of 4', [7, 'Кот']], 'found from the cursor on')
+    await page.keyboard.press('Enter')
+    eq(await count.textContent(), '3 of 4', 'Enter')
+    // The bug this was made for: the bar is open and the cursor is in the text.
+    await page.click('.ProseMirror')
+    await page.keyboard.press('Control+KeyF')
+    eq(await inField(), true, 'Ctrl+F goes back to the field')
+    await page.keyboard.type('кот')
+    eq(await field.inputValue(), 'кот', 'the query was selected')
+    await cursor(8)
+    await page.keyboard.press('F3')
+    eq((await selected())[0], 13, 'F3 goes on from the cursor')
+    await page.keyboard.press('Shift+F3')
+    eq((await selected())[0], 7, 'Shift+F3 goes back')
+    await page.keyboard.press('Escape')
+    eq(await page.locator('.find').count(), 0, 'Escape in the text closes the bar')
+    eq([await selected(), (await state()).focused], [[7, 'Кот'], true], 'the cursor stays at what was found')
+    eq(await page.locator('.pm-search').count(), 0, 'no marks are left')
+    // Opened again: the last query is there, the cursor is not moved.
+    await cursor(4)
+    await page.keyboard.press('Control+KeyF')
+    await wait(150)
+    eq([await field.inputValue(), (await selected())[0]], ['кот', 4], 'the last query is kept')
+    await page.keyboard.press('Escape')
+    // The selected word is what is looked for.
+    await cursor({ from: 19, to: 22 })
+    const [, word] = await selected()
+    await page.keyboard.press('Control+KeyF')
+    await wait(150)
+    eq(await field.inputValue(), word, 'the selected word')
+    await page.keyboard.type('и')
+    eq(await field.inputValue(), 'и', 'typed over the selected word')
+    // What is not in the chapter at all.
+    await field.fill('еще')
+    eq(await count.textContent(), '1 of 1', '"е" finds "ё"')
+    await page.locator('.find__case').click()
+    eq(await page.locator('.find__none [role=status], .find__none[role=status]').textContent(), 'No matches', 'not when exact')
+    await page.locator('.find__case').click()
+    await field.fill('газету')
+    await page.locator('.find__done .find__btn').click()
+    await page.waitForSelector('.psearch__hit')
+    eq([await page.locator('.psearch__input').inputValue(), await page.locator('.psearch__hit mark').allTextContents()], ['газету', ['газету']], 'all chapters')
+    await page.locator('.panel--left .dock__tab').first().click()
+    // Whole words.
+    await field.fill('ко')
+    eq(await count.textContent(), '4 of 4', 'parts of words')
+    await page.locator('.find__word').click()
+    eq(await page.locator('.find__none [role=status], .find__none[role=status]').textContent(), 'No matches', 'whole words only')
+    eq(await inField(), true, 'a button leaves the cursor in the field')
+    await field.fill('кот')
+    await page.locator('.find__case').click()
+    eq((await count.textContent()).endsWith('of 2'), true, 'match case')
+    await page.locator('.find__case').click()
+    await page.locator('.find__word').click()
+    // Replacing goes on to the next, also when the new word holds the old one.
+    await cursor(1)
+    await page.keyboard.press('Control+KeyH')
+    await page.locator('.find__input').nth(1).fill('котик')
+    const before = await text()
+    const one = page.locator('.find__btn').first()
+    await one.click()
+    eq(await text(), before, 'the first press only goes to the match')
+    await one.click()
+    await one.click()
+    eq(await text(), before.replace('кот', 'котик').replace('Кот', 'котик'), 'two replaced, one after another')
+    eq((await selected())[1], 'КОТ', 'and on to the third')
+    await page.locator('.find__btn').nth(1).click()
+    eq(await page.locator('.find__done').textContent(), 'Replaced: 4', 'all replaced')
+    while ((await text()) !== before && (await undo()));
+    eq(await text(), before, 'undone')
+    // Another chapter in the pane is searched as well.
+    await field.fill('абзац')
+    await openByTree('Multi')
+    await waitTitle('Multi')
+    await wait(200)
+    eq(/ of [1-9]/.test(await count.textContent()), true, 'another chapter')
+    await openByTree('Long')
+    await waitTitle('Long')
+    await wait(400)
+    await field.fill('абзац 30')
+    await page.keyboard.press('Enter')
+    await wait(250)
+    const seen = await page.evaluate(() => {
+      const [a, b] = ['.pm-search--current', '.editor__scroll'].map((s) => document.querySelector(s).getBoundingClientRect())
+      return a.top > b.top && a.bottom < b.bottom
+    })
+    if (!seen) fails.push('a match far away is not brought into view at once')
+    await field.fill('абзац')
+    await wait(300)
+    const marks = await page.locator('.scroll-marks i').count()
+    if (marks < 5) fails.push(`marks at the scrollbar: ${marks}`)
+    await page.keyboard.press('Control+KeyF')
+    await page.keyboard.press('Escape')
+    eq(await page.locator('.scroll-marks').count(), 0, 'no marks at the scrollbar')
+    return { fails }
+  })
+}
+
 /** What the assistant can do from the chat: edits, proofreading, a card, a file. */
 async function chatActionCases(mode) {
   const EXPORTS = path.join(WORK, 'chat-exports')
@@ -1299,6 +1425,65 @@ async function chatActionCases(mode) {
     await page.locator('.modal button').last().click()
     await wait(300)
     if (!same(await opened(), [address])) fails.push(`opened ${await opened()}`)
+    return { fails }
+  })
+
+  await runCase(mode, 'chat-table', async () => {
+    const fails = []
+    await setUp()
+    await page.evaluate(() => {
+      window.__bars = ''
+      new MutationObserver(() => {
+        const t = document.querySelector('.chat__messages')?.innerText ?? ''
+        if (/\|/.test(t)) window.__bars = t
+      }).observe(document.querySelector('.chat'), { subtree: true, childList: true, characterData: true })
+    })
+    await answer('Есть расхождения:\n\n| Библия | Текст |\n|---|---|\n| Орден Пламенеющего Сердца | Орден **Пламенного** Сердца |\n| Семена | Ростки |\n\nВот и всё.')
+    const table = page.locator('.chat__table table')
+    await page.waitForSelector('.chat__md.is-writing', { state: 'detached' })
+    const cells = await table.locator('th, td').allTextContents()
+    if (!same(cells, ['Библия', 'Текст', 'Орден Пламенеющего Сердца', 'Орден Пламенного Сердца', 'Семена', 'Ростки'])) fails.push(`cells: ${cells}`)
+    const bars = await page.evaluate(() => window.__bars)
+    if (bars) fails.push(`the markup was seen: ${bars}`)
+    return { fails }
+  })
+
+  await runCase(mode, 'chat-action-spaces', async () => {
+    const fails = []
+    await setUp()
+    await page.evaluate(() => {
+      const ed = document.querySelector('.ProseMirror').editor
+      ed.commands.setContent({ type: 'doc', content: ['  Мама мыла  раму. ', 'Кот , спал.'].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) })
+    })
+    const paragraphs = () => page.evaluate(() => document.querySelector('.ProseMirror').editor.getJSON().content.map((p) => p.content.map((t) => t.text).join('')))
+    const before = await paragraphs()
+    await answer(`Уберу лишние пробелы.\n\n${block({ do: 'spaces' })}`)
+    const [del, ins] = await marked()
+    if (!same(del, [' ', ' ', ' ']) || ins.length) fails.push(`suggested: ${JSON.stringify([del, ins])}`)
+    const list = await page.locator('.sg-review__around').allTextContents()
+    if (!list[0]?.startsWith('Мама мыла  раму')) fails.push(`the list shows ${JSON.stringify(list)}`)
+    if ((await page.locator('.ProseMirror .sg-space').count()) !== 3) fails.push('extra spaces are not marked in the text')
+    await page.screenshot({ path: path.join(WORK, 'spaces.png') })
+    await page.locator('.sg-review__reject').first().click()
+    await page.locator('.sg-review__accept-all').click()
+    const after = await paragraphs()
+    if (!same(after, ['  Мама мыла  раму.', 'Кот, спал.'])) fails.push(`${JSON.stringify(before)} became ${JSON.stringify(after)}`)
+
+    // A check of the chapter: the model quotes one space where there are two.
+    await app.evaluate(() => void (globalThis.__mistakes = [{ original: 'мыла раму', suggestion: 'мыла рамы', reason: '' }]))
+    await answer(`Проверю.\n\n${block({ do: 'proofread' })}`)
+    await wait(200)
+    const sent = await app.evaluate(() => globalThis.__checked)
+    if (sent !== '  Мама мыла  раму.\nКот, спал.') fails.push(`checked: ${JSON.stringify(sent)}`)
+    if (!same(await marked(), [['мыла  раму'], ['мыла рамы']])) fails.push(`edits of the check: ${JSON.stringify(await marked())}`)
+    // Checked again while they wait: the text as it was, not both at once.
+    await answer(`Ещё раз.\n\n${block({ do: 'proofread' })}`)
+    await wait(200)
+    const again = await app.evaluate(() => globalThis.__checked)
+    if (again !== sent) fails.push(`checked again: ${JSON.stringify(again)}`)
+    // The chapter as it was, for the cases after this one.
+    await page.evaluate(() => document.querySelector('.ProseMirror').editor.commands.setContent('<p>Мама мыла раму. Папа читал газету. Кот спал.</p>', { emitUpdate: true }))
+    await wait(1200)
     return { fails }
   })
 
@@ -1481,6 +1666,7 @@ for (const mode of MODES) {
   if (mode.name === 'plain') await lookCases(mode)
   if (mode.name === 'plain') await dialogCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
+  if (mode.name === 'plain') await findCases(mode)
   if (mode.name === 'plain') await chatActionCases(mode)
   if (mode.name === 'plain') await chatContextCases(mode)
   // Last: it leaves the panels rearranged.

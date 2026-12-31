@@ -47,6 +47,8 @@ export const IpcChannels = {
   projectOpen: 'project:open',
   /** Open a project by a known path (no dialog). */
   projectOpenPath: 'project:openPath',
+  /** Which of these paths have a project now. */
+  projectReachable: 'project:reachable',
   /** Save the project manifest. */
   projectSave: 'project:save',
   /** Word/character stats for the whole project. */
@@ -249,6 +251,8 @@ export interface ProjectApi {
   open: () => Promise<OpenProjectResult | null>
   /** Opens a project by path (last-project restore, file association). */
   openPath: (projectPath: string) => Promise<OpenProjectResult>
+  /** For each path, whether a project is there now. */
+  reachable: (projectPaths: string[]) => Promise<boolean[]>
   /** Saves the manifest; returns the updated manifest (with updatedAt). */
   save: (projectPath: string, manifest: ProjectManifest) => Promise<ProjectManifest>
   /** Words/characters across the project (sum over all documents). */
