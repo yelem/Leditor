@@ -101,8 +101,9 @@ To build it yourself, see [docs/building.md](docs/building.md).
 
 ## Mistakes, ideas, support
 
-[Tell me](../../issues/new/choose) about a mistake or an idea. To help with the code or a
-translation, see [CONTRIBUTING.md](CONTRIBUTING.md). Leditor is free and has no ads; you can
+About a mistake or an idea, [open an issue](../../issues/new/choose) or write to
+[yehor.lem@proton.me](mailto:yehor.lem@proton.me). To help with the code or a translation, see
+[CONTRIBUTING.md](CONTRIBUTING.md). Leditor is free and has no ads; you can
 [support it on Donatello](https://donatello.to/yehor_lem).
 
 [MIT license](LICENSE). The work of others inside it: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
