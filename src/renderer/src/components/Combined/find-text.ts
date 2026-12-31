@@ -1,12 +1,12 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
-import type { Match } from '../Editor/search-extension'
+import { type Match, typesetAt } from '../Editor/search-extension'
 
 /** The chapter with these matches replaced; the text keeps its formatting, as when typed over in the editor. */
 export function replaceIn(doc: PMNode, matches: Match[], replacement: string): PMNode {
   const tr = EditorState.create({ doc }).tr
   // From the end: the places before stay where they are.
-  for (const m of [...matches].sort((a, b) => b.from - a.from)) tr.insertText(replacement, m.from, m.to)
+  for (const m of [...matches].sort((a, b) => b.from - a.from)) tr.insertText(typesetAt(tr, m, replacement), m.from, m.to)
   return tr.doc
 }
 

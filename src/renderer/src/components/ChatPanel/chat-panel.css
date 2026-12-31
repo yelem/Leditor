@@ -12,9 +12,8 @@
 
 .chat__context-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  align-items: center;
+  margin-bottom: 6px;
 }
 
 .chat__context-title {
@@ -29,7 +28,8 @@
 
 .chat__ctx-size {
   flex: 0 0 auto;
-  margin-left: 10px;
+  margin-left: auto;
+  padding-left: 10px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
@@ -102,11 +102,11 @@ button.chat__chip {
   font-variant-numeric: tabular-nums;
 }
 
-/* The user's instructions: at the end of the row, in the accent if there are any. */
+/* The user's instructions: beside the size, in the accent if there are any. */
 .chat__instr {
   width: 26px;
   height: 26px;
-  margin-left: auto;
+  margin: 0 -6px 0 2px;
   padding: 0;
   color: var(--text-muted);
   background: transparent;
@@ -170,6 +170,10 @@ button.chat__chip {
 
 .chat__empty p + p {
   margin-top: 10px;
+}
+
+.chat__empty .chat__setup {
+  margin-top: 12px;
 }
 
 .chat__msg--user {

@@ -63,7 +63,7 @@
 }
 
 .start__item:hover,
-.start__item:focus-within {
+.start__item:has(:focus-visible) {
   background: var(--bg-hover);
 }
 

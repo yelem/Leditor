@@ -39,8 +39,12 @@ const ABBREVIATIONS = new Set([
   'коп', 'грн', 'кг', 'км', 'мин', 'сек', 'ч', 'напр', 'проф', 'доц', 'акад', 'тов',
   'гр', 'обл', 'р', 'о', 'оз', 'изд', 'ред', 'род', 'тис', 'див', 'тощо', 'вул',
   // English
-  'e', 'g', 'i', 'etc', 'vs', 'mr', 'mrs', 'ms', 'dr', 'st', 'no', 'vol', 'p', 'pp',
-  'fig', 'cf', 'approx', 'jr', 'sr'
+  'e', 'g', 'i', 'etc', 'vs', 'mr', 'mrs', 'ms', 'dr', 'st', 'vol', 'p', 'pp',
+  'fig', 'cf', 'approx', 'jr', 'sr', 'prof', 'gen', 'col', 'capt', 'lt', 'sgt', 'rev', 'inc', 'ltd', 'corp', 'co',
+  // German / Polish
+  'usw', 'bzw', 'ca', 'nr', 'bd', 'evtl', 'ggf', 'vgl', 'geb', 'np', 'nr', 'ul', 'tzw', 'tzn', 'itd', 'itp', 'inż',
+  // French / Spanish / Italian / Portuguese
+  'mme', 'mlle', 'mm', 'av', 'boul', 'sra', 'srta', 'dra', 'ud', 'uds', 'pág', 'núm', 'sig', 'dott', 'ecc', 'pag'
 ])
 
 /**
@@ -54,16 +58,20 @@ const ABBREVIATIONS = new Set([
  * Not after an abbreviation, an initial or a number ("т. е.", "А. С.", "5.").
  * A dash in dialogue starts a sentence only after a period: "…он. — Домой",
  * but "Куда? — спросил он" keeps the author's words in lower case.
+ * So does a question or an exclamation closed by a quote or a bracket ("“Really?”
+ * she asked"), and in French one in a line of dialogue ("— Oui ? dit-elle").
  */
-function startsSentence(before: string): boolean {
+export function startsSentence(before: string, language: UiLanguage): boolean {
   // Paragraph start, possibly after a dialogue dash or opening quotes.
   if (/^[\s«„“"'([—–-]*$/.test(before)) return true
-  const m = /([^\s]*)([.!?])[»"”’)\]]*\s+((?:[«„“"'([]|[—–]\s+)*)$/.exec(before)
+  const m = /([^\s]*)([.!?])([»"”“’)\]]*)\s+((?:[«„“"'([]|[—–]\s+)*)$/.exec(before)
   if (!m) return false
   // In dialogue a dash after "." opens the next line of speech ("…он. — Домой"),
   // but after "?", "!" or "," the author's words follow ("Куда? — спросил").
-  if (/[—–]/.test(m[3])) return m[2] === '.' && !isAbbreviation(m[1])
-  if (m[2] !== '.') return true
+  if (/[—–]/.test(m[4])) return m[2] === '.' && !isAbbreviation(m[1])
+  if (m[2] !== '.') return !m[3] && !(language === 'fr' && /^\s*[—–-]/.test(before))
+  // A spaced ellipsis, ". . .", trails off as the usual one does.
+  if (/\.\s+\.["”»]*\s+$/.test(before)) return false
   return !isAbbreviation(m[1])
 }
 
@@ -75,6 +83,7 @@ function isAbbreviation(raw: string): boolean {
   if (/^\p{Lu}$/u.test(word)) return true
   // "т.е." / "и т.д." written without spaces: the last part decides.
   const last = word.split('.').pop() ?? word
+  if (last !== word && /^\p{Lu}$/u.test(last)) return true
   return ABBREVIATIONS.has(last.toLocaleLowerCase())
 }
 
@@ -101,8 +110,9 @@ const CURLY_APOSTROPHE: UiLanguage[] = ['en', 'de', 'es', 'fr', 'it', 'pl', 'pt'
  * before it. Languages of one script cannot be told apart: that of the
  * interface is taken, when it is written in that script.
  */
-function languageAt(state: EditorState, pos: number): UiLanguage {
-  const letter = letterBefore(state, pos)
+const languageAt = (state: EditorState, pos: number): UiLanguage => languageOf(letterBefore(state, pos))
+
+function languageOf(letter: string | undefined): UiLanguage {
   if (!letter) return interfaceLanguage
   if (/\p{Script=Cyrillic}/u.test(letter)) return interfaceLanguage === 'uk' ? 'uk' : 'ru'
   if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(letter)) return 'ja'
@@ -113,6 +123,26 @@ function languageAt(state: EditorState, pos: number): UiLanguage {
 function letterBefore(state: EditorState, pos: number): string | undefined {
   const before = state.doc.textBetween(Math.max(0, pos - 300), pos, ' ')
   return /\p{L}(?=\P{L}*$)/u.exec(before)?.[0]
+}
+
+/**
+ * The signs of a text put in by a replacement, as they would come out typed.
+ * `before`: the text it goes after.
+ */
+export function typeset(text: string, before: string): string {
+  let out = text
+  if (config.ellipsis) out = out.replace(/\.\.\./g, '…')
+  if (config.dashes) out = out.replace(/--/g, '—')
+  if (config.quotes === 'off') return out
+  const letter = /\p{L}/u.exec(out)?.[0] ?? /\p{L}(?=\P{L}*$)/u.exec(before)?.[0]
+  const quotes = quotesOf(languageOf(letter))
+  return out.replace(/["']/g, (sign, at: number) => {
+    const last = at > 0 ? out[at - 1] : before.slice(-1)
+    const opens = last === '' || /[\s([{<«„“‘「—–]/.test(last)
+    if (sign === '"') return quotes[opens ? 0 : 1]
+    const curly = config.quotes === 'english' || (config.quotes === 'auto' && CURLY_APOSTROPHE.includes(languageOf(letter)))
+    return curly && !opens ? '’' : sign
+  })
 }
 
 /** The quote still open at a place in its paragraph. */
@@ -146,10 +176,11 @@ function closingQuote(state: EditorState, pos: number, quotes: [string, string])
 }
 
 /** The opening and the closing quote to write at a place; null: as typed. */
-function quotesAt(state: EditorState, pos: number): [string, string] | null {
+const quotesAt = (state: EditorState, pos: number): [string, string] | null =>
+  config.quotes === 'off' ? null : quotesOf(languageAt(state, pos))
+
+function quotesOf(language: UiLanguage): [string, string] {
   switch (config.quotes) {
-    case 'off':
-      return null
     case 'guillemets':
       return ['«', '»']
     case 'german':
@@ -157,7 +188,7 @@ function quotesAt(state: EditorState, pos: number): [string, string] | null {
     case 'english':
       return QUOTES.en
     default:
-      return QUOTES[languageAt(state, pos)]
+      return QUOTES[language]
   }
 }
 
@@ -288,7 +319,7 @@ export const SmartTypography = Extension.create({
           if (state.doc.textBetween(from, range.to) !== letter) return null
           if ($pos.marks().some((m) => m.type.spec.code)) return null
           const before = $pos.parent.textBetween(0, $pos.parentOffset, undefined, '￼')
-          if (!startsSentence(before)) return null
+          if (!startsSentence(before, languageAt(state, from))) return null
           const upper = letter.toLocaleUpperCase()
           if (upper === letter) return null
           state.tr.insertText(upper, from, range.to)
@@ -303,6 +334,25 @@ export const SmartTypography = Extension.create({
           const from = range.to - word.length
           if (state.doc.textBetween(from, range.to) !== word) return null
           state.tr.insertText(word[0].toLowerCase(), from, from + 1)
+        }
+      }),
+      // "---" on a line of its own stays: a scene break is typed so.
+      new InputRule({
+        find: /^—-$/,
+        handler: ({ state, range }) => {
+          if (config.dashes) replaceTyped(state, range, '---')
+        }
+      }),
+      // "* * *" is a scene break too, not a list with an asterisk in it.
+      new InputRule({
+        find: /^\*$/,
+        handler: ({ state, range }) => {
+          const $pos = state.doc.resolve(range.to)
+          const list = $pos.depth > 2 ? $pos.node(-2) : null
+          if (list?.type.name !== 'bulletList' || list.childCount > 1 || $pos.node(-1).childCount > 1) return null
+          const from = $pos.before(-2)
+          state.tr.replaceWith(from, $pos.after(-2), $pos.parent.type.create($pos.parent.attrs, state.schema.text('* *')))
+          state.tr.setSelection(TextSelection.create(state.tr.doc, from + 4))
         }
       }),
       // Em dash: "--" → "—".
@@ -327,11 +377,18 @@ export const SmartTypography = Extension.create({
         handler: ({ state, range, match }) =>
           replaceQuote(state, range, match, 0)
       }),
-      // Closing double quote: in all other cases.
+      // Closing double quote: in all other cases, unless nothing is open after
+      // a dash or an apostrophe (dell'"Hotel"), or where words have no spaces.
       new InputRule({
-        find: /"$/,
-        handler: ({ state, range, match }) =>
-          replaceQuote(state, range, match, 1)
+        find: /[^]?"$/,
+        handler: ({ state, range, match }) => {
+          const at = range.from + match[0].length - 1
+          const opens =
+            (/^['’—–-]/.test(match[0]) || ['ja', 'zh'].includes(languageAt(state, at))) &&
+            config.quotes !== 'off' &&
+            openQuote(state, at) === null
+          replaceQuote(state, range, match, opens ? 0 : 1)
+        }
       }),
       // Apostrophe, and in English also a single opening quote.
       new InputRule({
@@ -341,7 +398,11 @@ export const SmartTypography = Extension.create({
           if (!chosen || !CURLY_APOSTROPHE.includes(chosen)) return null
           const at = range.to - 1
           const before = state.doc.textBetween(Math.max(state.doc.resolve(at).start(), at - 1), at, ' ')
-          if (/^[^\s([{<“‘—–]$/.test(before)) replaceTyped(state, { from: at, to: range.to }, '’')
+          const closes = /^[^\s([{<“‘—–]$/.test(before)
+          // One that opened stays straight here, and so does its pair.
+          const line = state.doc.textBetween(state.doc.resolve(at).start(), at, undefined, ' ')
+          if (closes && chosen !== 'en' && /(?:^|[\s([{<«„“—–])'[^']*$/.test(line)) return null
+          if (closes) replaceTyped(state, { from: at, to: range.to }, '’')
           else if (chosen === 'en') replaceTyped(state, { from: at, to: range.to }, '‘')
           else return null
         }
@@ -353,6 +414,21 @@ export const SmartTypography = Extension.create({
           if (!config.dashes || !DASH_DIALOGUE.includes(languageAt(state, range.to))) return null
           if (state.doc.resolve(range.to).parent.type.name !== 'paragraph') return null
           replaceTyped(state, range, '— ')
+        }
+      }),
+      // A dash between words: "Привет, - сказал". In Russian and Ukrainian
+      // anywhere, elsewhere in a line of dialogue. Not in "5 - 3".
+      new InputRule({
+        find: /[^\s\d][ \u00a0]- $/,
+        handler: ({ state, range }) => {
+          const language = languageAt(state, range.to)
+          if (!config.dashes || !DASH_DIALOGUE.includes(language)) return null
+          const $to = state.doc.resolve(range.to)
+          if (!['ru', 'uk'].includes(language) && !/^(?:—|- )/.test($to.parent.textContent)) return null
+          replaceTyped(state, { from: range.to - 2, to: range.to - 1 }, '—')
+          // The line began with a hyphen before a letter told the language.
+          const start = $to.start()
+          if ($to.parent.textContent.startsWith('- ')) state.tr.insertText('—', start, start + 1)
         }
       })
     ]

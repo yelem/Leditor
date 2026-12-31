@@ -11,7 +11,7 @@ import './backups.css'
 import { Icon } from '@renderer/components/common/Icon'
 import { useFrameDim } from '@renderer/lib/frame-dim'
 
-export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element {
+export function BackupsDialog({ onClose: close }: { onClose: () => void }): JSX.Element {
   // The OS-drawn window frame cannot be covered by the backdrop: darken it too.
   useFrameDim(true)
   const t = useT()
@@ -21,6 +21,8 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
   const [list, setList] = useState<BackupInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  // A restore or a copy goes on without the dialog, and the text could be typed in meanwhile.
+  const onClose = useCallback(() => (busy ? undefined : close()), [busy, close])
   const [confirmRestore, setConfirmRestore] = useState<BackupInfo | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<BackupInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -54,7 +56,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
     setBusy(true)
     try {
       // The snapshot copies files on disk: the last edits go there first.
-      await flushAll()
+      if (!(await flushAll())) throw new Error(t('editor.errNotWritten'))
       await window.api.backup.snapshot(projectPath, 'manual')
       setError(null)
       await reload()
@@ -84,7 +86,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }): JSX.Element
     setBusy(true)
     try {
       await restoreBackup(id)
-      onClose()
+      close()
     } catch (err) {
       setError(ipcErrorText(err))
     } finally {

@@ -8,6 +8,7 @@ import { countDocument } from '@shared/document-text'
 import { useProject } from '@renderer/store'
 import { collectDocuments, documentsIn, findNode } from '@renderer/lib/tree'
 import { readChapter } from '@renderer/lib/chapter-io'
+import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { onZoomWheel, zoomKey } from '@renderer/lib/zoom-input'
 import { ZOOM_STEP, clampZoom } from '../Editor/use-zoom'
 import { editorExtensions } from '../Editor/extensions'
@@ -89,6 +90,8 @@ interface Shown {
   count: ProjectStats
   /** The text as the editor has it, for find and replace; null when it cannot be read. */
   doc: PMNode | null
+  /** Why there is no text. */
+  failed?: string
 }
 
 const schema = getSchema(editorExtensions)
@@ -108,6 +111,14 @@ function render(content: DocumentContent): string {
     return ''
   }
 }
+
+const shown = ({ id, title }: { id: string; title: string }, content: DocumentContent): Shown => ({
+  id,
+  title,
+  html: render(content),
+  count: countDocument(content),
+  doc: parse(content)
+})
 
 /**
  * Combined view of all chapters, one folder or the picked ones as a single
@@ -154,14 +165,11 @@ export function CombinedView(): JSX.Element {
     let cancelled = false
     Promise.all(
       docs.map(async (d) => {
-        const content = (await readChapter(projectPath, d.id)) ?? createEmptyDocument()
-        return {
-          id: d.id,
-          title: d.title,
-          html: render(content),
-          count: countDocument(content),
-          doc: parse(content)
+        const content = await readChapter(projectPath, d.id).catch((err: unknown) => ipcErrorText(err))
+        if (typeof content === 'string') {
+          return { id: d.id, title: d.title, html: '', count: { words: 0, chars: 0 }, doc: null, failed: content }
         }
+        return shown(d, content ?? createEmptyDocument())
       })
     ).then((res) => {
       if (!cancelled) setItems(res)
@@ -302,6 +310,7 @@ export function CombinedView(): JSX.Element {
               {items.map((it, i) => (
                 <section key={it.id} className={`combined__chapter${i > 0 ? ' is-next' : ''}`}>
                   <h1 className="editor__doc-title">{it.title}</h1>
+                  {it.failed && <p className="combined__failed">{t('combined.unreadable', { reason: it.failed })}</p>}
                   <div className="editor__prose" dangerouslySetInnerHTML={{ __html: it.html }} />
                 </section>
               ))}

@@ -14,6 +14,7 @@ type Flusher = () => Promise<void> | void
 
 const flushers = new Set<Flusher>()
 const unsaved = new Set<() => boolean>()
+const keepers = new Set<() => void>()
 
 /** Register a flusher. Returns an unregister function. */
 export function registerFlusher(fn: Flusher): () => void {
@@ -26,6 +27,23 @@ export function registerFlusher(fn: Flusher): () => void {
 /** Register a check for text that is not on the disk. */
 export function registerUnsaved(fn: () => boolean): void {
   unsaved.add(fn)
+}
+
+/**
+ * Text still being typed in a form that is saved when the form is left: `fn`
+ * saves it when the window or the project is closed instead.
+ */
+export function registerKeeper(fn: () => void): () => void {
+  keepers.add(fn)
+  return () => {
+    keepers.delete(fn)
+  }
+}
+
+/** Everything is about to be closed: as flushAll, open forms included. */
+export function flushToLeave(): Promise<boolean> {
+  keepers.forEach((fn) => fn())
+  return flushAll()
 }
 
 /** Run all registered flushers; true when everything is on the disk. */

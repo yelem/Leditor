@@ -61,7 +61,7 @@ export function locateEdits(
   }
   tightAt.push(hay.length)
 
-  const search = (needle: string, within?: [number, number], loose = false): [number, number] | null => {
+  const search = (needle: string, within?: [number, number], loose = false, only = false): [number, number] | null => {
     const where = loose ? tight : hay
     let best: [number, number] | null = null
     let bestScore = -1
@@ -71,6 +71,7 @@ export function locateEdits(
       if (used.some(([s, e]) => at < e && end > s)) continue
       const cut = (isWord(hay[at]) && isWord(hay[at - 1])) || (isWord(hay[end - 1]) && isWord(hay[end]))
       const here = !within || (at >= within[0] && end <= within[1])
+      if (only && (cut || !here)) continue
       const next = !within || last?.part !== within[0] || at >= last.end
       const score = (cut ? 0 : 4) + (here ? 2 : 0) + (next ? 1 : 0)
       if (score > bestScore) {
@@ -85,14 +86,21 @@ export function locateEdits(
   for (const edit of edits) {
     const needle = normalizeFragment(edit.original)
     if (!needle.trim()) continue
-    let place = search(needle, edit.within)
+    // Everything inside its own part first: the same words may stand elsewhere too.
+    const bare = needle.trim().replace(/ +/g, ' ')
     let suggestion = edit.suggestion
+    let place = search(needle, edit.within, false, Boolean(edit.within))
+    if (!place && edit.within) {
+      place = search(bare, edit.within, true, true)
+      if (place) suggestion = suggestion.trim()
+    }
+    place ??= search(needle, edit.within)
     if (!place && needle !== needle.trim()) {
       place = search(needle.trim(), edit.within)
       suggestion = suggestion.trim()
     }
     if (!place) {
-      place = search(needle.trim().replace(/ +/g, ' '), edit.within, true)
+      place = search(bare, edit.within, true)
       suggestion = suggestion.trim()
     }
     if (!place) {

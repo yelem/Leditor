@@ -22,12 +22,15 @@ import { basename, dirname, join } from 'node:path'
 import {
   type DocumentContent,
   type ProjectManifest,
+  type TreeNode,
   CANVASES_DIRNAME,
   CARDS_FILENAME,
   CHAT_CONTEXT_FILENAME,
   CONTENT_DIRNAME,
+  DEFAULT_PROJECT_SETTINGS,
   MANIFEST_FILENAME,
   NOTES_DIRNAME,
+  PROJECT_EXTENSION,
   SCHEMA_VERSION,
   BACKUPS_DIRNAME,
   createEmptyDocument
@@ -104,9 +107,20 @@ export async function pathExists(target: string): Promise<boolean> {
 }
 
 const manifestPath = (projectPath: string): string => join(projectPath, MANIFEST_FILENAME)
-/** Whether there is a project at this path; one that cannot be reached is not. */
-export const projectReachable = (projectPath: string): Promise<boolean> =>
-  pathExists(manifestPath(projectPath)).catch(() => false)
+/**
+ * Write a file of a project. The project has to be there: writing makes the
+ * folders it needs, so the text of a book renamed or moved meanwhile would go
+ * into a new, empty folder at the old place and look saved.
+ */
+export async function writeInProject(projectPath: string, file: string, data: unknown, indent = 2): Promise<void> {
+  await assertThere(projectPath)
+  await atomicWriteJson(file, data, indent)
+}
+
+/** Fails when the project folder is not where it was opened. */
+export async function assertThere(projectPath: string): Promise<void> {
+  if (!(await pathExists(manifestPath(projectPath)))) throw new Error(tMain('main.errProjectGone', { path: projectPath }))
+}
 
 const contentDir = (projectPath: string): string => join(projectPath, CONTENT_DIRNAME)
 const documentPath = (projectPath: string, nodeId: string): string =>
@@ -138,11 +152,30 @@ export async function createProject(
   }
 }
 
+const NODE_TYPES: unknown[] = ['folder', 'document', 'canvas']
+
+/**
+ * Check nodes read from a file. What is only missing is filled in; a node that
+ * cannot be told is an error, leaving it out would lose a chapter.
+ */
+function checkNodes(nodes: unknown[]): void {
+  for (const raw of nodes) {
+    const node = raw as Partial<TreeNode> | null
+    if (!node || typeof node !== 'object' || typeof node.id !== 'string' || !NODE_TYPES.includes(node.type)) {
+      throw new Error(tMain('main.errCorruptTree'))
+    }
+    if (typeof node.title !== 'string') node.title = ''
+    if (typeof node.synopsis !== 'string') delete node.synopsis
+    if (!Array.isArray(node.children)) node.children = []
+    checkNodes(node.children)
+  }
+}
+
 /** Read and validate the project manifest. */
 export async function readManifest(projectPath: string): Promise<ProjectManifest> {
   const file = manifestPath(projectPath)
   if (!(await pathExists(file))) {
-    throw new Error(tMain('main.errNotProject'))
+    throw new Error(tMain((await pathExists(projectPath)) ? 'main.errNotProject' : 'main.errFolderNotFound'))
   }
 
   const manifest = await readJson<ProjectManifest>(file).catch((error: unknown) => {
@@ -162,6 +195,11 @@ export async function readManifest(projectPath: string): Promise<ProjectManifest
   if (!Array.isArray(manifest.trash)) {
     manifest.trash = []
   }
+  checkNodes(manifest.tree)
+  if (manifest.trash.some((item) => !item || typeof item !== 'object')) throw new Error(tMain('main.errCorruptTree'))
+  checkNodes(manifest.trash.map((item) => item.node))
+  if (typeof manifest.title !== 'string') manifest.title = basename(projectPath, PROJECT_EXTENSION)
+  if (!manifest.settings || typeof manifest.settings !== 'object') manifest.settings = { ...DEFAULT_PROJECT_SETTINGS }
 
   return manifest
 }
@@ -172,7 +210,7 @@ export async function writeManifest(
   manifest: ProjectManifest
 ): Promise<ProjectManifest> {
   const updated: ProjectManifest = { ...manifest, updatedAt: new Date().toISOString() }
-  await atomicWriteJson(manifestPath(projectPath), updated)
+  await writeInProject(projectPath, manifestPath(projectPath), updated)
   return updated
 }
 
@@ -192,7 +230,7 @@ export async function writeDocument(
   nodeId: string,
   content: DocumentContent
 ): Promise<void> {
-  await atomicWriteJson(documentPath(projectPath, nodeId), content)
+  await writeInProject(projectPath, documentPath(projectPath, nodeId), content)
 }
 
 /** Delete a document's content file (e.g. when the node is removed). */
@@ -216,7 +254,7 @@ export async function readNote(projectPath: string, nodeId: string): Promise<str
 
 /** Write a chapter note. */
 export async function writeNote(projectPath: string, nodeId: string, text: string): Promise<void> {
-  await atomicWriteJson(notePath(projectPath, nodeId), text)
+  await writeInProject(projectPath, notePath(projectPath, nodeId), text)
 }
 
 /** Delete a chapter note (when the node is removed). */
@@ -259,7 +297,7 @@ export async function writeCanvas(
   if (!Array.isArray(items) || items.length > MAX_CANVAS_ITEMS) throw new Error('Canvas is too large')
   const data: CanvasDoc = { version: CANVAS_VERSION, items: sanitizeItems(items) }
   // Unindented: a drawing is thousands of values nobody reads as text.
-  await atomicWriteJson(canvasPath(projectPath, nodeId), data, 0)
+  await writeInProject(projectPath, canvasPath(projectPath, nodeId), data, 0)
 }
 
 /** Delete a canvas file (when the node is removed). */
@@ -308,7 +346,7 @@ export async function readCards(projectPath: string): Promise<ProjectCards> {
 
 /** Write the story cards. */
 export async function writeCards(projectPath: string, cards: unknown): Promise<void> {
-  await atomicWriteJson(cardsPath(projectPath), sanitizeCards(cards))
+  await writeInProject(projectPath, cardsPath(projectPath), sanitizeCards(cards))
 }
 
 /** Delete the cards of folders that are removed for good. */
@@ -354,7 +392,7 @@ export async function writeChat(
   workId: string,
   messages: unknown[]
 ): Promise<void> {
-  await atomicWriteJson(chatPath(projectPath, workId), messages)
+  await writeInProject(projectPath, chatPath(projectPath, workId), messages)
 }
 
 /** Delete the conversation of a work (when its folder is removed). */
@@ -379,7 +417,7 @@ export async function writeSummaries(
   projectPath: string,
   summaries: Record<string, string>
 ): Promise<void> {
-  await atomicWriteJson(summariesPath(projectPath), summaries)
+  await writeInProject(projectPath, summariesPath(projectPath), summaries)
 }
 
 /** Read the assistant's settings: attached chapters and instructions. */
@@ -398,5 +436,5 @@ export async function writeChatContext(
   projectPath: string,
   context: ProjectChatContext
 ): Promise<void> {
-  await atomicWriteJson(chatContextPath(projectPath), sanitizeChatContext(context))
+  await writeInProject(projectPath, chatContextPath(projectPath), sanitizeChatContext(context))
 }

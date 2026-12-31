@@ -98,13 +98,24 @@ test('which copies are outdated', () => {
   assert.ok(lastDay.every((id) => !gone.has(id)))
   assert.deepEqual(twoDays.map((id) => gone.has(id)), [false, true, true])
   const weeks = old.filter((id) => !gone.has(id)).length
-  assert.ok(weeks >= 9 && weeks <= 10, `${weeks} weekly copies of 60 days`)
-  assert.deepEqual([manual, ancient, restore, oldRestore].map((id) => gone.has(id)), [false, true, false, true])
+  // Days that have copies count: 3 are above, 28 more, then one of each week.
+  assert.ok(weeks >= 32 && weeks <= 37, `${weeks} copies of 60 days`)
+  assert.deepEqual([manual, ancient, restore, oldRestore].map((id) => gone.has(id)), [false, false, false, false])
   // What is left stays left: another round takes nothing.
   assert.deepEqual(outdatedCopies(copies.filter((c) => !gone.has(c.id)), now), [])
+  for (let i = 0; i < 5; i++) add(24 * 10 + i, 'outside')
+  assert.ok(outdatedCopies(copies, now).includes(oldRestore), 'over a month old, with five newer')
   // A project not opened for years keeps its last copies.
   const dormant = copies.slice(0, 5).map((c) => ({ ...c, createdAt: '2020-01-01T00:00:00Z' }))
   assert.deepEqual(outdatedCopies(dormant, now), [])
+  // The clock jumps two years ahead: the copies are thinned out, not gone.
+  const daily = Array.from({ length: 180 }, (_, i) => {
+    const createdAt = new Date(now - i * 86_400_000).toISOString()
+    return { id: createdAt.replace(/\D/g, ''), createdAt, reason: 'close' as const, documentCount: 1 }
+  })
+  const left = daily.length - outdatedCopies(daily, now + 730 * 86_400_000).length
+  assert.equal(left, daily.length - outdatedCopies(daily, now).length)
+  assert.ok(left > 50, `${left} left`)
 })
 
 test('restore brings the copy back and keeps what was there before', async () => {
@@ -137,6 +148,40 @@ test('a chapter damaged in the copy: the other place has it, or the present text
   assert.deepEqual((await restoreSnapshot(project, first.id, places)).damaged, ['One'])
   assert.equal(read('a'), doc('a3'))
   assert.equal(read('b'), doc('b1'))
+})
+
+test('notes and cards are checked too, and project.json is taken from the place that has it whole', async () => {
+  const { project, places } = make()
+  const note = path.join(project, 'notes', 'a.json')
+  const cards = path.join(project, 'cards.json')
+  const put = (file: string, text: string): void => {
+    fs.rmSync(file, { force: true })
+    fs.writeFileSync(file, text)
+  }
+  fs.mkdirSync(path.dirname(note))
+  put(note, '"note 1"')
+  put(cards, '{"cards":[1]}')
+  const first = (await createSnapshot(project, 'open', places))!
+  put(note, '"note 2"')
+  put(cards, '{"cards":[2]}')
+  for (const file of ['project.json', 'notes/a.json']) fs.writeFileSync(inCopy(places[0], first.id, file), 'null')
+  assert.deepEqual((await restoreSnapshot(project, first.id, places)).damaged, [])
+  assert.equal(fs.readFileSync(note, 'utf8'), '"note 1"')
+  put(note, '"note 2"')
+  put(cards, '{"cards":[2]}')
+  for (const place of places) for (const file of ['cards.json', 'notes/a.json']) put(inCopy(place, first.id, file), '{"cut')
+  assert.deepEqual((await restoreSnapshot(project, first.id, places)).damaged.sort(), ['Cards', 'One'])
+  assert.equal(fs.readFileSync(note, 'utf8'), '"note 2"')
+  assert.equal(fs.readFileSync(cards, 'utf8'), '{"cards":[2]}')
+})
+
+test('a copy that failed halfway leaves nothing', async () => {
+  const { project, places } = make()
+  fs.rmSync(path.join(project, 'images', 'p.png'))
+  // A folder where a picture should be cannot be linked or copied.
+  fs.mkdirSync(path.join(project, 'images', 'p.png'))
+  await assert.rejects(createSnapshot(project, 'interval', places))
+  assert.deepEqual(fs.readdirSync(places[0]).filter((name) => /^\d/.test(name)), [])
 })
 
 test('a copy with a damaged project.json changes nothing', async () => {

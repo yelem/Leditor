@@ -58,10 +58,21 @@ async function allPlacesOf(projectPath: string): Promise<BackupPlaces> {
 }
 
 /** Snapshot under the project lock: never copy files mid-mutation. */
-export async function lockedSnapshot(projectPath: string, reason: BackupReason): Promise<BackupInfo | null> {
-  const places = await placesOf(projectPath)
-  return withLock(projectPath, () => createSnapshot(projectPath, reason, places))
+export function lockedSnapshot(projectPath: string, reason: BackupReason): Promise<BackupInfo | null> {
+  const made = placesOf(projectPath).then((places) =>
+    withLock(projectPath, () => createSnapshot(projectPath, reason, places))
+  )
+  const ended = made.then(
+    () => undefined,
+    () => undefined
+  )
+  underWay.add(ended)
+  void ended.then(() => underWay.delete(ended))
+  return made
 }
+
+/** Copies being made now. */
+const underWay = new Set<Promise<void>>()
 
 /** What the renderer was offered to recover, by key. */
 let offered = new Map<string, CopiesOf>()
@@ -223,23 +234,19 @@ export function registerBackupIpc(getWindow: () => BrowserWindow | null): void {
 }
 
 /**
- * Snapshot of the current project on app quit (if enabled in settings).
+ * Snapshot of the current project on app quit (if enabled in settings), and the
+ * end of the copies being made: a project may have been closed just before.
  * Bounded by a timeout: quitting must not hang on a long backup of a large
  * project (slow disk, antivirus) — that would delay process shutdown.
  */
-export async function snapshotOnQuitIfNeeded(timeoutMs = 4000): Promise<void> {
+export async function snapshotOnQuitIfNeeded(timeoutMs = 8000): Promise<void> {
   const path = currentProjectPath
-  if (!path) return
   currentProjectPath = null
-  try {
-    const { backup } = await getSettings()
-    if (!backup.onClose) return
-    const snapshot = lockedSnapshot(path, 'close')
-    await Promise.race([
-      snapshot,
-      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))
-    ])
-  } catch {
-    /* backup errors on quit are ignored */
-  }
+  // Backup errors on quit are ignored.
+  const { backup } = await getSettings()
+  if (path && backup.onClose) void lockedSnapshot(path, 'close').catch(() => undefined)
+  await Promise.race([
+    Promise.all(underWay),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))
+  ])
 }

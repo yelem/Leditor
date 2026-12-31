@@ -99,7 +99,6 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
           ),
     [open, sought, chapters]
   )
-  const size = sought.query.length
 
   // The rendered text of each chapter, read when first needed: anew for other chapters.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,9 +119,9 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
         }
         texts.set(hit.chapter, text)
       }
-      return text && pageRange(text, hit.at, size)
+      return text && pageRange(text, hit.at, hit.to - hit.from)
     },
-    [texts, chapters, scrollRef, size]
+    [texts, chapters, scrollRef]
   )
 
   const bringToView = useCallback(
@@ -256,8 +255,10 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
 
   const working = useRef(false)
   /** Write changed chapters, if they are still what is shown. */
-  const change = async (changes: Step['changes']): Promise<boolean> => {
+  const change = async (changes: Step['changes'], keep = false): Promise<boolean> => {
     if (!projectPath || changes.length === 0) return false
+    // Undo is here only while the view is open: a copy of the book stays.
+    if (keep) await window.api.backup.snapshot(projectPath, 'replace').catch(() => null)
     const now = await Promise.all(changes.map((c) => read(c.id)))
     if (changes.some((c, i) => !now[i]?.eq(c.before))) {
       onStale()
@@ -299,7 +300,7 @@ export function useCombinedFind({ projectPath, chapters, scrollRef, read, onChan
       })
       // On to the next one, past what was put in: it may hold the same word.
       if (!all) goal.current = { chapter: chosen[0].chapter, at: chosen[0].at + replacement.length }
-      if (await change(changes)) {
+      if (await change(changes, all && changes.length > 1)) {
         setSteps((s) => [...s, { count: chosen.length, changes }])
         setReplacedFor(sought)
       } else goal.current = null

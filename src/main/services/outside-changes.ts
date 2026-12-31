@@ -16,14 +16,16 @@ interface Known {
   hash: string
 }
 
-const known = new Map<string, Known>()
+/** null: there was no such file. */
+const known = new Map<string, Known | null>()
 
-async function look(file: string): Promise<Known | null> {
+/** null when there is no such file, undefined when it cannot be told. */
+async function look(file: string): Promise<Known | null | undefined> {
   try {
     const { mtimeMs, size } = await fs.stat(file)
     return { mtimeMs, size, hash: createHash('sha256').update(await fs.readFile(file)).digest('hex') }
-  } catch {
-    return null
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? null : undefined
   }
 }
 
@@ -31,8 +33,11 @@ async function look(file: string): Promise<Known | null> {
 export async function noteRead(file: string): Promise<void> {
   if (known.has(file)) return
   const now = await look(file)
-  if (now) known.set(file, now)
+  if (now !== undefined) known.set(file, now)
 }
+
+/** The program itself wrote or deleted this file by another way. */
+export const forgetFile = (file: string): void => void known.delete(file)
 
 /** The files of a project were replaced by the program itself. */
 export function forgetFiles(projectPath: string): void {
@@ -41,12 +46,15 @@ export function forgetFiles(projectPath: string): void {
 
 async function changed(file: string): Promise<boolean> {
   const was = known.get(file)
-  if (!was) return false
+  if (was === undefined) return false
   const stat = await fs.stat(file).catch(() => null)
-  if (!stat || (stat.mtimeMs === was.mtimeMs && stat.size === was.size)) return false
+  if (!stat) return false
+  // It was not there: whatever is there now is another program's.
+  if (was === null) return true
+  if (stat.mtimeMs === was.mtimeMs && stat.size === was.size) return false
   // Only touched, as cloud clients do, is not changed.
   const now = await look(file)
-  return now !== null && now.hash !== was.hash
+  return !!now && now.hash !== was.hash
 }
 
 /**
@@ -61,7 +69,7 @@ export async function writeOver(file: string, keep: () => Promise<unknown>, writ
   }
   await write()
   const now = await look(file)
-  if (now) known.set(file, now)
+  if (now !== undefined) known.set(file, now)
   else known.delete(file)
   return other
 }

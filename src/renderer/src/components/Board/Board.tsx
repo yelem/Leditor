@@ -5,6 +5,7 @@ import { LANGUAGE_LOCALES } from '@shared/i18n'
 import { findNode, indexTree, isDescendant } from '@renderer/lib/tree'
 import { useT } from '@renderer/lib/i18n'
 import { NODE_DRAG } from '@renderer/lib/chapter-drag'
+import { registerKeeper } from '@renderer/lib/flush-registry'
 import { useDragScroll } from '@renderer/lib/drag-scroll'
 import './board.css'
 import { Icon } from '@renderer/components/common/Icon'
@@ -78,7 +79,13 @@ export function Board(): JSX.Element {
   // The board is closed or the project left with the text still being typed.
   const leave = useRef(() => undefined as void)
   leave.current = () => commitEdit()
-  useEffect(() => () => leave.current(), [])
+  useEffect(() => {
+    const off = registerKeeper(() => leave.current())
+    return () => {
+      off()
+      leave.current()
+    }
+  }, [])
   const commitEdit = (): void => {
     const id = editing
     if (!id) return

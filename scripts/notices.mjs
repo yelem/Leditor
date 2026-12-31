@@ -1,5 +1,6 @@
 // npm run notices: writes THIRD-PARTY-NOTICES.txt, the licences of everything
 // the app and the site contain. Run it when the dependencies change.
+// With --check it writes nothing and fails when the file is out of date.
 import { execSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -27,10 +28,13 @@ for (const dir of dirs) {
 const parts = [...texts].map(([text, names]) => [[...new Set(names)].sort().join(', '), text])
 parts.sort(([a], [b]) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1))
 const line = '-'.repeat(78)
-writeFileSync(
-  join(root, 'THIRD-PARTY-NOTICES.txt'),
-  `Leditor is made with the work of others. Their licences follow.\nElectron and Chromium come with their own: LICENSE.electron.txt and LICENSES.chromium.html.\n\n${parts
+const target = join(root, 'THIRD-PARTY-NOTICES.txt')
+const made = `Leditor is made with the work of others. Their licences follow.\nElectron and Chromium come with their own: LICENSE.electron.txt and LICENSES.chromium.html.\n\n${parts
     .map(([names, text]) => `${line}\n${names}\n${line}\n\n${text.trim()}\n`)
     .join('\n')}`
-)
+if (!process.argv.includes('--check')) writeFileSync(target, made)
+else if (readFileSync(target, 'utf8').replace(/\r\n/g, '\n') !== made) {
+  console.error('THIRD-PARTY-NOTICES.txt is out of date: npm run notices')
+  process.exit(1)
+}
 console.log(`${dirs.length} packages, ${parts.length} licence texts`)

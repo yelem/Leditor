@@ -139,8 +139,6 @@ const ALLOW = [
   ['row-icons', '.chat__field-row svg'],
   // The marker and the small arrow to its colors are one split button.
   ['row-icons', '.fmt__marker svg'],
-  // The search is a card over the text.
-  ['overlap', '.find, .find *'],
   // The options of the search sit inside its field.
   ['row-heights', '.find__input'],
   // Effort levels: a name with a one-line explanation under it, by design.
@@ -728,6 +726,12 @@ const STATES = [
         await wait(300)
         await audit(`chapters-side-by-side-${n}`, null)
       }
+      // The search in a pane this narrow.
+      await page.keyboard.press('Control+KeyH')
+      await page.locator('.find__input').first().fill('а')
+      await wait(400)
+      await audit('find-narrow', null)
+      await page.keyboard.press('Escape')
       await page.keyboard.press('Control+KeyW')
       await page.keyboard.press('Control+KeyW')
     }

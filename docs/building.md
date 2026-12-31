@@ -57,7 +57,8 @@ App icons are generated from code: `npm run icons` rebuilds
 
 ## Notices
 
-`npm run notices` writes `THIRD-PARTY-NOTICES.txt` again. Run it when the dependencies change.
+`npm run notices` writes `THIRD-PARTY-NOTICES.txt` again. Run it when the dependencies change:
+`npm test` fails while the file is out of date.
 
 ## Tech stack
 

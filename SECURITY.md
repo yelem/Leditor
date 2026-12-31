@@ -1,6 +1,6 @@
 # Security
 
-Only the latest version gets fixes. Leditor updates itself, so most people have it.
+Only the latest version gets fixes.
 
 **Please do not describe a vulnerability in a public issue.** Report it
 [privately on GitHub](https://github.com/yelem/Leditor/security/advisories/new). Say what

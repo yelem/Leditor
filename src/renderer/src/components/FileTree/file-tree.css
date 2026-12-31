@@ -23,6 +23,11 @@
   color: var(--accent);
 }
 
+/* On the grey of the selection the accent alone is hard to read. */
+:root[data-theme='light'] .tree__row.is-open.is-selected .tree__label {
+  color: color-mix(in srgb, var(--accent) 80%, black);
+}
+
 .tree__root,
 .tree__children {
   list-style: none;
@@ -295,7 +300,9 @@
   cursor: pointer;
 }
 
-.ctx__item:hover {
+.ctx__item:hover,
+.ctx__item:focus {
+  outline: none;
   background: var(--bg-hover);
 }
 
@@ -303,7 +310,8 @@
   color: var(--danger);
 }
 
-.ctx__item--danger:hover {
+.ctx__item--danger:hover,
+.ctx__item--danger:focus {
   background: var(--danger-soft);
 }
 

@@ -6,6 +6,7 @@ import { detectEncoding } from '../../src/renderer/src/lib/import/encoding'
 import { finishChapter } from '../../src/renderer/src/lib/import/finish'
 import { type Block, blockText, heading, paragraph } from '../../src/renderer/src/lib/import/model'
 import { type ChapterNode, chapterTree, isServicePage, outline } from '../../src/renderer/src/lib/import/split'
+import { parseMarkdown } from '../../src/renderer/src/lib/import/markdown'
 import { parseText } from '../../src/renderer/src/lib/import/text'
 import { buildImportTree, cleanTitle } from '../../src/main/domain/import-tree'
 
@@ -34,6 +35,23 @@ test('titles are found by their words, whatever they look like', () => {
     "Розділ п'ятий", 'Chapter 5', 'CHAPTER TWENTY-ONE', 'Chapter One: The Road', 'Пролог', 'Эпилог. Много лет спустя', 'Первая глава', 'Глава № 4'
   ]) {
     assert.equal(split([p('Начало.'), p('Ещё.'), p(title), p('Текст.')]), `before, ${title}`)
+  }
+})
+
+test('titles in the other languages of the program', () => {
+  for (const title of [
+    'Capítulo primero', 'CAPÍTULO SEGUNDO', 'Capítulo veintiuno', 'Capítulo treinta y dos', 'Capítulo Um', 'Capítulo Vinte e três', 'Capitolo primo',
+    'Capitolo ventuno', 'Erstes Kapitel', 'Kapitel eins', 'Kapitel Einundzwanzig', 'Zwölftes Kapitel', 'Rozdział pierwszy', 'Rozdział dwudziesty pierwszy',
+    'Rozdział trzeci', 'Chapitre premier', 'Chapitre deux', 'Chapitre vingt et un', 'Premier chapitre', 'First Chapter',
+    'PRÓLOGO', 'Epílogo', 'Prolog', 'Épilogue', 'Vorwort', '第一章', '第十二章　旅立ち', '第3話', '第三章：归来', '序章', 'エピローグ'
+  ]) {
+    assert.equal(split([p('Start.'), p('More.'), p(title), p('Text.')]), `before, ${title.replace('　', ' ')}`)
+  }
+  for (const [part, chapter] of [['Primera parte', 'Capítulo 1'], ['Erster Teil', 'Erstes Kapitel'], ['Première partie', 'Chapitre premier'], ['Część druga', 'Rozdział szósty'], ['第一部', '第一章']]) {
+    assert.equal(split([p(part), p(chapter), p(LONG), p(chapter), p(LONG)]), `${part}(${chapter}, ${chapter})`)
+  }
+  for (const text of ['第一章を書き終えた。', 'Capítulo por capítulo, siguió leyendo', 'Kapitel für Kapitel las er weiter', 'Prologen satt still', 'Rozdział po rozdziale czytał dalej']) {
+    assert.equal(split([p('Start.'), p(text), p('Text.')]), '')
   }
 })
 
@@ -122,6 +140,38 @@ test('encodings are told apart', () => {
     assert.equal(detectEncoding(wide), 'utf-16le')
   }
   assert.equal(detectEncoding(encode('The café was déjà vu, naïve and rosé all day long, said Zoë.', 'windows-1252')), 'windows-1252')
+})
+
+test('encodings of the other languages', () => {
+  const texts: Array<[string, string]> = [
+    ['windows-1250', 'Był późny wieczór, a mgła wciąż wisiała nad łąką.'],
+    ['windows-1250', 'Kůň stál u řeky a čekal. Večer přišel dříve.'],
+    ['windows-1250', 'Hodnik je bio dug, a šuma već tamna. Došla je kući noću.'],
+    ['windows-1250', 'Az erdő fölött hűvös őszi köd úszott, és a kút mellett ült.'],
+    ['windows-1253', 'Το βράδυ ήρθε νωρίς και η ομίχλη έμεινε πάνω από τους αγρούς. Ο άνεμος σταμάτησε.'],
+    ['windows-1254', 'Akşam erken çöktü, sis tarlaların üstünde asılı kaldı. Işığı söndürdü, dışarı çıktı.'],
+    ['windows-1252', 'Où est passée la forêt ? À côté du château, là-bas, très loin. Ça va.'],
+    ['windows-1252', 'Es war spät, die Straße lag müde da, und über den Dächern hing Nebel.'],
+    ['windows-1252', 'La niña volvió al anochecer. ¿Quién está ahí? Él no contestó.'],
+    ['windows-1252', 'A manhã não chegou; o coração batia. É só o começo, disse a irmã.'],
+    ['windows-1252', 'La città era già buia, perché la nebbia salì più in alto. È così.'],
+    ['windows-1251', 'Туман поднялся над лугом, и вечер пришёл раньше обычного. Она вышла из дома.']
+  ]
+  for (const [encoding, text] of texts) {
+    const bytes = encode(text, encoding)
+    assert.equal(detectEncoding(bytes), encoding, text)
+  }
+})
+
+test('Markdown: footnotes and struck-out text', () => {
+  const md = 'One word[^1] and more[^b], ~~old *text*~~ new. Not[^x] a note.\n\n[^1]: Yes\n[^b]: First line\n  second line.\n\n    Another paragraph.\n\nThe end ~~ here.\n'
+  const file = parseMarkdown('t', new TextEncoder().encode(md))
+  assert.deepEqual(file.blocks.map((b) => blockText(b)), ['One word and more, old text new. Not[^x] a note.', 'The end ~~ here.'])
+  assert.deepEqual([...file.notes].map(([id, blocks]) => [id, ...blocks.map((b) => blockText(b))]), [['1', 'Yes'], ['b', 'First line second line.', 'Another paragraph.']])
+  const refs = file.blocks[0].content!.flatMap((n) => n.marks?.filter((m) => m.type === 'noteRef').map((m) => m.attrs?.id) ?? [])
+  assert.deepEqual(refs, ['1', 'b'])
+  const struck = file.blocks[0].content!.filter((n) => n.marks?.some((m) => m.type === 'strike')).map((n) => n.text)
+  assert.deepEqual(struck, ['old ', 'text'])
 })
 
 test('a text cut to a fixed width gets its paragraphs back', () => {

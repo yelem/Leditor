@@ -11,7 +11,7 @@
 
 import { promises as fs } from 'node:fs'
 import type { DocumentContent, ProseMirrorNode } from '@shared/project-types'
-import { findAll } from '@shared/document-text'
+import { asWritten, findAll } from '@shared/document-text'
 import type { ProjectSearchResult, SearchDocResult } from '@shared/search-types'
 import { documentFilePath, readDocument } from './storage'
 
@@ -91,18 +91,19 @@ export async function searchProject(
     const text = await documentText(projectPath, docId).catch(() => null)
     if (!text) continue
     const doc: SearchDocResult = { docId, total: 0, hits: [] }
-    for (const idx of findAll(text, query, caseSensitive)) {
+    const sought = asWritten(query, text)
+    for (const idx of findAll(text, sought, caseSensitive)) {
       if (doc.hits.length < MAX_HITS_PER_DOC && listed < MAX_HITS_TOTAL) {
         const start = Math.max(0, idx - CONTEXT)
-        const end = Math.min(text.length, idx + query.length + CONTEXT)
+        const end = Math.min(text.length, idx + sought.length + CONTEXT)
         doc.hits.push({
           index: doc.total,
           before:
             (start > 0 ? '…' : '') +
             slice(text, start, idx).trimStart(),
-          match: slice(text, idx, idx + query.length),
+          match: slice(text, idx, idx + sought.length),
           after:
-            slice(text, idx + query.length, end).trimEnd() +
+            slice(text, idx + sought.length, end).trimEnd() +
             (end < text.length ? '…' : '')
         })
         listed++

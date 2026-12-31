@@ -39,7 +39,7 @@ export function StartScreen(): JSX.Element {
       const paths = recent.map((p) => p.path)
       if (paths.length === 0) return
       void window.api.project.reachable(paths).then((found) => {
-        if (!stale) setMissing(new Set(paths.filter((_, i) => !found[i])))
+        if (!stale) setMissing(new Set(paths.filter((_, i) => found[i] === 'gone' || found[i] === 'away')))
       })
     }
     check()

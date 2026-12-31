@@ -1,6 +1,6 @@
 /**
- * Which encoding a text file is in. Old Russian and Ukrainian texts come in
- * half a dozen of them, and a file does not say which.
+ * Which encoding a text file is in. Old texts come in
+ * a dozen of them, and a file does not say which.
  */
 
 export const TEXT_ENCODINGS = [
@@ -53,6 +53,56 @@ function cyrillicScore(text: string): number {
   return score
 }
 
+/** The same for Greek, whose small letters have the same bytes as Cyrillic ones. */
+function greekScore(text: string): number {
+  let score = 0
+  let prev = ''
+  for (const ch of text) {
+    const lower = /[α-ωά-ώ]/.test(ch)
+    const upper = !lower && /[Α-ΩΆ-Ώ]/.test(ch)
+    // This one stands only at the end of a word.
+    if (lower && prev === 'ς') score -= 3
+    if (lower) score += /[αοιετσνηυρ]/.test(ch) ? 2 : 1
+    else if (upper) score += prev ? -2 : 1
+    else if (ch > '\u007f' && !/[«»„“”‘’—–…·\u00a0]/.test(ch)) score -= 3
+    prev = lower || upper ? ch : ''
+  }
+  return score
+}
+
+/** Letters beyond a to z, by language, and the encoding such texts were saved in. */
+const LATIN: Array<[TextEncodingName, string]> = [
+  ['windows-1252', 'äöüß'],
+  ['windows-1252', 'àâæçéèêëîïôœùûüÿ'],
+  ['windows-1252', 'áéíñóúü¿¡ªº'],
+  ['windows-1252', 'áâãàçéêíóôõúüªº'],
+  ['windows-1252', 'àèéìíîòóù'],
+  ['windows-1252', 'åäöæøéü'],
+  ['windows-1252', 'áðéíóúýþæö'],
+  ['windows-1250', 'ąćęłńóśźż'],
+  ['windows-1250', 'áčďéěíňóřšťúůýžäľĺŕôö'],
+  ['windows-1250', 'čćđšž'],
+  ['windows-1250', 'áéíóöőúüű'],
+  ['windows-1250', 'ăâîşţ'],
+  ['windows-1254', 'çğıöşüâîû']
+]
+
+/** Whichever turns the most of the bytes into the letters of one language. */
+function latinEncoding(sample: Uint8Array): TextEncodingName {
+  let best: TextEncodingName = 'windows-1252'
+  let bestScore = 0
+  for (const [encoding, letters] of LATIN) {
+    const text = new TextDecoder(encoding).decode(sample).toLowerCase()
+    let score = 0
+    for (const ch of text) if (ch > '\u007f' && letters.includes(ch)) score++
+    if (score > bestScore) {
+      best = encoding
+      bestScore = score
+    }
+  }
+  return best
+}
+
 export function detectEncoding(bytes: Uint8Array): TextEncodingName {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le'
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be'
@@ -75,14 +125,19 @@ export function detectEncoding(bytes: Uint8Array): TextEncodingName {
   // Accented letters stand among Latin ones; Cyrillic words are all high bytes.
   let high = 0
   let inRow = 0
+  let plain = 0
   for (let i = 0; i < sample.length; i++) {
-    if (sample[i] < 0x80) continue
+    if (sample[i] < 0x80) {
+      if (/[a-z]/i.test(String.fromCharCode(sample[i]))) plain++
+      continue
+    }
     high++
     if (sample[i - 1] >= 0x80 || sample[i + 1] >= 0x80) inRow++
   }
-  if (inRow < high * 0.5) return 'windows-1252'
-  let best: TextEncodingName = 'windows-1251'
-  let bestScore = -Infinity
+  // In Polish or Czech two of them often meet, still with plain letters around.
+  if (inRow < high * 0.5 || (inRow < high * 0.75 && plain > high * 2)) return latinEncoding(sample)
+  let best: TextEncodingName = 'windows-1253'
+  let bestScore = greekScore(new TextDecoder(best).decode(sample))
   for (const name of CYRILLIC) {
     const score = cyrillicScore(new TextDecoder(name).decode(sample))
     if (score > bestScore) {

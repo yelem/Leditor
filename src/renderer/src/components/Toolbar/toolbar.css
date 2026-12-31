@@ -165,7 +165,9 @@ body.is-pointer-down .titlebar-strip {
   cursor: pointer;
 }
 
-.toolbar__menu-item:hover {
+.toolbar__menu-item:hover,
+.toolbar__menu-item:focus {
+  outline: none;
   background: var(--bg-hover);
 }
 

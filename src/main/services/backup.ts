@@ -251,6 +251,8 @@ async function writeCopy(
   await atomicWriteJson(join(dir, 'meta.json'), meta)
 }
 
+const removeCopy = (dir: string): Promise<void> => fs.rm(dir, { recursive: true, force: true })
+
 /**
  * Copy the project to all its places. A place whose newest copy already holds
  * the same is left alone, unless the user asked for the copy or a restore is
@@ -291,7 +293,11 @@ export async function createSnapshot(
       const copies = await copiesIn(place)
       const last = copies[0]
       if (!asked && last?.files && sameFiles(last.files, current)) continue
-      await writeCopy(projectPath, place, id, about, copies.find((c) => c.files))
+      await writeCopy(projectPath, place, id, about, copies.find((c) => c.files)).catch(async (error: unknown) => {
+        // Half a copy only takes room, which may be what was missing.
+        await removeCopy(join(place, id)).catch(() => undefined)
+        throw error
+      })
       made = true
       if (place !== join(projectPath, BACKUPS_DIRNAME)) {
         await atomicWriteJson(join(place, ORIGIN_FILENAME), { projectPath, title: manifest.title })
@@ -348,35 +354,44 @@ export async function listSnapshots(places: BackupPlaces): Promise<BackupInfo[]>
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-/** This many newest copies stay however old they are. */
+/** This many newest copies stay however old they are, and of those made before a restore and the like. */
 const ALWAYS_KEPT = 5
+const DAYS_KEPT = 31
+const WEEKS_KEPT = 52
 
 /**
  * Which copies are no longer needed: all of the last 24 hours stay, then the
  * last of each day for a month and of each week for a year. A copy made by the
- * user is never one of them; one made before a restore, or of a file
- * changed by another program, stays for a month.
+ * user is never one of them; one made before a restore or a replacement, or of
+ * a file changed by another program, stays for a month.
+ *
+ * Only days and weeks that have copies count. By the calendar, a computer clock
+ * set a year ahead would make every copy too old at once.
  */
 export function outdatedCopies(copies: BackupInfo[], now: number): string[] {
   const outdated: string[] = []
-  const taken = new Set<string>()
+  const days = new Set<number>()
+  const weeks = new Set<number>()
+  let apart = 0
   const automatic = copies.filter((c) => c.reason !== 'manual').sort((a, b) => (a.id < b.id ? 1 : -1))
   automatic.forEach((copy, i) => {
     const time = Date.parse(copy.createdAt)
     const age = now - time
     // An unreadable time, or one ahead of the clock, says nothing about age.
     if (i < ALWAYS_KEPT || !(age > DAY)) return
-    if (copy.reason === 'pre-restore' || copy.reason === 'outside') {
-      if (age > 30 * DAY) outdated.push(copy.id)
+    if (copy.reason === 'pre-restore' || copy.reason === 'outside' || copy.reason === 'replace') {
+      if (++apart > ALWAYS_KEPT && age > 30 * DAY) outdated.push(copy.id)
       return
     }
     const day = new Date(time)
     day.setHours(12, 0, 0, 0)
     const dayNumber = Math.floor(day.getTime() / DAY)
     // Day 0 was a Thursday: weeks begin on Monday.
-    const period = age <= 31 * DAY ? `day ${dayNumber}` : `week ${Math.floor((dayNumber + 3) / 7)}`
-    if (age > 366 * DAY || taken.has(period)) outdated.push(copy.id)
-    else taken.add(period)
+    const weekNumber = Math.floor((dayNumber + 3) / 7)
+    if (days.has(dayNumber)) outdated.push(copy.id)
+    else if (days.size < DAYS_KEPT) days.add(dayNumber)
+    else if (weeks.has(weekNumber) || weeks.size >= WEEKS_KEPT) outdated.push(copy.id)
+    else weeks.add(weekNumber)
   })
   return outdated
 }
@@ -384,16 +399,14 @@ export function outdatedCopies(copies: BackupInfo[], now: number): string[] {
 /** Delete the copies no longer needed, and what is left of interrupted ones. */
 async function rotate(place: string): Promise<void> {
   const all = await copiesIn(place)
-  for (const id of outdatedCopies(all, Date.now())) {
-    await fs.rm(join(place, id), { recursive: true, force: true })
-  }
+  for (const id of outdatedCopies(all, Date.now())) await removeCopy(join(place, id))
   // Only those older than an hour: a fresh one may be a copy being written now.
   const complete = new Set(all.map((c) => c.id))
   for (const name of await namesIn(place)) {
     if (complete.has(name) || !BACKUP_ID_PATTERN.test(name)) continue
     const stat = await fs.stat(join(place, name)).catch(() => null)
     if (stat && Date.now() - stat.mtimeMs > HOUR) {
-      await fs.rm(join(place, name), { recursive: true, force: true })
+      await removeCopy(join(place, name))
     }
   }
 }
@@ -401,7 +414,7 @@ async function rotate(place: string): Promise<void> {
 /** Delete one copy, wherever it is. */
 export async function deleteSnapshot(places: BackupPlaces, id: string): Promise<void> {
   safeBackupId(id)
-  for (const place of places) await fs.rm(join(place, id), { recursive: true, force: true })
+  for (const place of places) await removeCopy(join(place, id))
 }
 
 /** The folder of a finished copy, from the first place that has it. */
@@ -414,64 +427,88 @@ async function findCopy(places: BackupPlaces, id: string): Promise<string> {
   throw new Error(tMain('main.errSnapshotMissing'))
 }
 
-/** A chapter of a copy; null when it is not there or is damaged. */
-async function chapterIn(dir: string, nodeId: string, files?: Record<string, string>): Promise<Uint8Array | null> {
-  const file = documentFilePath(dir, nodeId)
-  const name = `${CONTENT_DIRNAME}/${basename(file)}`
+/** A written file of a copy or a project; null when it is not there or is damaged. */
+async function fileIn(dir: string, name: string, files?: Record<string, string>): Promise<Uint8Array | null> {
   try {
-    const data = await fs.readFile(file)
-    if (files?.[name] && files[name] !== hashOf(name, data)) return null
-    const doc = JSON.parse(new TextDecoder().decode(data)) as DocumentContent
-    return doc?.type === 'doc' ? data : null
+    const data = await fs.readFile(join(dir, name))
+    if (files?.[name]) return files[name] === hashOf(name, data) ? data : null
+    JSON.parse(new TextDecoder().decode(data))
+    return data
   } catch {
     return null
   }
 }
 
-/** Titles of the chapters of a tree, by id. */
-function chapterTitles(nodes: TreeNode[], titles = new Map<string, string>()): Map<string, string> {
+const chapterFile = (nodeId: string): string => `${CONTENT_DIRNAME}/${basename(documentFilePath('', nodeId))}`
+
+/** A chapter of a copy; null when it is not there or is damaged. */
+async function chapterIn(dir: string, nodeId: string, files?: Record<string, string>): Promise<Uint8Array | null> {
+  const data = await fileIn(dir, chapterFile(nodeId), files)
+  if (!data) return null
+  const doc = JSON.parse(new TextDecoder().decode(data)) as DocumentContent | null
+  return doc?.type === 'doc' ? data : null
+}
+
+/** Titles of the chapters and canvases of a tree, by id. */
+function titlesOf(nodes: TreeNode[], titles = new Map<string, string>()): Map<string, string> {
   for (const node of nodes) {
-    if (node.type === 'document') titles.set(node.id, node.title)
-    chapterTitles(node.children, titles)
+    if (node.type !== 'folder') titles.set(node.id, node.title)
+    titlesOf(node.children, titles)
   }
   return titles
 }
 
 /**
- * Put a copy together in an empty folder `dest`, everything checked. A chapter
- * the copy does not have whole is looked for in the other places and then
- * taken from `current` (the project as it is). Returns the titles of those.
+ * Put a copy together in an empty folder `dest`, everything checked. A file the
+ * copy does not have whole is looked for in the other places and then taken
+ * from `current` (the project as it is). Returns the titles of those.
  */
 async function assemble(places: BackupPlaces, id: string, dest: string, current: string | null): Promise<string[]> {
-  const src = await findCopy(places, id)
-  const manifest = await readManifest(src)
-  const files = (await readMeta(src))?.files
-  const damaged: string[] = []
-  for (const sub of WRITTEN_DIRS) {
-    const names = await namesIn(join(src, sub))
-    // Made before there were notes or canvases: it says nothing about them.
-    if (names.length === 0 && !files && sub !== CONTENT_DIRNAME) continue
-    await fs.mkdir(join(dest, sub), { recursive: true })
-    for (const name of names) await fs.cp(join(src, sub, name), join(dest, sub, name), { recursive: true })
+  const first = await findCopy(places, id)
+  const copies: { dir: string; files?: Record<string, string> }[] = []
+  for (const dir of [first, ...places.map((place) => join(place, id)).filter((d) => d !== first)]) {
+    const meta = await readMeta(dir)
+    if (meta) copies.push({ dir, files: meta.files })
   }
-  const titles = chapterTitles([...manifest.tree, ...manifest.trash.map((item) => item.node)])
-  for (const [nodeId, title] of titles) {
-    if (await chapterIn(src, nodeId, files)) continue
+  /** The first whole file of this name; false: only the present one, or none. */
+  const take = async (name: string, read: typeof fileIn): Promise<boolean> => {
     let whole: Uint8Array | null = null
-    for (const place of places) {
-      const dir = join(place, id)
-      whole ??= dir === src ? null : await chapterIn(dir, nodeId, (await readMeta(dir))?.files)
-    }
-    if (!whole) {
-      damaged.push(title)
-      whole = current ? await chapterIn(current, nodeId) : null
-    }
-    if (whole) await writeSynced(documentFilePath(dest, nodeId), whole)
+    for (const copy of copies) whole ??= await read(copy.dir, name, copy.files)
+    const found = whole !== null
+    whole ??= current ? await read(current, name) : null
+    if (whole) await writeSynced(join(dest, name), whole)
+    return found
   }
-  for (const name of WRITTEN_FILES) {
-    if (await pathExists(join(src, name))) await fs.copyFile(join(src, name), join(dest, name))
+  // One place may have project.json damaged. In none whole: read, to tell why.
+  let src = first
+  for (const { dir, files } of [...copies].reverse()) if (await fileIn(dir, MANIFEST_FILENAME, files)) src = dir
+  const manifest = await readManifest(src)
+  const files = copies.find((c) => c.files)?.files
+
+  const names = new Set([...Object.keys(files ?? {}), ...(await writtenFiles(src))])
+  for (const sub of WRITTEN_DIRS) {
+    // Made before there were notes or canvases: it says nothing about them.
+    const says = files || sub === CONTENT_DIRNAME || [...names].some((name) => name.startsWith(`${sub}/`))
+    if (says) await fs.mkdir(join(dest, sub), { recursive: true })
   }
-  return damaged
+  const titles = titlesOf([...manifest.tree, ...manifest.trash.map((item) => item.node)])
+  const chapters = collectDocumentIds([...manifest.tree, ...manifest.trash.map((item) => item.node)])
+  const damaged = new Set<string>()
+  for (const nodeId of chapters) {
+    const name = chapterFile(nodeId)
+    names.delete(name)
+    if (!(await take(name, (dir, _name, known) => chapterIn(dir, nodeId, known)))) damaged.add(titles.get(nodeId) ?? '')
+  }
+  names.delete(MANIFEST_FILENAME)
+  await writeSynced(join(dest, MANIFEST_FILENAME), await fs.readFile(join(src, MANIFEST_FILENAME)))
+  for (const name of names) {
+    if (await take(name, fileIn)) continue
+    // A chapter that is in no tree is nobody's loss.
+    const title = titles.get(basename(name, '.json'))
+    if (title !== undefined) damaged.add(title)
+    else if (name === CARDS_FILENAME) damaged.add(tMain('canvas.cards'))
+  }
+  return [...damaged]
 }
 
 /** While a restore replaces files, the replaced ones are in `.restore-…/old`. */
@@ -551,7 +588,7 @@ export async function chapterVersions(
   places: BackupPlaces,
   nodeId: string
 ): Promise<ChapterVersion[]> {
-  const name = `${CONTENT_DIRNAME}/${basename(documentFilePath('', nodeId))}`
+  const name = chapterFile(nodeId)
   const now = await readIfThere(documentFilePath(projectPath, nodeId)).catch(() => null)
   let last = now ? hashOf(name, now) : ''
   const versions: ChapterVersion[] = []

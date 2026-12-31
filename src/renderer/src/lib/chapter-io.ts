@@ -43,7 +43,7 @@ export const chaptersUnsaved = queue.unsaved
 export const chaptersFailing = queue.failing
 
 /** Told about every write of a chapter, retries included. */
-export const onChapterWritten = (fn: () => void): (() => void) => queue.subscribe(fn)
+export const onChapterWritten = (fn: (key: string, ok: boolean, error?: unknown) => void): (() => void) => queue.subscribe(fn)
 
 /** The files are about to be replaced from a backup: no retry may touch them. */
 export const takeUnwritten = queue.take

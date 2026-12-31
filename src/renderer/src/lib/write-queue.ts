@@ -25,15 +25,15 @@ export interface WriteQueue<T> {
   take: () => Map<string, T>
   /** Undo `take`: write it after all, unless there is something newer. */
   putBack: (values: Map<string, T>) => void
-  /** Called with a key whenever its file was written or a write failed. */
-  subscribe: (fn: (key: string, ok: boolean) => void) => () => void
+  /** Called with a key whenever its file was written or a write failed, and why. */
+  subscribe: (fn: (key: string, ok: boolean, error?: unknown) => void) => () => void
 }
 
 export function createWriteQueue<T>(write: (key: string, value: T) => Promise<void>): WriteQueue<T> {
   const values = new Map<string, T>()
   const writes = new Map<string, Promise<void>>()
   const failed = new Set<string>()
-  const listeners = new Set<(key: string, ok: boolean) => void>()
+  const listeners = new Set<(key: string, ok: boolean, error?: unknown) => void>()
   let timer: ReturnType<typeof setTimeout> | null = null
 
   const run = (key: string): Promise<void> => {
@@ -49,7 +49,7 @@ export function createWriteQueue<T>(write: (key: string, value: T) => Promise<vo
           failed.add(key)
           timer ??= setTimeout(() => void retry(), RETRY_MS)
         }
-        listeners.forEach((fn) => fn(key, false))
+        listeners.forEach((fn) => fn(key, false, err))
         throw err
       }
       failed.delete(key)

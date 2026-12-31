@@ -14,6 +14,8 @@ interface FindFieldsProps extends FindOptions {
   onPrev: () => void
   onReplace: (replacement: string) => void
   onReplaceAll: (replacement: string) => void
+  /** Ctrl+Z in the fields: true when a replacement was undone. */
+  onUndo?: () => boolean
   onClose: () => void
   /** The cursor goes to the field again with each new call. */
   call: FindCall
@@ -40,6 +42,7 @@ export function FindFields({
   onPrev,
   onReplace,
   onReplaceAll,
+  onUndo,
   onClose,
   call,
   onEnter,
@@ -84,7 +87,14 @@ export function FindFields({
 
   return (
     <div className="find-place">
-      <div className="find" role="search">
+      <div
+        className="find"
+        role="search"
+        onKeyDown={(e) => {
+          const undo = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ'
+          if (undo && onUndo?.()) e.preventDefault()
+        }}
+      >
         <div className="find__field">
           <input
             ref={queryRef}

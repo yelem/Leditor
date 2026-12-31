@@ -125,6 +125,7 @@ export function ChatPanel(): JSX.Element {
   const activeDocId = canvasId ? null : lastDocId
   const docVersion = useDocVersion()
   const { settings } = useSettings()
+  const { openDialog } = useUi()
 
   const [includeDoc, setIncludeDoc] = useState(true)
   // The conversation, other chapters and instructions belong to the work the
@@ -374,6 +375,17 @@ export function ChatPanel(): JSX.Element {
           <span className="chat__ctx-size" title={t('chat.ctxSizeTitle')}>
             {t('chat.ctxChars', { n: ctxChars.toLocaleString() })}
           </span>
+          <button
+            type="button"
+            className={`chat__instr${hasInstructions ? ' is-on' : ''}`}
+            onClick={() => setDialog('instructions')}
+            disabled={!chatContext.ready}
+            title={t('ctx.instructions')}
+            aria-label={t('ctx.instructions')}
+            aria-haspopup="dialog"
+          >
+            <Icon name="pencil" size={14} />
+          </button>
         </div>
         <div className="chat__context-row">
           <label className={`chat__chip${includeDoc ? ' is-on' : ''}`}>
@@ -415,17 +427,6 @@ export function ChatPanel(): JSX.Element {
               {t('chat.stopGen', genProgress)}
             </button>
           )}
-          <button
-            type="button"
-            className={`chat__instr${hasInstructions ? ' is-on' : ''}`}
-            onClick={() => setDialog('instructions')}
-            disabled={!chatContext.ready}
-            title={t('ctx.instructions')}
-            aria-label={t('ctx.instructions')}
-            aria-haspopup="dialog"
-          >
-            <Icon name="pencil" size={14} />
-          </button>
         </div>
       </div>
 
@@ -434,7 +435,10 @@ export function ChatPanel(): JSX.Element {
           <div className="chat__empty">{t('chat.openProject')}</div>
         ) : !activeProfile ? (
           <div className="chat__empty">
-            {t('chat.noProfile')}
+            <p>{t('chat.noProfile')}</p>
+            <button type="button" className="btn chat__setup" onClick={() => openDialog('settings-ai')}>
+              {t('chat.configureAi')}
+            </button>
           </div>
         ) : !chatReady && messages.length === 0 ? null : messages.length === 0 ? (
           <div className="chat__empty">
@@ -495,7 +499,7 @@ export function ChatPanel(): JSX.Element {
               <Icon name="trash" size={14} />
             </button>
             <ModelPicker />
-            <EffortPicker />
+            {activeProfile && <EffortPicker />}
             <span className="chat__field-spacer" />
             {streaming ? (
               <button
@@ -648,7 +652,7 @@ function EffortPicker(): JSX.Element {
  * The AI profile in use, switchable where the message is written (as chat
  * panels in code editors do): a menu of the profiles and a way to settings.
  */
-function ModelPicker(): JSX.Element {
+function ModelPicker(): JSX.Element | null {
   const t = useT()
   const { settings, patch } = useSettings()
   const { openDialog } = useUi()
@@ -657,6 +661,8 @@ function ModelPicker(): JSX.Element {
   const { ai } = settings
   const active = ai.profiles.find((p) => p.id === ai.activeProfileId)
   useDismiss(open, setOpen, ref)
+  // Nothing to choose from: the empty chat has the button to the settings.
+  if (ai.profiles.length === 0) return null
 
   return (
     <div className="chat__model" ref={ref}>
@@ -666,10 +672,10 @@ function ModelPicker(): JSX.Element {
         title={active ? `${t('chat.model')}: ${active.name}` : t('chat.configureAi')}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => (ai.profiles.length > 0 ? setOpen((o) => !o) : openDialog('settings-ai'))}
+        onClick={() => setOpen((o) => !o)}
       >
         <span className="chat__model-name">{active ? active.name : t('chat.configureAi')}</span>
-        {ai.profiles.length > 0 && <Icon name="chevronDown" size={12} />}
+        <Icon name="chevronDown" size={12} />
       </button>
       {open && (
         <ul className="chat__model-menu" role="menu">

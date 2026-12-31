@@ -5,6 +5,13 @@
   container: combined / inline-size;
 }
 
+.combined__failed {
+  margin: 0 0 1em;
+  font-family: var(--ui-font);
+  font-size: 14px;
+  color: var(--danger);
+}
+
 .combined__body {
   position: relative;
   display: flex;

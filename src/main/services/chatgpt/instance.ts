@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import type { JWTVerifyGetKey } from 'jose'
 import { tMain } from '../../i18n'
 import { getSettings } from '../settings'
+import { canKeepSecrets } from '../secure-storage'
 import { AUTHORIZE_URL } from './constants'
 import { type Discovery, fetchDiscovery, remoteKeySet } from './oauth'
 import { ChatGptSessions } from './session'
@@ -19,7 +20,7 @@ const keySets = new Map<string, JWTVerifyGetKey>()
 
 export function initChatGpt(): void {
   const store = new CredentialStore(join(app.getPath('userData'), 'chatgpt-auth.bin'), {
-    available: () => safeStorage.isEncryptionAvailable(),
+    available: canKeepSecrets,
     encrypt: (plain) => safeStorage.encryptString(plain),
     decrypt: (data) => safeStorage.decryptString(data)
   })

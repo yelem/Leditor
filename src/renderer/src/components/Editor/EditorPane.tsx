@@ -9,6 +9,7 @@ import {
 import { useProject, useSettings, useUi } from '@renderer/store'
 import { findNodeTitle } from '@renderer/lib/tree'
 import { registerFlusher } from '@renderer/lib/flush-registry'
+import { takesFocus } from '@renderer/lib/focus-chapter'
 import { type ChapterEdit, chaptersFailing, chaptersUnsaved, onChapterWritten, readChapter, writeChapter } from '@renderer/lib/chapter-io'
 import type { Pane } from '@renderer/store/panes'
 import { useT } from '@renderer/lib/i18n'
@@ -337,6 +338,7 @@ export function EditorPane({ pane, active, split, last, zoom, onZoom, onEditor }
         loadedDocIdRef.current = chapterId
         setLoadedDocId(chapterId)
         updateDocCount(editor)
+        if (takesFocus(chapterId)) editor.view.focus()
         // Restore unfinished suggestions from the document.
         setSuggestions(collectSuggestions(editor, reasonsRef.current))
       })

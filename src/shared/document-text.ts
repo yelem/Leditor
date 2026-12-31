@@ -35,12 +35,12 @@ export function documentToText(content: DocumentContent, original = false): stri
 }
 
 /**
- * A text as it is searched: without the difference of case (unless asked for)
- * and of straight and curly apostrophes. Always of the same length, so places
- * in it are places in the text.
+ * A text as it is searched: without the difference of case (unless asked for),
+ * of straight and curly apostrophes and of the kinds of space. Always of the
+ * same length, so places in it are places in the text.
  */
 export function searchable(text: string, caseSensitive: boolean): string {
-  let out = text.replace(/[’ʼ]/g, "'")
+  let out = text.replace(/[’‘ʼ]/g, "'").replace(/[\u00a0\u202f]/g, ' ')
   if (caseSensitive) return out
   // The Turkish İ becomes two characters in lower case.
   out = out.replace(/İ/g, 'i')
@@ -52,23 +52,35 @@ export function searchable(text: string, caseSensitive: boolean): string {
   })
 }
 
+/** What is typed plainly also finds what the program or the author put instead. */
+const plainSigns = (s: string): string => s.replace(/[“”„«»]/g, '"').replace(/[—–‑]/g, '-')
+
 /**
- * Places of the query in a text, none over another. Unless asked for exactly,
- * "е" also finds "ё", as most texts are typed without it; "ё" finds only itself.
+ * The query as the text has it: "..." stands for "…", unless there are three
+ * full stops in the text. The places found are of its length.
+ */
+export const asWritten = (query: string, text: string): string =>
+  text.includes('...') ? query : query.replace(/\.\.\./g, '…')
+
+/**
+ * Places of the query in a text, none over another. A straight quote also finds
+ * the typographic ones and a hyphen the dashes, and, unless asked for exactly,
+ * "е" also finds "ё", as most texts are typed without it; "ё", “ and — find only
+ * themselves.
  */
 export function findAll(text: string, query: string, exact: boolean, accept?: (at: number) => boolean): number[] {
   const hay = searchable(text, exact)
   const needle = searchable(query, exact)
   if (!needle) return []
-  const fold = (s: string): string => (exact ? s : s.replace(/ё/g, 'е'))
+  const fold = (s: string): string => plainSigns(exact ? s : s.replace(/ё/g, 'е'))
   const foldedHay = fold(hay)
   const foldedNeedle = fold(needle)
-  const yo = exact ? [] : [...needle.matchAll(/ё/g)].map((m) => m.index)
+  const strict = [...needle.matchAll(/[ё“”„«»—–‑]/g)].map((m) => m.index)
   const places: number[] = []
   let at = foldedHay.indexOf(foldedNeedle)
   while (at !== -1) {
     const start = at
-    const fits = yo.every((i) => hay[start + i] === 'ё') && (!accept || accept(start))
+    const fits = strict.every((i) => hay[start + i] === needle[i]) && (!accept || accept(start))
     if (fits) places.push(at)
     at = foldedHay.indexOf(foldedNeedle, at + (fits ? needle.length : 1))
   }

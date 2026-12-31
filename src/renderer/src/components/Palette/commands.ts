@@ -38,14 +38,17 @@ const KEY_LABELS: Record<string, string> = {
   Slash: '/',
   PageUp: 'PgUp',
   PageDown: 'PgDn',
-  Enter: 'Enter'
+  Enter: 'Enter',
+  Equal: '+',
+  Minus: '−'
 }
 
 /** Human-readable shortcut, e.g. "Ctrl+Shift+F" or "⌘⇧F". */
 export function formatShortcut(s: Shortcut): string {
   const key = KEY_LABELS[s.code] ?? s.code.replace(/^Key|^Digit/, '')
   if (IS_MAC) return `⌘${s.alt ? '⌥' : ''}${s.shift ? '⇧' : ''}${key}`
-  return ['Ctrl', s.alt ? 'Alt' : '', s.shift ? 'Shift' : '', key].filter(Boolean).join('+')
+  const ctrl = document.documentElement.lang === 'de' ? 'Strg' : 'Ctrl'
+  return [ctrl, s.alt ? 'Alt' : '', s.shift ? 'Shift' : '', key].filter(Boolean).join('+')
 }
 
 /** Whether a key event is this shortcut. */

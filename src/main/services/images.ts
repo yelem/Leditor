@@ -17,6 +17,7 @@ import {
   type SavedImage
 } from '@shared/image-types'
 import { projectByImageKey } from './allowed-paths'
+import { assertThere } from './storage'
 import { tMain } from '../i18n'
 
 /** Pixel size from a PNG or JPEG header; null when it is neither. */
@@ -82,6 +83,7 @@ export async function saveImage(projectPath: string, bytes: unknown): Promise<Sa
     await fs.access(target)
   } catch {
     // Same atomic pattern as the JSON files: temp file + rename.
+    await assertThere(projectPath)
     await fs.mkdir(dir, { recursive: true })
     const tmp = join(dir, `.${file}.${randomUUID()}.tmp`)
     try {

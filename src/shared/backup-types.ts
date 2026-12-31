@@ -2,7 +2,7 @@
 
 import type { ProjectManifest } from './project-types'
 
-export type BackupReason = 'open' | 'close' | 'interval' | 'manual' | 'pre-restore' | 'outside'
+export type BackupReason = 'open' | 'close' | 'interval' | 'manual' | 'pre-restore' | 'outside' | 'replace'
 
 /** One project snapshot (folder backups/<id>/). */
 export interface BackupInfo {
@@ -19,7 +19,7 @@ export interface BackupInfo {
 /** What a restore led to. */
 export interface RestoreResult {
   manifest: ProjectManifest
-  /** Titles of chapters that are damaged in the copy and were not restored. */
+  /** What is damaged in the copy and was not restored, by title. */
   damaged: string[]
 }
 

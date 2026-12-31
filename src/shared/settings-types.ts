@@ -25,7 +25,7 @@ export const ACCENT_PALETTE: Record<
   Record<Theme, { accent: string; hover: string; contrast: string }>
 > = {
   amber: {
-    light: { accent: '#a9763a', hover: '#946531', contrast: '#ffffff' },
+    light: { accent: '#93652e', hover: '#7f5626', contrast: '#ffffff' },
     dark: { accent: '#d6a05f', hover: '#e3b074', contrast: '#1c1c1c' }
   },
   purple: {
@@ -37,7 +37,7 @@ export const ACCENT_PALETTE: Record<
     dark: { accent: '#4f8ff7', hover: '#6aa1f8', contrast: '#ffffff' }
   },
   green: {
-    light: { accent: '#2e8a57', hover: '#26774a', contrast: '#ffffff' },
+    light: { accent: '#287a4c', hover: '#206840', contrast: '#ffffff' },
     dark: { accent: '#4caf7a', hover: '#5fbe8a', contrast: '#1c1c1c' }
   },
   rose: {

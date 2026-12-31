@@ -227,7 +227,7 @@ function ExportCard({
     setExisting([])
     try {
       // Export reads chapters from disk: write the last edits there first.
-      await flushAll()
+      if (!(await flushAll())) throw new Error(t('editor.errNotWritten'))
       const result = await window.api.export.run(projectPath, {
         format,
         granularity: 'current',

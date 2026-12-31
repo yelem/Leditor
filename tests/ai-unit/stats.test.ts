@@ -101,6 +101,7 @@ test('sortChapters: recent first, then the rest in tree order; longest first', (
 
 test('recordSave: per-chapter activity, old logs and pruning', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leditor-stats-'))
+  fs.writeFileSync(path.join(dir, 'project.json'), '{}')
   try {
     // A log from before per-chapter history: read without docs, kept intact.
     fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify({ version: 1, days: { '2026-01-01': day(5) } }))
@@ -155,6 +156,7 @@ test('days of some chapters are added up, others are left out', () => {
 
 test('characters: counted by saves, estimated for the days before', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leditor-stats-'))
+  fs.writeFileSync(path.join(dir, 'project.json'), '{}')
   try {
     const old = { version: 1, days: { '2026-12-16': day(100, 3), '2026-12-17': day(10, 1) }, docs: {} }
     fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify(old))

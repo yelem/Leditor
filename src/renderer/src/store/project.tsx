@@ -21,9 +21,11 @@ import {
   without,
   writeRecent
 } from '@renderer/lib/recent-projects'
-import { flushAll } from '@renderer/lib/flush-registry'
-import { putBackUnwritten, takeUnwritten } from '@renderer/lib/chapter-io'
-import { putBackNotes, takeUnwrittenNotes } from '@renderer/lib/note-io'
+import { flushAll, flushToLeave, registerFlusher } from '@renderer/lib/flush-registry'
+import { focusChapter } from '@renderer/lib/focus-chapter'
+import { onChapterWritten, takeUnwritten } from '@renderer/lib/chapter-io'
+import { takeUnwrittenNotes } from '@renderer/lib/note-io'
+import { onSynopsisWritten, writeSynopsis } from '@renderer/lib/synopsis-io'
 import {
   type PaneLayout,
   activePane,
@@ -100,8 +102,6 @@ interface ProjectContextValue extends ProjectState {
   openFromCanvas: (docId: string) => void
   /** Drop the way back to the canvas. */
   forgetReturnCanvas: () => void
-  /** Save the manifest to disk and update the state. */
-  saveManifest: (manifest: ProjectManifest) => Promise<void>
   /** Change the project's writing-area settings (saved to project.json). */
   updateSettings: (partial: Partial<ProjectSettings>) => Promise<void>
   clearError: () => void
@@ -126,7 +126,7 @@ interface ProjectContextValue extends ProjectState {
   emptyTrash: () => Promise<void>
   moveTreeNodes: (nodeIds: string[], newParentId: string | null, index: number) => Promise<void>
   duplicateTreeNode: (nodeId: string) => Promise<string | null>
-  /** Restore the project from a snapshot (with a protective copy of the current state). */
+  /** Restore the project from a snapshot (with a protective copy of the current state); rejects when it was not. */
   restoreBackup: (id: string) => Promise<void>
   /** Make a new project out of a copy of a lost one. False: cancelled. */
   recoverProject: (key: string, id: string) => Promise<boolean>
@@ -150,7 +150,7 @@ export const NEW_NODE_TITLE = {
   canvas: 'tree.newCanvas'
 } as const satisfies Record<NodeType, string>
 
-const LAST_PROJECT_KEY = 'book-editor.lastProjectPath'
+export const LAST_PROJECT_KEY = 'book-editor.lastProjectPath'
 const lastCanvasKey = (projectPath: string): string => `book-editor.lastCanvas:${projectPath}`
 const panesKey = (projectPath: string): string => `book-editor.panes:${projectPath}`
 
@@ -187,6 +187,21 @@ const firstChapter = (tree: TreeNode[]): string | null => {
   return null
 }
 
+/** Changes of the project under way: it is not left before they end. */
+const underWay = new Set<Promise<unknown>>()
+function change<T>(work: Promise<T>): Promise<T> {
+  underWay.add(work)
+  const done = (): void => void underWay.delete(work)
+  work.then(done, done)
+  return work
+}
+registerFlusher(async () => {
+  await Promise.allSettled([...underWay])
+})
+
+const withSynopsis = (nodes: TreeNode[], id: string, synopsis: string): TreeNode[] =>
+  nodes.map((n) => (n.id === id ? { ...n, synopsis } : { ...n, children: withSynopsis(n.children, id, synopsis) }))
+
 /** The center shows one thing: every other view gives way. */
 const CENTER_CLEAR = { combinedScope: null, boardScope: null, canvasId: null } as const
 
@@ -207,13 +222,32 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const [recent, setRecent] = useState(readRecent)
   const [older] = useState(openedBefore)
   useEffect(() => writeRecent(recent), [recent])
-  // The list is new: it begins with what earlier versions opened and is still there.
+  // The list is new: it begins with what earlier versions opened, except what is deleted.
   useEffect(() => {
     if (older.length === 0) return
     void window.api.project
       .reachable(older.map((p) => p.path))
-      .then((found) => setRecent((list) => withOlder(list, older.filter((_, i) => found[i]))))
+      .then((found) => setRecent((list) => withOlder(list, older.filter((_, i) => found[i] !== 'gone'))))
   }, [older])
+  /** Change the state, unless another project is open by now. */
+  const inProject = useCallback(
+    (path: string, next: (s: ProjectState) => ProjectState) => setState((s) => (s.projectPath === path ? next(s) : s)),
+    []
+  )
+  useEffect(() => {
+    onSynopsisWritten((path, manifest) => inProject(path, (s) => ({ ...s, manifest })))
+    // Told once, not at every attempt to write again.
+    let told = ''
+    return onChapterWritten((_key, ok, err) => {
+      const error = ok ? '' : errorMessage(err)
+      if (error && error !== told) setState((s) => ({ ...s, error }))
+      if (!error && told) setState((s) => (s.error === told ? { ...s, error: null } : s))
+      told = error
+    })
+  }, [inProject])
+  /** Counts the projects asked for: the answer to an earlier request is not shown. */
+  const asked = useRef(0)
+
   const forgetProject = useCallback((path: string) => setRecent((list) => without(list, path)), [])
   // Kept out of the main context value: it changes on every autosave and only
   // the chat panel cares. Inside the main value it re-rendered the whole app.
@@ -229,6 +263,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
 
   const applyOpened = useCallback(
     (result: { projectPath: string; manifest: ProjectManifest }) => {
+      asked.current++
       // Straight from another project: it gets its copy on closing too.
       const left = stateRef.current.projectPath
       if (left && left !== result.projectPath) void window.api.backup.projectClosing(left).catch(reportBackupError)
@@ -273,16 +308,18 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     const lastPath = localStorage.getItem(LAST_PROJECT_KEY)
     if (!lastPath) return
     let cancelled = false
+    const request = ++asked.current
+    const stale = (): boolean => cancelled || request !== asked.current
     setState((s) => ({ ...s, busy: true }))
     window.api.project
       .openPath(lastPath)
       .then((result) => {
-        if (!cancelled) applyOpened(result)
+        if (!stale()) applyOpened(result)
       })
       .catch((err: unknown) => {
         // Not forgotten: its disk may only be out of reach for now.
         const error = tGlobal('project.notOpened', { path: lastPath, reason: errorMessage(err) })
-        if (!cancelled) setState((s) => ({ ...s, busy: false, restoring: false, error }))
+        if (!stale()) setState((s) => ({ ...s, busy: false, restoring: false, error }))
       })
     return () => {
       cancelled = true
@@ -291,7 +328,7 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
 
   // Another project, or none, only once everything of this one is written.
   const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
-    if (!stateRef.current.projectPath || (await flushAll())) return true
+    if (!stateRef.current.projectPath || (await flushToLeave())) return true
     setState((s) => ({ ...s, busy: false, error: tGlobal('editor.errUnsaved') }))
     return false
   }, [])
@@ -305,7 +342,10 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         applyOpened(result)
         // Straight to writing.
         const first = firstChapter(result.manifest.tree)
-        if (first) setState((s) => ({ ...s, layout: singlePane(first) }))
+        if (first) {
+          focusChapter(first)
+          setState((s) => ({ ...s, layout: singlePane(first) }))
+        }
       }
       else setState((s) => ({ ...s, busy: false }))
     } catch (err) {
@@ -328,12 +368,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
   const openProjectByPath = useCallback(
     async (path: string) => {
       if (!(await saveBeforeLeaving())) return
+      const request = ++asked.current
       setState((s) => ({ ...s, busy: true, error: null }))
       try {
-        applyOpened(await window.api.project.openPath(path))
+        const result = await window.api.project.openPath(path)
+        if (request === asked.current) applyOpened(result)
       } catch (err) {
+        if (request !== asked.current) return
         const error = tGlobal('project.notOpened', { path, reason: errorMessage(err) })
-        setState((s) => ({ ...s, busy: false, error }))
+        setState((s) => ({ ...s, busy: false, restoring: false, error }))
       }
     },
     [applyOpened, saveBeforeLeaving]
@@ -378,40 +421,41 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     // Not waited for: the banner tells when the copy could not be made.
     if (path) void window.api.backup.projectClosing(path).catch(reportBackupError)
     localStorage.removeItem(LAST_PROJECT_KEY)
+    asked.current++
     setState(INITIAL_STATE)
   }, [reportBackupError, saveBeforeLeaving])
 
   const restoreBackup = useCallback(async (id: string): Promise<void> => {
     const path = stateRef.current.projectPath
     if (!path) return
+    const { layout, canvasId } = stateRef.current
+    const leave = async (): Promise<void> => {
+      if (!(await flushAll())) throw new Error(tGlobal('editor.errNotWritten'))
+    }
+    await leave()
     try {
-      // Reset the active document and flush pending autosaves BEFORE the
-      // restore — otherwise the editor's debounce timer could fire after the
-      // files are replaced and overwrite the restored state with old content.
+      // The chapters are closed first: what is on the screen would be written
+      // over the restored files.
       setState((s) => ({ ...s, layout: singlePane(null), canvasId: null }))
-      await flushAll()
-      // Text that could not be written must not land on the restored files,
-      // nor be lost when nothing was restored.
-      const chapters = takeUnwritten()
-      const notes = takeUnwrittenNotes()
-      const { manifest, damaged } = await window.api.backup.restore(path, id).catch((err: unknown) => {
-        putBackUnwritten(chapters)
-        putBackNotes(notes)
-        throw err
-      })
-      setState((s) => ({
+      await leave()
+      const { manifest, damaged } = await change(window.api.backup.restore(path, id))
+      takeUnwritten()
+      takeUnwrittenNotes()
+      const has = (node: string): boolean => findNode(manifest.tree, node) !== null
+      inProject(path, (s) => ({
         ...s,
         manifest,
-        layout: singlePane(null),
-        canvasId: null,
+        layout: dropMissing(layout, has),
+        canvasId: canvasId && has(canvasId) ? canvasId : null,
         returnCanvasId: null,
         restoreCount: s.restoreCount + 1,
         error: damagedNote(damaged)
       }))
     } catch (err) {
-      setState((s) => ({ ...s, error: errorMessage(err) }))
+      inProject(path, (s) => ({ ...s, layout, canvasId }))
+      throw err
     }
-  }, [])
+  }, [inProject])
 
   const recoverProject = useCallback(
     async (key: string, id: string): Promise<boolean> => {
@@ -512,40 +556,40 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     setState((s) => ({ ...s, boardScope: null }))
   }, [])
 
-  const setSynopsis = useCallback(async (nodeId: string, synopsis: string): Promise<void> => {
-    const path = stateRef.current.projectPath
-    if (!path) return
-    try {
-      const manifest = await window.api.tree.setSynopsis(path, nodeId, synopsis)
-      setState((s) => ({ ...s, manifest }))
-    } catch (err) {
-      setState((s) => ({ ...s, error: errorMessage(err) }))
-    }
-  }, [])
+  const setSynopsis = useCallback(
+    async (nodeId: string, synopsis: string): Promise<void> => {
+      const path = stateRef.current.projectPath
+      if (!path) return
+      inProject(path, (s) =>
+        s.manifest ? { ...s, manifest: { ...s.manifest, tree: withSynopsis(s.manifest.tree, nodeId, synopsis.trim()) } } : s
+      )
+      // Kept and tried again when it fails.
+      await writeSynopsis(path, nodeId, synopsis).catch((err: unknown) =>
+        setState((s) => ({ ...s, error: errorMessage(err) }))
+      )
+    },
+    [inProject]
+  )
 
   const closeCombined = useCallback(() => {
     setState((s) => ({ ...s, combinedScope: null }))
   }, [])
 
-  const saveManifest = useCallback(async (manifest: ProjectManifest) => {
-    const path = stateRef.current.projectPath
-    if (!path) return
-    setState((s) => ({ ...s, manifest }))
-    try {
-      const saved = await window.api.project.save(path, manifest)
-      setState((s) => ({ ...s, manifest: saved }))
-    } catch (err) {
-      setState((s) => ({ ...s, error: errorMessage(err) }))
-    }
-  }, [])
-
   const updateSettings = useCallback(
     async (partial: Partial<ProjectSettings>): Promise<void> => {
-      const current = stateRef.current.manifest
-      if (!current) return
-      await saveManifest({ ...current, settings: { ...current.settings, ...partial } })
+      const path = stateRef.current.projectPath
+      if (!path) return
+      inProject(path, (s) =>
+        s.manifest ? { ...s, manifest: { ...s.manifest, settings: { ...s.manifest.settings, ...partial } } } : s
+      )
+      try {
+        const manifest = await change(window.api.project.saveSettings(path, partial))
+        inProject(path, (s) => ({ ...s, manifest }))
+      } catch (err) {
+        setState((s) => ({ ...s, error: errorMessage(err) }))
+      }
     },
-    [saveManifest]
+    [inProject]
   )
 
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), [])
@@ -563,14 +607,9 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       if (!path) return null
       try {
         const title = tGlobal(NEW_NODE_TITLE[type])
-        const { manifest, nodeId } = await window.api.tree.create(
-          path,
-          parentId,
-          type,
-          title,
-          index
-        )
-        setState((s) => ({
+        const { manifest, nodeId } = await change(window.api.tree.create(path, parentId, type, title, index))
+        if (stateRef.current.projectPath !== path) return null
+        inProject(path, (s) => ({
           ...s,
           manifest,
           // A new chapter takes the place of an open canvas.
@@ -585,23 +624,23 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         return null
       }
     },
-    [openCanvas]
+    [inProject, openCanvas]
   )
 
   const renameTreeNode = useCallback(async (nodeId: string, title: string): Promise<void> => {
     const path = stateRef.current.projectPath
     if (!path) return
     try {
-      const manifest = await window.api.tree.rename(path, nodeId, title)
-      setState((s) => ({ ...s, manifest }))
+      const manifest = await change(window.api.tree.rename(path, nodeId, title))
+      inProject(path, (s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
-  }, [])
+  }, [inProject])
 
   // An open chapter may be in the trash now: its pane closes.
-  const applyTreeManifest = useCallback((manifest: ProjectManifest): void => {
-    setState((s) => {
+  const applyTreeManifest = useCallback((path: string, manifest: ProjectManifest): void => {
+    inProject(path, (s) => {
       const canvas = (id: string | null): string | null =>
         id && findNode(manifest.tree, id) ? id : null
       return {
@@ -612,14 +651,14 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
         returnCanvasId: canvas(s.returnCanvasId)
       }
     })
-  }, [])
+  }, [inProject])
 
   const trashNodes = useCallback(
     async (nodeIds: string[]): Promise<void> => {
       const path = stateRef.current.projectPath
       if (!path || nodeIds.length === 0) return
       try {
-        applyTreeManifest(await window.api.trash.move(path, nodeIds))
+        applyTreeManifest(path, await change(window.api.trash.move(path, nodeIds)))
       } catch (err) {
         setState((s) => ({ ...s, error: errorMessage(err) }))
       }
@@ -631,12 +670,12 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     const path = stateRef.current.projectPath
     if (!path) return
     try {
-      const manifest = await window.api.trash.restore(path, nodeId)
-      setState((s) => ({ ...s, manifest }))
+      const manifest = await change(window.api.trash.restore(path, nodeId))
+      inProject(path, (s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
-  }, [])
+  }, [inProject])
 
   const deleteFromTrash = useCallback(async (nodeId: string): Promise<void> => {
     const path = stateRef.current.projectPath
@@ -644,27 +683,27 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     try {
       // Cards of a folder go with it: the last edits must be in the file
       // before, and what is left of them is read again after.
-      await flushAll()
-      const manifest = await window.api.trash.delete(path, nodeId)
+      if (!(await flushAll())) throw new Error(tGlobal('editor.errNotWritten'))
+      const manifest = await change(window.api.trash.delete(path, nodeId))
       reloadCards(path)
-      setState((s) => ({ ...s, manifest }))
+      inProject(path, (s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
-  }, [])
+  }, [inProject])
 
   const emptyTrash = useCallback(async (): Promise<void> => {
     const path = stateRef.current.projectPath
     if (!path) return
     try {
-      await flushAll()
-      const manifest = await window.api.trash.empty(path)
+      if (!(await flushAll())) throw new Error(tGlobal('editor.errNotWritten'))
+      const manifest = await change(window.api.trash.empty(path))
       reloadCards(path)
-      setState((s) => ({ ...s, manifest }))
+      inProject(path, (s) => ({ ...s, manifest }))
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
     }
-  }, [])
+  }, [inProject])
 
   const moveTreeNodes = useCallback(
     async (nodeIds: string[], newParentId: string | null, index: number): Promise<void> => {
@@ -672,14 +711,14 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       if (!path) return
       try {
         const before = stateRef.current.manifest?.tree
-        const manifest = await window.api.tree.move(path, nodeIds, newParentId, index)
-        setState((s) => ({ ...s, manifest }))
+        const manifest = await change(window.api.tree.move(path, nodeIds, newParentId, index))
+        inProject(path, (s) => ({ ...s, manifest }))
         if (before) await settleCards(path, manifest.tree, before)
       } catch (err) {
         setState((s) => ({ ...s, error: errorMessage(err) }))
       }
     },
-    []
+    [inProject]
   )
 
   const duplicateTreeNode = useCallback(async (nodeId: string): Promise<string | null> => {
@@ -687,15 +726,15 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
     if (!path) return null
     try {
       // The copy is made from the files on disk: write the last edits first.
-      await flushAll()
-      const { manifest, nodeId: newId } = await window.api.tree.duplicate(path, nodeId)
-      setState((s) => ({ ...s, manifest }))
+      if (!(await flushAll())) throw new Error(tGlobal('editor.errNotWritten'))
+      const { manifest, nodeId: newId } = await change(window.api.tree.duplicate(path, nodeId))
+      inProject(path, (s) => ({ ...s, manifest }))
       return newId
     } catch (err) {
       setState((s) => ({ ...s, error: errorMessage(err) }))
       return null
     }
-  }, [])
+  }, [inProject])
 
   const value = useMemo<ProjectContextValue>(
     () => ({
@@ -716,7 +755,6 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       closeCanvas,
       openFromCanvas,
       forgetReturnCanvas,
-      saveManifest,
       updateSettings,
       clearError,
       clearNotice,
@@ -755,7 +793,6 @@ export function ProjectProvider({ children }: { children: ReactNode }): JSX.Elem
       closeCanvas,
       openFromCanvas,
       forgetReturnCanvas,
-      saveManifest,
       updateSettings,
       clearError,
       clearNotice,

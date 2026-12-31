@@ -1,0 +1,30 @@
+.crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--text);
+  background: var(--bg);
+  user-select: text;
+}
+.crash__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.crash__reason {
+  margin: 0;
+  max-width: 560px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.crash__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

@@ -918,12 +918,14 @@
   z-index: 20;
   flex: 0 0 0;
   height: 0;
+  container: find / inline-size;
 }
 
 .find {
   position: absolute;
   top: 12px;
   right: 20px;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
@@ -941,6 +943,33 @@
 .find__acts {
   display: flex;
   gap: 2px;
+}
+
+/* A narrow pane: the arrows, the count and the options on rows of their own. */
+@container find (max-width: 340px) {
+  .find {
+    right: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: calc(100% - 16px);
+  }
+  .find__nav > :last-child {
+    margin-left: auto;
+  }
+  .find .find__field {
+    flex-wrap: wrap;
+    height: auto;
+    padding-bottom: 2px;
+  }
+  .find .find__input {
+    flex-basis: 100%;
+    height: 26px;
+  }
+  .find .find__count {
+    margin-right: auto;
+  }
+  .find .find__option:first-of-type {
+    margin-left: auto;
+  }
 }
 
 /* The field with its count and options inside. */

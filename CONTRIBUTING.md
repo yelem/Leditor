@@ -5,8 +5,8 @@ and say what you did, what you expected and what happened. Do not attach your ma
 few made-up lines that show the same are better.
 
 **A mistake in a translation.** The texts are in `src/shared/i18n`, one file per language
-(English, Ukrainian and Russian are together in `index.ts`). A corrected line is a welcome
-pull request, and so is an issue with the better wording.
+(English, Ukrainian and Russian are together in `index.ts`). Send a pull
+request, or an issue with the better wording.
 
 **An idea.** Open an issue before writing code, so the work is not wasted if it does not fit.
 
@@ -17,7 +17,5 @@ pull request, and so is an issue with the better wording.
    say so if you are unsure of some.
 3. `npm test` has to pass. If you touched saving, files or backups, run `npm run test:safety`
    too; for the look of a dialog, `npm run test:ui`.
-
-Code written with an AI is fine if you have read it, tried it and can explain it.
 
 By sending a change you agree that it is published under the [MIT licence](LICENSE).

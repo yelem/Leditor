@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type CardKind,
   type StoryCard,
@@ -12,7 +12,7 @@ import { imageUrl } from '@shared/image-types'
 import type { CanvasPlace } from '@shared/canvas-types'
 import { putCard, removeCard, useAssistant, useCards, useProject } from '@renderer/store'
 import { findNode, findNodeTitle } from '@renderer/lib/tree'
-import { flushAll } from '@renderer/lib/flush-registry'
+import { flushAll, registerKeeper } from '@renderer/lib/flush-registry'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
 import { useT } from '@renderer/lib/i18n'
 import { ConfirmDialog } from '@renderer/components/common/ConfirmDialog'
@@ -54,6 +54,10 @@ export function CardsWindow({ dialog, onClose }: CardsWindowProps): JSX.Element 
   const [leaving, setLeaving] = useState(false)
   const written = draft && dialog.type === 'new' && (draft.name.trim() !== (dialog.name ?? '').trim() || Object.values(draft.fields).some((v) => v.trim()) || draft.image || draft.aliases.length > 0)
   const close = (): void => (written ? setLeaving(true) : onClose())
+  // The window is closed with the card half made: it is kept as it is.
+  const unmade = useRef<StoryCard | null>(null)
+  unmade.current = written ? draft : null
+  useEffect(() => registerKeeper(() => unmade.current && putCard(unmade.current)), [])
   const [error, setError] = useState<string | null>(null)
 
   const ordered = useMemo(() => inOrder(work), [work])

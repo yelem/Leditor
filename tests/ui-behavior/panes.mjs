@@ -522,7 +522,9 @@ await run('find-in-picked-chapters', async ({ eq, ok }) => {
   ok((await count.textContent()).endsWith(` of ${total}`), `${await count.textContent()}, expected ${total}`)
   await field.nth(1).fill('0')
   await all.click()
-  await wait(500)
+  // A copy of the book is made first.
+  for (let i = 0; i < 50 && /о/i.test(texts().join('')); i++) await wait(100)
+  await wait(400)
   ok(!/о/i.test(texts().join('')), `left: ${texts().join('|')}`)
   ok(!/о/i.test(await shown()), 'and on the page')
   eq(fileText('rich'), rest, 'other chapters are not touched')

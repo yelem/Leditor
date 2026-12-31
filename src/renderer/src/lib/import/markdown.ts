@@ -13,6 +13,33 @@ import {
 } from './model'
 import { decode, detectEncoding } from './encoding'
 
+/** Footnotes ("[^1]: text", the next lines moved in) apart from the text they are written in. */
+function takeNotes(source: string): { text: string; notes: Map<string, string> } {
+  const notes = new Map<string, string>()
+  const text: string[] = []
+  let note: string | null = null
+  let fence = false
+  let blank = false
+  for (const line of source.split(/\r?\n/)) {
+    if (/^ {0,3}(?:```|~~~)/.test(line)) fence = !fence
+    const start = fence ? null : /^ {0,3}\[\^([^\]\s]+)\]:[ \t]*(.*)$/.exec(line)
+    if (start) {
+      note = start[1]
+      notes.set(note, start[2])
+    } else if (note !== null && !line.trim()) {
+      notes.set(note, `${notes.get(note)}\n`)
+      text.push('')
+    } else if (note !== null && !fence && (!blank || /^(?: {2,}|\t)/.test(line))) {
+      notes.set(note, `${notes.get(note)}\n${line.trim()}`)
+    } else {
+      note = null
+      text.push(line)
+    }
+    blank = !line.trim()
+  }
+  return { text: text.join('\n'), notes }
+}
+
 export function parseMarkdown(name: string, bytes: Uint8Array): ParsedFile {
   let source = decode(bytes, detectEncoding(bytes)).replace(/^\uFEFF/, '')
   let title = ''
@@ -23,9 +50,23 @@ export function parseMarkdown(name: string, bytes: Uint8Array): ParsedFile {
     source = source.slice(front[0].length)
   }
 
+  const { text, notes: noteTexts } = takeNotes(source)
+
   const inline = (nodes: Nodes[], into: Inline, marks: Marks): void => {
+    // Two tildes begin and end what is struck out, if there is a pair of them.
+    const strikes = nodes.reduce((sum, n) => sum + (n.type === 'text' ? n.value.split('~~').length - 1 : 0), 0)
+    const paired = strikes > 0 && strikes % 2 === 0
     for (const n of nodes) {
-      if (n.type === 'text') into.text(n.value, marks)
+      if (n.type === 'text') {
+        n.value.split(paired ? '~~' : /(?!)/).forEach((piece, i) => {
+          if (i > 0) marks = { ...marks, strike: !marks.strike }
+          piece.split(/(\[\^[^\]\s]+\])/).forEach((part) => {
+            const id = /^\[\^([^\]\s]+)\]$/.exec(part)?.[1]
+            if (id !== undefined && noteTexts.has(id)) into.text('*', { noteRef: id })
+            else into.text(part, marks)
+          })
+        })
+      }
       else if (n.type === 'inlineCode') into.text(n.value, { ...marks, code: true })
       else if (n.type === 'break') into.br()
       else if (n.type === 'emphasis') inline(n.children, into, { ...marks, italic: true })
@@ -65,5 +106,6 @@ export function parseMarkdown(name: string, bytes: Uint8Array): ParsedFile {
       }
     })
 
-  return { name, title, blocks: blocks(fromMarkdown(source).children), images: new Map(), notes: new Map() }
+  const notes = new Map([...noteTexts].map(([id, note]) => [id, blocks(fromMarkdown(note).children).filter((b) => b.content)]))
+  return { name, title, blocks: blocks(fromMarkdown(text).children), images: new Map(), notes }
 }

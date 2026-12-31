@@ -100,6 +100,7 @@ export function Toolbar({ atStart }: { atStart: boolean }): JSX.Element {
                 ref={menuBtnRef}
                 type="button"
                 className={`toolbar__menu-btn${menuOpen ? ' is-active' : ''}`}
+                aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 onClick={openMenu}
                 disabled={busy}
@@ -111,28 +112,40 @@ export function Toolbar({ atStart }: { atStart: boolean }): JSX.Element {
               </button>
 
               {menuOpen && (
-                <ul className="toolbar__menu" style={{ left: menuPos.left, top: menuPos.top }}>
-                  <li className="toolbar__menu-item" onClick={() => run(createProject)}>
+                <ul className="toolbar__menu" role="menu" style={{ left: menuPos.left, top: menuPos.top }}>
+                  <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(createProject)}>
                     {t('toolbar.create')}
                   </li>
-                  <li className="toolbar__menu-item" onClick={() => run(openProject)}>
+                  <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(openProject)}>
                     {t('toolbar.open')}
                   </li>
                   {others.length > 0 && (
                     <li
+                      role="menuitem"
+                      tabIndex={-1}
                       className="toolbar__menu-item toolbar__menu-item--more"
                       aria-haspopup="menu"
                       onMouseEnter={() => setRecentOpen(true)}
                       onMouseLeave={() => setRecentOpen(false)}
                       onClick={() => setRecentOpen(true)}
+                      aria-expanded={recentOpen}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight') setRecentOpen(true)
+                        else if (e.key === 'ArrowLeft') {
+                          e.currentTarget.focus()
+                          setRecentOpen(false)
+                        }
+                      }}
                     >
                       {t('toolbar.recent')}
                       <Icon name="chevronRight" />
                       {recentOpen && (
-                        <ul className="toolbar__menu toolbar__submenu">
+                        <ul className="toolbar__menu toolbar__submenu" role="menu">
                           {others.map(({ path, title }) => (
                             <li
                               key={path}
+                              role="menuitem"
+                              tabIndex={-1}
                               className="toolbar__menu-item"
                               title={path}
                               onClick={(e) => {
@@ -147,37 +160,41 @@ export function Toolbar({ atStart }: { atStart: boolean }): JSX.Element {
                       )}
                     </li>
                   )}
-                  <li className="toolbar__menu-item" onClick={() => run(() => openImport())}>
+                  <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(() => openImport())}>
                     {t('toolbar.import')}
                   </li>
                   {manifest && (
-                    <li className="toolbar__menu-item" onClick={() => run(closeProject)}>
+                    <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(closeProject)}>
                       {t('toolbar.closeProject')}
                     </li>
                   )}
                   {manifest && (
                     <>
-                      <li className="toolbar__menu-sep" />
+                      <li className="toolbar__menu-sep" role="separator" />
                       <li
+                        role="menuitem"
+                        tabIndex={-1}
                         className="toolbar__menu-item"
                         onClick={() => run(() => showCombined({ type: 'all' }))}
                       >
                         {t('toolbar.combineAll')}
                       </li>
                       <li
+                        role="menuitem"
+                        tabIndex={-1}
                         className="toolbar__menu-item"
                         onClick={() => run(() => showBoard({ type: 'all' }))}
                       >
                         {t('toolbar.board')}
                       </li>
-                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('stats'))}>
+                      <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(() => openDialog('stats'))}>
                         {t('toolbar.stats')}
                       </li>
-                      <li className="toolbar__menu-sep" />
-                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('export'))}>
+                      <li className="toolbar__menu-sep" role="separator" />
+                      <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(() => openDialog('export'))}>
                         {t('toolbar.export')}
                       </li>
-                      <li className="toolbar__menu-item" onClick={() => run(() => openDialog('backups'))}>
+                      <li role="menuitem" tabIndex={-1} className="toolbar__menu-item" onClick={() => run(() => openDialog('backups'))}>
                         {t('toolbar.backups')}
                       </li>
                     </>

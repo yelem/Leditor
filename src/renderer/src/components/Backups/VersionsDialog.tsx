@@ -77,7 +77,7 @@ export function VersionsDialog({ docId, onClose }: { docId: string; onClose: () 
     setBusy(true)
     try {
       // The text it replaces stays in the backups as well, not only in Undo.
-      await flushAll()
+      if (!(await flushAll())) throw new Error(t('editor.errNotWritten'))
       await window.api.backup.snapshot(projectPath, 'pre-restore')
       const done = giveTask({ docId, edits: null, replaceWith: shown })
       selectDocument(docId)

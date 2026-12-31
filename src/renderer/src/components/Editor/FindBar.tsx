@@ -32,6 +32,18 @@ export function FindBar({ editor, docId, scrollRef, call, onClose, onNavigate, i
   )
   const { searchAll } = useUi()
   const [replaced, setReplaced] = useState<number | null>(null)
+  /** Replacements that can be undone from here: until the text is changed otherwise. */
+  const done = useRef<{ steps: number; doc: unknown }>({ steps: 0, doc: null })
+  const noteDone = (steps: number): void => {
+    done.current = { steps, doc: editor?.state.doc }
+  }
+  const canUndo = (): boolean => done.current.steps > 0 && done.current.doc === editor?.state.doc
+  const undo = (): void => {
+    if (!editor || !canUndo()) return
+    editor.commands.undo()
+    noteDone(done.current.steps - 1)
+    setReplaced(null)
+  }
   /** Where the search began: more letters look on from there, not from the match before. */
   const anchor = useRef(0)
 
@@ -93,14 +105,14 @@ export function FindBar({ editor, docId, scrollRef, call, onClose, onNavigate, i
 
   // Subscribe to the matches (the editor itself no longer re-renders its
   // children on every transaction).
-  const { matches, at } = useEditorState({
+  const { matches, at, undoable } = useEditorState({
     editor,
     selector: ({ editor: ed }) => {
       const st = ed ? searchKey.getState(ed.state) : undefined
-      return { matches: st?.matches ?? NO_MATCHES, at: st?.current ?? 0 }
+      return { matches: st?.matches ?? NO_MATCHES, at: st?.current ?? 0, undoable: ed?.state.doc === done.current.doc }
     },
-    equalityFn: (a, b) => a.matches === b?.matches && a.at === b?.at
-  }) ?? { matches: NO_MATCHES, at: 0 }
+    equalityFn: (a, b) => a.matches === b?.matches && a.at === b?.at && a.undoable === b?.undoable
+  }) ?? { matches: NO_MATCHES, at: 0, undoable: false }
   const topOf = (n: number): number | null => {
     try {
       return editor?.view.coordsAtPos(matches[n].from).top ?? null
@@ -123,14 +135,21 @@ export function FindBar({ editor, docId, scrollRef, call, onClose, onNavigate, i
         onNext={() => step(1)}
         onPrev={() => step(-1)}
         onReplace={(replacement) => {
+          const before = editor?.state.doc
+          const steps = canUndo() ? done.current.steps : 0
           editor?.commands.replaceCurrent(replacement)
+          // On another place it only went to the match.
+          if (editor && editor.state.doc !== before) noteDone(steps + 1)
           anchor.current = editor?.state.selection.from ?? 0
           onNavigate?.()
         }}
         onReplaceAll={(replacement) => {
+          const steps = canUndo() ? done.current.steps : 0
           editor?.commands.replaceAll(replacement)
+          noteDone(steps + 1)
           setReplaced(matches.length)
         }}
+        onUndo={() => canUndo() && (undo(), true)}
         onClose={onClose}
         call={call}
         onEnter={() => {
@@ -152,6 +171,11 @@ export function FindBar({ editor, docId, scrollRef, call, onClose, onNavigate, i
         {replaced !== null && (
           <div className="find__done" role="status">
             {t('find.replacedHere', { n: replaced })}
+            {undoable && (
+              <button type="button" className="find__btn" onClick={undo}>
+                {t('fmt.undo')}
+              </button>
+            )}
           </div>
         )}
       </FindFields>

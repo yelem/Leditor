@@ -171,7 +171,7 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
     setProgress({ done: 0, total: 1 })
     try {
       // Export reads chapters from disk: write the last edits there first.
-      await flushAll()
+      if (!(await flushAll())) throw new Error(t('editor.errNotWritten'))
       const res = await window.api.export.run(projectPath, {
         format,
         granularity,
@@ -490,11 +490,15 @@ export function ExportDialog({ onClose, selectionIds }: ExportDialogProps): JSX.
                       value={style.chapterTitle}
                       onChange={(e) => changeStyle({ chapterTitle: e.target.value as ChapterTitleMode })}
                     >
-                      <option value="heading">{t('export.titleHeading')}</option>
+                      <option value="heading">{t(isDocx ? 'export.titleHeading' : 'export.titleHeadingBook')}</option>
                       <option value="centered">{t('export.titleCentered')}</option>
                       <option value="none">{t('export.titleNone')}</option>
                     </select>,
-                    t(TITLE_HINTS[style.chapterTitle])
+                    t(
+                      style.chapterTitle === 'heading' && !isDocx
+                        ? 'export.titleHint.contents'
+                        : TITLE_HINTS[style.chapterTitle]
+                    )
                   )}
                 </div>
 

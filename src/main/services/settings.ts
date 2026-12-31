@@ -216,7 +216,11 @@ export async function getSettings(): Promise<GlobalSettings> {
     setMainLanguage(settings.language)
     assistantOn = settings.ai.enabled
     return settings
-  } catch {
+  } catch (error) {
+    // The next change writes the file anew: what was in it is kept beside.
+    if (error instanceof SyntaxError) {
+      await fs.copyFile(settingsFilePath(), join(app.getPath('userData'), 'settings.damaged.json')).catch(() => undefined)
+    }
     setMainLanguage(DEFAULT_GLOBAL_SETTINGS.language)
     return { ...DEFAULT_GLOBAL_SETTINGS }
   }

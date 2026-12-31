@@ -16,6 +16,7 @@ import { opensBeside } from '@renderer/store/panes'
 import { CHAPTER_DRAG, NODE_DRAG } from '@renderer/lib/chapter-drag'
 import { useDragScroll } from '@renderer/lib/drag-scroll'
 import './file-tree.css'
+import { pressedKey } from '@renderer/lib/focus-trap'
 import { Icon } from '@renderer/components/common/Icon'
 import { MoveDialog } from './MoveDialog'
 import { NODE_ICONS } from './node-icons'
@@ -618,7 +619,11 @@ export function FileTree(): JSX.Element {
           // Beside the rows: a new chapter or folder at the end of the book.
           onContextMenu={(e) => {
             e.preventDefault()
-            setMenu({ x: e.clientX, y: e.clientY, nodeId: null })
+            // By the keyboard (Shift+F10): the menu of the chapter one is at.
+            const at = pressedKey() ? (anchorId ?? activeDocId ?? null) : null
+            const row = at && document.getElementById(`tree-${at}`)?.getBoundingClientRect()
+            if (row) setMenu({ x: row.left + 24, y: row.top + 26, nodeId: at })
+            else setMenu({ x: e.clientX, y: e.clientY, nodeId: null })
           }}
         >
           {tree.some((n) => n.type !== 'canvas') ? (
@@ -633,11 +638,11 @@ export function FileTree(): JSX.Element {
 
       {/* Outside the panel: its zoom would move a menu placed by the pointer. */}
       {menu && menu.nodeId === null && createPortal(
-        <ul ref={menuRef} className="ctx" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
-          <li className="ctx__item" onClick={() => void handleCreate(null, 'document')}>
+        <ul ref={menuRef} className="ctx" role="menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => void handleCreate(null, 'document')}>
             {t('tree.newDocument')}
           </li>
-          <li className="ctx__item" onClick={() => void handleCreate(null, 'folder')}>
+          <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => void handleCreate(null, 'folder')}>
             {t('tree.newFolder')}
           </li>
         </ul>,
@@ -648,6 +653,7 @@ export function FileTree(): JSX.Element {
         <ul
           ref={menuRef}
           className="ctx"
+          role="menu"
           style={{ left: menu.x, top: menu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -655,6 +661,8 @@ export function FileTree(): JSX.Element {
             <>
               {/* A folder receives new children; a document gets siblings next to it. */}
               <li
+                role="menuitem"
+                tabIndex={-1}
                 className="ctx__item"
                 onClick={() => {
                   const { parentId, index } = createTargetFor(menuNode.id)
@@ -664,6 +672,8 @@ export function FileTree(): JSX.Element {
                 {t('tree.newDocument')}
               </li>
               <li
+                role="menuitem"
+                tabIndex={-1}
                 className="ctx__item"
                 onClick={() => {
                   const { parentId, index } = createTargetFor(menuNode.id)
@@ -674,6 +684,8 @@ export function FileTree(): JSX.Element {
               </li>
               {menuNode.type === 'document' && activeDocId && opensBeside(layout, menuNode.id) && !isOpen(menuNode.id) && (
                 <li
+                  role="menuitem"
+                  tabIndex={-1}
                   className="ctx__item"
                   onClick={() => {
                     setMenu(null)
@@ -684,12 +696,14 @@ export function FileTree(): JSX.Element {
                 </li>
               )}
               {menuNode.type === 'document' && hasCanvas && (
-                <li className="ctx__item" onClick={() => showOnCanvas(menuNode)}>
+                <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => showOnCanvas(menuNode)}>
                   {t('tree.onCanvas')}
                 </li>
               )}
               {menuNode.type === 'folder' && (
                 <li
+                  role="menuitem"
+                  tabIndex={-1}
                   className="ctx__item"
                   onClick={() => {
                     setMenu(null)
@@ -701,6 +715,8 @@ export function FileTree(): JSX.Element {
               )}
               {menuNode.type === 'folder' && (
                 <li
+                  role="menuitem"
+                  tabIndex={-1}
                   className="ctx__item"
                   onClick={() => {
                     setMenu(null)
@@ -712,6 +728,8 @@ export function FileTree(): JSX.Element {
               )}
               {menuNode.type === 'document' && (
                 <li
+                  role="menuitem"
+                  tabIndex={-1}
                   className="ctx__item"
                   onClick={() => {
                     setMenu(null)
@@ -721,18 +739,20 @@ export function FileTree(): JSX.Element {
                   {t('versions.menu')}
                 </li>
               )}
-              <li className="ctx__sep" />
-              <li className="ctx__item" onClick={() => beginRename(menuNode)}>
+              <li className="ctx__sep" role="separator" />
+              <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => beginRename(menuNode)}>
                 {t('tree.rename')}
               </li>
-              <li className="ctx__item" onClick={() => handleDuplicate(menuNode)}>
+              <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => handleDuplicate(menuNode)}>
                 {t('tree.duplicate')}
               </li>
-              <li className="ctx__sep" />
+              <li className="ctx__sep" role="separator" />
             </>
           )}
           {deleteCount > 1 && (
             <li
+              role="menuitem"
+              tabIndex={-1}
               className="ctx__item"
               onClick={() => {
                 setMenu(null)
@@ -742,10 +762,12 @@ export function FileTree(): JSX.Element {
               {countOf(t('combined.title'))}
             </li>
           )}
-          <li className="ctx__item" onClick={() => requestMove(menuNode.id)}>
+          <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => requestMove(menuNode.id)}>
             {deleteCount > 1 ? t('tree.moveToN', { n: deleteCount }) : t('tree.moveTo')}
           </li>
           <li
+            role="menuitem"
+            tabIndex={-1}
             className="ctx__item"
             onClick={() => {
               setMenu(null)
@@ -754,11 +776,11 @@ export function FileTree(): JSX.Element {
           >
             {countOf(t('stats.title'))}
           </li>
-          <li className="ctx__item" onClick={() => requestExport(menuNode.id)}>
+          <li role="menuitem" tabIndex={-1} className="ctx__item" onClick={() => requestExport(menuNode.id)}>
             {deleteCount > 1 ? t('tree.exportN', { n: deleteCount }) : t('tree.export')}
           </li>
-          <li className="ctx__sep" />
-          <li className="ctx__item ctx__item--danger" onClick={() => requestDelete(menuNode.id)}>
+          <li className="ctx__sep" role="separator" />
+          <li role="menuitem" tabIndex={-1} className="ctx__item ctx__item--danger" onClick={() => requestDelete(menuNode.id)}>
             {deleteCount > 1 ? t('tree.deleteN', { n: deleteCount }) : t('tree.delete')}
           </li>
         </ul>,

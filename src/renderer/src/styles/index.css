@@ -23,11 +23,11 @@
   --text: #222222;
   --text-muted: #5c5c5c;
   --select-arrow: url('../assets/chevron-down-light.svg');
-  --text-faint: #7a7a7a;
+  --text-faint: #696969;
   --border: #e0e0e0;
   --border-strong: #d4d4d4;
-  --accent: #a9763a;
-  --accent-hover: #946531;
+  --accent: #93652e;
+  --accent-hover: #7f5626;
   --accent-contrast: #ffffff;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   /* The writing area. */
@@ -92,7 +92,7 @@
   --text: #dadada;
   --text-muted: #b3b3b3;
   --select-arrow: url('../assets/chevron-down-dark.svg');
-  --text-faint: #808080;
+  --text-faint: #999999;
   --border: #333333;
   --border-strong: #3f3f3f;
   --accent: #d6a05f;

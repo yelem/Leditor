@@ -94,6 +94,11 @@ const agent = navigator.userAgent
 const system = /Android|iPhone|iPad/.test(agent)
   ? ''
   : /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : /Linux/.test(agent) ? 'linux' : ''
+// On a Mac the program listens to the Command key.
+if (system === 'mac') {
+  const signs: Record<string, string> = { Ctrl: '⌘', Shift: '⇧' }
+  for (const key of document.querySelectorAll('kbd')) key.textContent = signs[key.textContent ?? ''] ?? key.textContent
+}
 const mine = document.querySelector<HTMLElement>(`[data-system="${system}"]`)
 if (mine) {
   const get = $<HTMLAnchorElement>('#get')

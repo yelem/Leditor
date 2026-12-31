@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AiProfile, AiProviderKind, AiTestResult, ChatGptStatus } from '@shared/ai-types'
-import { AI_PRESETS, presetLabel } from '@renderer/lib/ai-presets'
+import { AI_PRESETS, keyPage, presetLabel } from '@renderer/lib/ai-presets'
 import { SuggestInput } from '@renderer/components/common/SuggestInput'
 import { useT } from '@renderer/lib/i18n'
 import { ipcErrorText } from '@renderer/lib/ipc-error'
@@ -159,6 +159,7 @@ export function AiProfileEditor({ profile, isNew = false, onSave, onCancel }: Ai
     // The line under it says the plan is in use; the address alone reads best.
     return account.email ?? t('ai.chatgptSignedInNoEmail')
   }
+  const getKey = keyPage(kind, baseUrl)
   const modelOptions: ModelOption[] =
     model && !models.some((m) => m.id === model) ? [{ id: model }, ...models] : models
 
@@ -340,6 +341,13 @@ export function AiProfileEditor({ profile, isNew = false, onSave, onCancel }: Ai
                 autoComplete="off"
               />
             </label>
+          )}
+          {!isChatgpt && getKey && (
+            <p className="ai-editor__hint">
+              <a href={getKey} target="_blank" rel="noreferrer">
+                {t('ai.whereKey')}
+              </a>
+            </p>
           )}
 
           <div className="ai-editor__actions">

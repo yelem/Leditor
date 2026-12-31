@@ -184,7 +184,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }): JSX.Element 
     setBusy(true)
     setError(null)
     try {
-      await flushAll()
+      if (!(await flushAll())) throw new Error(t('editor.errNotWritten'))
       const name = bookTitle.trim() || t('import.newBook')
       const target =
         toNew || !projectPath || !manifest ? await window.api.project.create(name) : { projectPath, manifest }

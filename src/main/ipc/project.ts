@@ -13,6 +13,7 @@ import {
   type NodeType,
   type OpenProjectResult,
   type ProjectManifest,
+  type ProjectSettings,
   type ProjectStats,
   type TreeNode,
   PROJECT_EXTENSION,
@@ -61,14 +62,15 @@ import {
   readCanvas,
   documentFilePath,
   readDocument,
-  projectReachable,
   readManifest,
+  cardsPath,
   writeCanvas,
   writeDocument,
   writeManifest
 } from '../services/storage'
 import { withLock } from '../services/lock'
-import { noteRead } from '../services/outside-changes'
+import { projectsReachable } from '../services/reachable'
+import { forgetFile, noteRead } from '../services/outside-changes'
 import { saveOver } from './save-over'
 import { finishRestore } from '../services/backup'
 import { cardsLock } from './canvas'
@@ -90,6 +92,7 @@ async function eraseSubtrees(projectPath: string, roots: TreeNode[]): Promise<vo
     // Best effort: the tree is saved already, a damaged cards file is not a
     // reason to fail the deletion.
     await withLock(cardsLock(projectPath), () => deleteCardsOf(projectPath, folders)).catch(() => undefined)
+    forgetFile(cardsPath(projectPath))
   }
 }
 
@@ -171,15 +174,16 @@ export function registerProjectIpc(getWindow: () => BrowserWindow | null): void 
     }
   )
 
-  ipcMain.handle(IpcChannels.projectReachable, (_event, paths: string[]): Promise<boolean[]> =>
-    Promise.all(paths.map(projectReachable))
-  )
+  ipcMain.handle(IpcChannels.projectReachable, (_event, paths: unknown) => projectsReachable(paths))
 
   ipcMain.handle(
-    IpcChannels.projectSave,
-    async (_event, projectPath: string, manifest: ProjectManifest): Promise<ProjectManifest> => {
-      return withLock(assertProject(projectPath), () => writeManifest(projectPath, manifest))
-    }
+    IpcChannels.projectSaveSettings,
+    // Only what was changed: the tree on the disk may be newer than the one shown.
+    async (_event, projectPath: string, changed: Partial<ProjectSettings>): Promise<ProjectManifest> =>
+      withLock(assertProject(projectPath), async () => {
+        const manifest = await readManifest(projectPath)
+        return writeManifest(projectPath, { ...manifest, settings: { ...manifest.settings, ...changed } })
+      })
   )
 
   ipcMain.handle(

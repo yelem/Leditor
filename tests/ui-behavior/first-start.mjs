@@ -231,7 +231,7 @@ await run('configure-ai-opens-its-tab', async ({ eq }) => {
   }
   // With no profiles the button itself leads there.
   await profiles([])
-  await page.locator('.chat__model-btn', { hasText: 'Configure AI' }).click()
+  await page.locator('.chat__setup').click()
   eq(await active(), 'Assistant', 'from the button')
   await page.keyboard.press('Escape')
   // The gear still opens the first tab.

@@ -12,6 +12,7 @@ import type {
   NodeType,
   OpenProjectResult,
   ProjectManifest,
+  ProjectSettings,
   ProjectStats
 } from './project-types'
 import type { CanvasItem, CanvasPlace } from './canvas-types'
@@ -50,7 +51,7 @@ export const IpcChannels = {
   /** Which of these paths have a project now. */
   projectReachable: 'project:reachable',
   /** Save the project manifest. */
-  projectSave: 'project:save',
+  projectSaveSettings: 'project:save-settings',
   /** Word/character stats for the whole project. */
   projectStats: 'project:stats',
   /** Per-chapter counts and the daily writing log. */
@@ -240,6 +241,12 @@ export const IpcChannels = {
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
 
+/**
+ * What the start screen shows of a project: it is there, it is not there any
+ * more, its disk or folder is out of reach, or it was not found out.
+ */
+export type Reachable = 'here' | 'gone' | 'away' | 'unknown'
+
 /** Project API (create/open/save). */
 export interface ProjectApi {
   /**
@@ -251,10 +258,9 @@ export interface ProjectApi {
   open: () => Promise<OpenProjectResult | null>
   /** Opens a project by path (last-project restore, file association). */
   openPath: (projectPath: string) => Promise<OpenProjectResult>
-  /** For each path, whether a project is there now. */
-  reachable: (projectPaths: string[]) => Promise<boolean[]>
-  /** Saves the manifest; returns the updated manifest (with updatedAt). */
-  save: (projectPath: string, manifest: ProjectManifest) => Promise<ProjectManifest>
+  reachable: (projectPaths: string[]) => Promise<Reachable[]>
+  /** Changes the writing-area settings given; returns the manifest as it is now. */
+  saveSettings: (projectPath: string, changed: Partial<ProjectSettings>) => Promise<ProjectManifest>
   /** Words/characters across the project (sum over all documents). */
   stats: (projectPath: string) => Promise<ProjectStats>
   /** Per-chapter counts and the daily writing log. */

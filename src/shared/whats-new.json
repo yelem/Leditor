@@ -1,5 +1,195 @@
 [
   {
+    "version": "1.0.52",
+    "en": {
+      "added": [
+        "Menus, the project tree and dialogs work from the keyboard, and the cursor returns to the text afterwards.",
+        "Import finds the chapters of books in all the languages of the program and reads old Polish, Czech, Greek and Turkish text files.",
+        "Replacing can be undone right from the search card."
+      ],
+      "changed": [
+        "EPUB files are made in the current format, EPUB 3.",
+        "Grey text is easier to read."
+      ],
+      "fixed": [
+        "Text is kept safe in more cases: the project folder is moved or its disk disconnected, a file is damaged, two changes happen at once.",
+        "Restoring a copy brings back notes, canvases and story cards together with the text.",
+        "Quotation marks and dashes are set correctly in dialogue, and the search finds them however you type them.",
+        "The search card fits in a narrow chapter."
+      ]
+    },
+    "de": {
+      "added": [
+        "Menüs, Projektbaum und Fenster lassen sich mit der Tastatur bedienen, danach steht der Cursor wieder im Text.",
+        "Der Import findet Kapitel in allen Sprachen des Programms und liest alte polnische, tschechische, griechische und türkische Textdateien.",
+        "Ersetzungen lassen sich direkt in der Suche rückgängig machen."
+      ],
+      "changed": [
+        "EPUB-Dateien entstehen im aktuellen Format EPUB 3.",
+        "Grauer Text ist besser lesbar."
+      ],
+      "fixed": [
+        "Der Text ist in mehr Fällen sicher: wenn der Projektordner verschoben oder sein Laufwerk getrennt wird, eine Datei beschädigt ist oder zwei Änderungen zusammentreffen.",
+        "Beim Wiederherstellen kommen mit dem Text auch Notizen, Leinwände und Karten zurück.",
+        "Anführungszeichen und Striche werden in Dialogen richtig gesetzt, und die Suche findet sie in jeder Schreibweise.",
+        "Die Suche passt auch in ein schmales Kapitel."
+      ]
+    },
+    "es": {
+      "added": [
+        "Los menús, el árbol del proyecto y las ventanas se manejan con el teclado, y después el cursor vuelve al texto.",
+        "La importación encuentra los capítulos en todos los idiomas del programa y lee archivos de texto antiguos en polaco, checo, griego y turco.",
+        "Un reemplazo se puede deshacer desde la propia búsqueda."
+      ],
+      "changed": [
+        "Los archivos EPUB se crean en el formato actual, EPUB 3.",
+        "El texto gris se lee mejor."
+      ],
+      "fixed": [
+        "El texto está a salvo en más casos: si se mueve la carpeta del proyecto o se desconecta su disco, si un archivo se daña o si coinciden dos cambios.",
+        "Al restaurar una copia vuelven también las notas, los lienzos y las fichas.",
+        "Las comillas y las rayas se ponen bien en los diálogos, y la búsqueda las encuentra las escribas como las escribas.",
+        "La búsqueda cabe en un capítulo estrecho."
+      ]
+    },
+    "fr": {
+      "added": [
+        "Les menus, l’arborescence et les fenêtres s’utilisent au clavier, puis le curseur revient dans le texte.",
+        "L’importation trouve les chapitres dans toutes les langues du programme et lit les anciens fichiers texte polonais, tchèques, grecs et turcs.",
+        "Un remplacement s’annule directement depuis la recherche."
+      ],
+      "changed": [
+        "Les fichiers EPUB sont créés au format actuel, EPUB 3.",
+        "Le texte gris est plus lisible."
+      ],
+      "fixed": [
+        "Le texte est protégé dans davantage de cas : dossier du projet déplacé, disque débranché, fichier endommagé, deux modifications simultanées.",
+        "La restauration d’une copie ramène aussi les notes, les canevas et les fiches.",
+        "Les guillemets et les tirets sont bien placés dans les dialogues, et la recherche les trouve quelle que soit la façon de les taper.",
+        "La recherche tient dans un chapitre étroit."
+      ]
+    },
+    "it": {
+      "added": [
+        "Menu, albero del progetto e finestre si usano da tastiera, poi il cursore torna nel testo.",
+        "L’importazione trova i capitoli in tutte le lingue del programma e legge vecchi file di testo in polacco, ceco, greco e turco.",
+        "Una sostituzione si annulla direttamente dalla ricerca."
+      ],
+      "changed": [
+        "I file EPUB vengono creati nel formato attuale, EPUB 3.",
+        "Il testo grigio si legge meglio."
+      ],
+      "fixed": [
+        "Il testo è al sicuro in più casi: se la cartella del progetto viene spostata o il disco scollegato, se un file è danneggiato o se due modifiche coincidono.",
+        "Il ripristino di una copia riporta anche note, lavagne e schede.",
+        "Virgolette e lineette sono corrette nei dialoghi, e la ricerca le trova comunque tu le scriva.",
+        "La ricerca entra anche in un capitolo stretto."
+      ]
+    },
+    "ja": {
+      "added": [
+        "メニュー、目次、ウィンドウをキーボードで操作でき、その後カーソルが本文に戻ります。",
+        "インポートが、対応するすべての言語の章見出しを見つけ、ポーランド語、チェコ語、ギリシャ語、トルコ語の古いテキストファイルも読み込みます。",
+        "置換を検索欄からそのまま元に戻せます。"
+      ],
+      "changed": [
+        "EPUBは現行の形式、EPUB 3で書き出されます。",
+        "灰色の文字が読みやすくなりました。"
+      ],
+      "fixed": [
+        "プロジェクトのフォルダーの移動、ディスクの取り外し、ファイルの破損、変更の重なりなど、より多くの場合に文章が守られます。",
+        "バックアップを復元すると、メモ、キャンバス、カードも元に戻ります。",
+        "会話文の引用符とダッシュが正しく入り、どう入力しても検索で見つかります。",
+        "検索欄が幅の狭い章にも収まります。"
+      ]
+    },
+    "pl": {
+      "added": [
+        "Menu, drzewo projektu i okna działają z klawiatury, a potem kursor wraca do tekstu.",
+        "Import znajduje rozdziały we wszystkich językach programu i czyta stare pliki tekstowe po polsku, czesku, grecku i turecku.",
+        "Zamianę można cofnąć od razu w wyszukiwarce."
+      ],
+      "changed": [
+        "Pliki EPUB powstają w aktualnym formacie EPUB 3.",
+        "Szary tekst jest czytelniejszy."
+      ],
+      "fixed": [
+        "Tekst jest bezpieczny w większej liczbie sytuacji: gdy folder projektu zostanie przeniesiony lub dysk odłączony, gdy plik jest uszkodzony albo dwie zmiany się zbiegną.",
+        "Przywrócenie kopii przywraca też notatki, kanwy i karty.",
+        "Cudzysłowy i myślniki w dialogach są stawiane poprawnie, a wyszukiwanie znajduje je niezależnie od sposobu wpisania.",
+        "Wyszukiwarka mieści się w wąskim rozdziale."
+      ]
+    },
+    "pt": {
+      "added": [
+        "Menus, árvore do projeto e janelas funcionam pelo teclado, e depois o cursor volta ao texto.",
+        "A importação encontra os capítulos em todos os idiomas do programa e lê arquivos de texto antigos em polonês, tcheco, grego e turco.",
+        "Uma substituição pode ser desfeita na própria busca."
+      ],
+      "changed": [
+        "Os arquivos EPUB são criados no formato atual, EPUB 3.",
+        "O texto cinza ficou mais legível."
+      ],
+      "fixed": [
+        "O texto fica protegido em mais casos: pasta do projeto movida, disco desconectado, arquivo danificado, duas alterações ao mesmo tempo.",
+        "Restaurar uma cópia traz de volta também as notas, os quadros e as fichas.",
+        "Aspas e travessões saem certos nos diálogos, e a busca os encontra seja qual for a forma digitada.",
+        "A busca cabe em um capítulo estreito."
+      ]
+    },
+    "ru": {
+      "added": [
+        "Меню, дерево проекта и окна работают с клавиатуры, а курсор потом возвращается в текст.",
+        "Импорт находит главы на всех языках программы и читает старые текстовые файлы на польском, чешском, греческом и турецком.",
+        "Замену можно отменить прямо в поиске."
+      ],
+      "changed": [
+        "EPUB создаётся в современном формате EPUB 3.",
+        "Серый текст лучше читается."
+      ],
+      "fixed": [
+        "Текст сохраняется в большем числе случаев: папку проекта перенесли, диск отключился, файл повреждён, две правки совпали по времени.",
+        "Вместе с текстом из копии возвращаются заметки, холсты и карточки.",
+        "Кавычки и тире в диалогах ставятся правильно, а поиск находит их, как бы вы их ни набрали.",
+        "Поиск помещается в узкой главе."
+      ]
+    },
+    "uk": {
+      "added": [
+        "Меню, дерево проєкту та вікна працюють із клавіатури, а курсор потім повертається в текст.",
+        "Імпорт знаходить розділи всіма мовами програми й читає старі текстові файли польською, чеською, грецькою та турецькою.",
+        "Заміну можна скасувати просто в пошуку."
+      ],
+      "changed": [
+        "EPUB створюється в сучасному форматі EPUB 3.",
+        "Сірий текст легше читати."
+      ],
+      "fixed": [
+        "Текст зберігається в більшій кількості випадків: папку проєкту перенесли, диск від’єднався, файл пошкоджено, дві правки збіглися в часі.",
+        "Разом із текстом із копії повертаються нотатки, полотна та картки.",
+        "Лапки й тире в діалогах ставляться правильно, а пошук знаходить їх, хоч як ви їх наберете.",
+        "Пошук уміщується у вузькому розділі."
+      ]
+    },
+    "zh": {
+      "added": [
+        "菜单、目录和窗口都可以用键盘操作，之后光标会回到正文。",
+        "导入时能识别程序支持的所有语言的章节标题，也能读取波兰语、捷克语、希腊语和土耳其语的旧文本文件。",
+        "可以直接在搜索栏中撤销替换。"
+      ],
+      "changed": [
+        "EPUB 文件采用现行的 EPUB 3 格式。",
+        "灰色文字更易读。"
+      ],
+      "fixed": [
+        "更多情况下文字不会丢失：项目文件夹被移动、磁盘断开、文件损坏或两处修改同时发生。",
+        "恢复备份时，笔记、画布和卡片会与正文一起恢复。",
+        "对话中的引号和破折号会正确输入，无论怎么输入都能搜到。",
+        "搜索栏在较窄的章节中也能完整显示。"
+      ]
+    }
+  },
+  {
     "version": "1.0.51",
     "en": {
       "added": [

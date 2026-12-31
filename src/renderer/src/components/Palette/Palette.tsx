@@ -138,6 +138,7 @@ export function Palette({ mode: initialMode }: { mode: PaletteMode }): JSX.Eleme
       <div
         className="palette"
         role="dialog"
+        aria-modal="true"
         aria-label={mode === 'files' ? t('palette.filesTitle') : t('palette.commandsTitle')}
         onMouseDown={(e) => e.stopPropagation()}
       >

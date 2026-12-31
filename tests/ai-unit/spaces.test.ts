@@ -47,6 +47,17 @@ test('a quote with one space finds the place with two', () => {
   assert.equal(placed('кинул  взгляд', edit('нет такого', 'есть')), 'кинул  взгляд|1')
 })
 
+test('a quote with one space is found in its own part before another place', () => {
+  assert.equal(placed('на белку. на  белку.', edit('на белку', 'на бочку', [10, 20])), 'на белку. на бочку.|0')
+})
+
+test('a spaced ellipsis and names with a full stop are left alone', () => {
+  for (const s of ['He paused . . . then left.', '“I . . .” she said', 'Нет . . . да', 'www.Site.Com', 'Booking.Com', 'iPhone.App', 'book.Docx', 'WordPress.Org']) {
+    assert.equal(mend(s, true), s)
+  }
+  assert.equal(mend('the end.It was .', true), 'the end. It was.')
+})
+
 test('extra spaces are asked for by name, or by edits that only take them out', () => {
   const reply = (json: string) => splitReply('Вот.\n```leditor\n' + json + '\n```', true).actions
   assert.deepEqual(reply('{"do":"spaces"}'), [{ do: 'edit', edits: [], spaces: true }])

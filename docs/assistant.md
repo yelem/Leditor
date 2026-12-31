@@ -1,7 +1,6 @@
 # The assistant
 
-The assistant is optional. You are asked about it at the first start, and one switch in
-**Settings, Appearance** removes it with all its buttons.
+Optional: one switch in **Settings, Appearance** removes it with all its buttons.
 
 ## Connecting a model
 
@@ -22,13 +21,10 @@ pieces and checks every edit twice.
   tick: the canvas, story cards, other chapters in full or as short summaries. The panel
   shows how much text that is. Each book keeps its own conversation and instructions.
 - **Corrects when asked.** "Fix the mistakes", "this phrase is clumsy". Corrections appear
-  in the text as suggestions. You accept or reject each one, and nothing is applied silently.
-- **Takes out extra spaces.** Double ones, at the end of a paragraph, before a comma. The app
-  finds them itself, so none are missed, and shows them as suggested edits. A proofreading
-  finds them too, along with a space missing after a comma or a full stop.
-- **Does not rewrite.** The style is yours. Asked to rewrite a passage, the assistant
-  declines and tells you in words what could be better. The app also drops a suggestion
-  that replaces too many words. This cannot be switched off.
+  in the text as suggestions to accept or reject.
+- **Takes out extra spaces**: double ones, at the end of a paragraph, before a comma.
+- **Does not rewrite.** Asked to rewrite a passage, it tells you in words what could be
+  better. This cannot be switched off.
 - **Checks a selection.** Select text, right-click, **Check for errors**.
 - **Prepares cards and files.** A card for a character, or an export: you choose the
   format and the folder in the chat.
@@ -39,16 +35,12 @@ pieces and checks every edit twice.
 
 1. Open **Cards, Collect…** and choose what to do: *Collect cards*, *Suggest
    relations* or *Find contradictions*.
-2. Pick the chapters to read. The window shows how much text will be sent and in
-   about how many requests.
+2. Pick the chapters to read. The window shows how much text will be sent.
 3. Look through the results and keep what you need. If one person was found under
    two names, join them into one card.
 
-The editor looks up every quote in the chapter itself, so a fact the model made up
-does not pass as one from your book. Your own text in a card is never replaced.
-
-The editor looks up every quote in the chapter itself, so a fact the model made up does
-not pass as one from your book. Your own text in a card is never replaced.
+The editor looks up every quote in the chapter and drops what is
+not there. Your own text in a card is never replaced.
 
 | Characters with quotes | Contradictions between chapters |
 | --- | --- |
@@ -68,8 +60,7 @@ Good to know:
   according to your account settings. Review usage and limits in
   [ChatGPT settings, Usage](https://chatgpt.com/settings/usage). Leditor cannot
   see how much is left.
-- When the limit is reached, Leditor says so and stops. It never switches to
-  another provider or a paid API on its own.
+- When the limit is reached, Leditor says so and stops.
 - Signing in, testing and loading models send no text from your book. Chat sends
   only the context you tick; ChatGPT history and memory are not used.
 - The sign-in is stored encrypted on this computer and survives restarts.

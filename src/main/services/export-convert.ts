@@ -351,7 +351,8 @@ function xhtmlBlock(node: ProseMirrorNode): string {
         })
         .join('')}</ul>`
     case 'horizontalRule':
-      return '<hr/>'
+      // In the text itself: readers are free to draw nothing for a line.
+      return '<p class="break">* * *</p>'
     case 'codeBlock':
       return `<pre>${esc(codeText(node))}</pre>`
     default: {
@@ -558,6 +559,8 @@ function docxAlign(
 interface DocxBlockOptions {
   /** Start this paragraph on a new page (chapter break). */
   pageBreakBefore?: boolean
+  /** Inside a quote: moved in from the left. */
+  quote?: boolean
   /** How many parts the chapter is inside of: its headings go under theirs. */
   depth?: number
   /** Pictures the export has loaded, by src. */
@@ -574,13 +577,18 @@ function docxParagraph(
 ): Paragraph {
   const { tabs: typed, runs } = indentedRuns(node.content)
   const align = blockAlign(node)
-  const tabs = typed || (style.firstLineIndent && align !== 'center' && align !== 'right' ? 1 : 0)
+  const tabs = typed || (style.firstLineIndent && !opts.quote && align !== 'center' && align !== 'right' ? 1 : 0)
   return new Paragraph({
     children: runsToDocx(runs),
     alignment: docxAlign(node, style),
     pageBreakBefore: opts.pageBreakBefore,
     indent:
-      tabs > 0 ? { firstLine: convertMillimetersToTwip(INDENT_MM_PER_TAB * tabs) } : undefined
+      tabs > 0 || opts.quote
+        ? {
+            ...(tabs > 0 ? { firstLine: convertMillimetersToTwip(INDENT_MM_PER_TAB * tabs) } : {}),
+            ...(opts.quote ? { left: convertMillimetersToTwip(INDENT_MM_PER_TAB) } : {})
+          }
+        : undefined
   })
 }
 
@@ -641,7 +649,9 @@ function blockToDocx(
       ]
     }
     case 'blockquote':
-      return (node.content ?? []).flatMap((child) => blockToDocx(child, style, opts))
+      return (node.content ?? []).flatMap((child, i) =>
+        blockToDocx(child, style, { ...opts, pageBreakBefore: opts.pageBreakBefore && i === 0, quote: true })
+      )
     case 'bulletList':
     case 'orderedList':
     case 'taskList':
@@ -681,12 +691,23 @@ function blockToDocx(
   }
 }
 
+/** The language of the book as Word writes it ("ru" is "ru-RU"): it spells and hyphenates by this. */
+function wordLanguage(code: string): { value?: string; eastAsia?: string } | undefined {
+  try {
+    const { language, region } = new Intl.Locale(code.trim()).maximize()
+    const value = region ? `${language}-${region}` : language
+    return ['ja', 'zh', 'ko'].includes(language) ? { value: 'en-US', eastAsia: value } : { value }
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Document-wide styles from the chosen typography: Word otherwise falls back
  * to its own preset (Calibri 11pt, blue Heading 1), which has nothing to do
  * with how the text looks in the editor.
  */
-function docxStyles(style: ExportStyle): NonNullable<ConstructorParameters<typeof Document>[0]['styles']> {
+function docxStyles(style: ExportStyle, language: string): NonNullable<ConstructorParameters<typeof Document>[0]['styles']> {
   const font = primaryFont(style.fontFamily)
   const size = Math.round(style.fontSizePt * 2) // docx sizes are half-points
   const line = Math.round(style.lineHeight * 240) // 240 twips = single spacing
@@ -703,7 +724,7 @@ function docxStyles(style: ExportStyle): NonNullable<ConstructorParameters<typeo
 
   return {
     default: {
-      document: { run: { font, size, color: '000000' }, paragraph: { spacing } },
+      document: { run: { font, size, color: '000000', language: wordLanguage(language) }, paragraph: { spacing } },
       heading1: heading(1.4),
       heading2: heading(1.2),
       heading3: heading(1.1),
@@ -790,7 +811,7 @@ export async function buildDocx(
     creator: xmlSafe(author),
     lastModifiedBy: xmlSafe(author),
     description: meta.homePage || undefined,
-    styles: docxStyles(style),
+    styles: docxStyles(style, meta.language),
     sections: [
       {
         properties: {
@@ -822,7 +843,7 @@ const chapterDoc = (sec: ExportSection, style: ExportStyle, lang: string): strin
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${escAttr(lang)}" lang="${escAttr(
     lang
   )}"><head>
-<meta charset="utf-8"/><title>${esc(sec.title)}</title>
+<meta charset="utf-8"/><title>${esc(sec.title.trim() || '…')}</title>
 <link rel="stylesheet" type="text/css" href="style.css"/>
 </head><body>
 ${sectionXhtml(sec, style)}
@@ -856,7 +877,7 @@ export async function buildEpub(
       `p{margin:${cssNumber(style.spaceBeforePt, DEFAULT_EXPORT_STYLE.spaceBeforePt)}pt 0 ` +
       `${cssNumber(style.spaceAfterPt, DEFAULT_EXPORT_STYLE.spaceAfterPt)}pt` +
       `${style.justify ? ';text-align:justify' : ''}}` +
-      (style.firstLineIndent ? `p{text-indent:${INDENT_CM_PER_TAB}cm}li p,blockquote p,p.chapter-title{text-indent:0}` : '') +
+      (style.firstLineIndent ? `p{text-indent:${INDENT_CM_PER_TAB}cm}li p,blockquote p,p.chapter-title,p.break{text-indent:0}` : '') +
       // Hyphenation needs the language on <html> (set in chapterDoc) to work.
       (style.hyphenation
         ? `body,p{-webkit-hyphens:auto;-epub-hyphens:auto;-moz-hyphens:auto;hyphens:auto;` +
@@ -864,7 +885,7 @@ export async function buildEpub(
         : `body,p{-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}`) +
       `h1.part{text-align:center;margin:30% 0 1em}` +
       `p.chapter-title{text-align:center;font-weight:bold;margin:1em 0}` +
-      `hr{border:none;text-align:center}hr:after{content:"* * *"}` +
+      `p.break{text-align:center;text-indent:0;margin:1em 0}` +
       `ul.tasks{list-style:none;padding-left:0}` +
       `div.img{text-align:center;margin:1em 0;text-indent:0}div.img img{max-width:100%;height:auto}`
   )
@@ -875,7 +896,7 @@ export async function buildEpub(
   const chapters = unit.sections.map((sec, i) => ({
     id: `ch${i + 1}`,
     file: `ch${i + 1}.xhtml`,
-    title: sec.title,
+    title: sec.title.trim() || unit.title,
     depth: sec.depth ?? 0
   }))
   unit.sections.forEach((sec, i) =>
@@ -888,19 +909,23 @@ export async function buildEpub(
   ].join('\n')
   const spineItems = chapters.map((c) => `<itemref idref="${c.id}"/>`).join('\n')
 
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
   zip.file(
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="bookid">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${escAttr(meta.language)}">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:title>${esc(unit.title)}</dc:title>
 <dc:language>${esc(meta.language)}</dc:language>
 <dc:identifier id="bookid">${uid}</dc:identifier>
-<dc:date>${new Date().toISOString().slice(0, 10)}</dc:date>
-${authorName(meta) ? `<dc:creator opf:role="aut">${esc(authorName(meta))}</dc:creator>` : ''}
+<dc:date>${now.slice(0, 10)}</dc:date>
+<meta property="dcterms:modified">${now}</meta>
+${authorName(meta) ? `<dc:creator id="author">${esc(authorName(meta))}</dc:creator>
+<meta refines="#author" property="role" scheme="marc:relators">aut</meta>` : ''}
 ${meta.homePage ? `<dc:source>${esc(meta.homePage)}</dc:source>` : ''}
 </metadata>
 <manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
 <item id="css" href="style.css" media-type="text/css"/>
 ${manifestItems}
@@ -913,18 +938,39 @@ ${spineItems}
 
   // Every entry stays open until one that is not deeper comes.
   const navLines: string[] = []
+  const contents: string[] = []
   const openNav: number[] = []
   chapters.forEach((c, i) => {
+    // A deeper one than the last opens a list inside its entry.
+    if (openNav.length > 0 && openNav[openNav.length - 1] < c.depth) contents.push('<ol>')
+    else if (openNav.length > 0) contents.push('</li>')
+    let left = 0
     while (openNav.length > 0 && openNav[openNav.length - 1] >= c.depth) {
       navLines.push('</navPoint>')
       openNav.pop()
+      if (left++ > 0) contents.push('</ol></li>')
     }
+    contents.push(`<li><a href="${c.file}">${esc(c.title)}</a>`)
     navLines.push(
       `<navPoint id="nav${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(c.title)}</text></navLabel>` +
         `<content src="${c.file}"/>`
     )
     openNav.push(c.depth)
   })
+  const contentsList = [...contents, openNav.length > 0 ? `</li>${'</ol></li>'.repeat(openNav.length - 1)}` : ''].join('\n')
+  zip.file(
+    'OEBPS/nav.xhtml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escAttr(meta.language)}" lang="${escAttr(meta.language)}"><head>
+<meta charset="utf-8"/><title>${esc(unit.title)}</title>
+</head><body>
+<nav epub:type="toc"><ol>
+${contentsList}
+</ol></nav>
+</body></html>`
+  )
+
   const navPoints = [...navLines, ...openNav.map(() => '</navPoint>')].join('\n')
 
   zip.file(

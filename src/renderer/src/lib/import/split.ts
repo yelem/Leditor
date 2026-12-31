@@ -17,7 +17,7 @@ export interface ChapterNode {
 }
 
 const ROMAN = '(?=[IVXLC])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})'
-const PART_WORD = /^(?:часть|книга|том|частина|part|book|volume|act|акт|teil|partie|parte)\s+/iu
+const PART_WORD = /^(?:часть|книга|том|частина|part|book|volume|act|акт|teil|partie|parte|część)\s+/iu
 const CHAPTER_WORD =
   /^(?:глава|розділ|chapter|kapitel|chapitre|capítulo|capitolo|rozdział|kapitola|разговор|рассказ|день)\s+/iu
 /** Digits, Roman numerals, and Cyrillic letters typed for Roman ones. */
@@ -27,6 +27,29 @@ const ORDINAL_STEM =
 const ORDINAL = new RegExp(`^(?:двадцать |тридцать |сорок |пятьдесят )?(?:${ORDINAL_STEM})\\p{L}*`, 'iu')
 const ENGLISH =
   /^(?:the )?(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ]\w+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|first|second|third|fourth|fifth|last)\b/i
+/** One, first, twenty-first and so on in the other languages of the program. */
+const WORDS = new RegExp(
+  `^(?:${[
+    // Spanish and Portuguese.
+    'primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[ée]ptim[oa]|octav[oa]|noven[oa]|(?:und|duod)?[ée]cim[oa]|d[ée]cim[oa](?:[ -]?\\p{L}+)?|vig[ée]sim[oa](?: \\p{L}+)?',
+    'un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\\p{L}+|veint\\p{L}+|(?:treinta|cuarenta|cincuenta)(?: y \\p{L}+)?',
+    'primeir[oa]|terceir[oa]|quart[oa]|s[ée]tim[oa]|oitav[oa]|non[oa]|um|uma|dois|duas|três|quatro|sete|oito|nove|dez|onze|doze|treze|quatorze|quinze|dez[eo]\\p{L}+|(?:vinte|trinta|quarenta)(?: e \\p{L}+)?',
+    // Italian.
+    'prim[oa]|second[oa]|terz[oa]|sest[oa]|settim[oa]|ottav[oa]|\\p{L}+esim[oa]|uno|due|tre|quattro|cinque|sei|sette|otto|dieci|undici|dodici|tredici|quattordici|quindici|sedici|dicia\\p{L}+|diciotto|vent\\p{L}+|trent\\p{L}+',
+    // French.
+    'premi(?:er|ère)|seconde?|\\p{L}+ième|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix(?:-\\p{L}+)?|onze|douze|treize|quatorze|quinze|seize|(?:vingt|trente|quarante)(?:[ -](?:et[ -])?\\p{L}+)?',
+    // German.
+    '(?:erst|zweit|dritt|viert|fünft|sechst|sieb(?:en)?t|acht|neunt|zehnt|elft|zwölft|\\p{L}+(?:zehnt|zigst))e[rsn]?|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|\\p{L}*(?:zehn|zig)',
+    // Polish.
+    '(?:(?:dwudziest|trzydziest)\\p{L} )?(?:pierwsz|drug|trzeci|czwart|piąt|szóst|siódm|ósm|dziewiąt|dziesiąt|\\p{L}+nast|dwudziest|trzydziest)\\p{L}{0,2}|jeden|dwa|trzy|cztery|pięć|sześć|siedem|osiem|dziewięć|dziesięć|\\p{L}+naście|dwadzieścia(?: \\p{L}+)?'
+  ].join('|')})(?![\\p{L}])`,
+  'iu'
+)
+/** Chinese and Japanese number the word itself: 第三章, with a name after a space or a mark. */
+const CJK_NUMBER = '第\\s*[0-9０-９一二三四五六七八九十百千〇零两兩]+\\s*'
+const CJK_AFTER = '(?=$|[\\s　：:.．、。「『《（(—–-])'
+const CJK_PART = new RegExp(`^${CJK_NUMBER}[部卷編编篇]${CJK_AFTER}`, 'u')
+const CJK_CHAPTER = new RegExp(`^${CJK_NUMBER}[章回話话節节幕夜]${CJK_AFTER}`, 'u')
 /** After the number: the end, a mark, or a name with a capital letter. */
 const AFTER = /^(?:$|[.:)\n—–-]|\s+[\p{Lu}\d«"„“(—–-])/u
 
@@ -35,21 +58,26 @@ function numbered(text: string, word: RegExp): boolean {
   const m = word.exec(text)
   if (!m) return false
   const rest = text.slice(m[0].length)
-  for (const re of [NUMBER, ORDINAL, ENGLISH]) {
+  for (const re of [NUMBER, ORDINAL, ENGLISH, WORDS]) {
     const n = re.exec(rest)
     if (n && n[0] && AFTER.test(rest.slice(n[0].length))) return true
   }
   return false
 }
 /** "Часть первая" reads both ways. */
-const ordinalFirst = (text: string, word: RegExp): boolean => {
-  const n = ORDINAL.exec(text)
-  return n !== null && new RegExp(`^\\s+(?:${word.source})\\.?$`, 'iu').test(text.slice(n[0].length))
-}
-const isPart = (text: string): boolean => numbered(text, PART_WORD) || ordinalFirst(text, /часть|частина|книга/)
-const isChapter = (text: string): boolean => numbered(text, CHAPTER_WORD) || ordinalFirst(text, /глава/)
+const ordinalFirst = (text: string, word: RegExp): boolean =>
+  [ORDINAL, ENGLISH, WORDS].some((re) => {
+    const n = re.exec(text)
+    return n !== null && new RegExp(`^\\s+(?:${word.source})\\.?$`, 'iu').test(text.slice(n[0].length))
+  })
+const isPart = (text: string): boolean =>
+  CJK_PART.test(text) || numbered(text, PART_WORD) || ordinalFirst(text, /часть|частина|книга|part|teil|partie|parte|część/)
+const isChapter = (text: string): boolean =>
+  CJK_CHAPTER.test(text) ||
+  numbered(text, CHAPTER_WORD) ||
+  ordinalFirst(text, /глава|розділ|chapter|kapitel|chapitre|capítulo|capitolo|rozdział/)
 const SPECIAL =
-  /^(?:пролог|эпилог|епілог|введение|вступление|вступ|предисловие|передмова|послесловие|післямова|интерлюдия|інтерлюдія|от автора|від автора|благодарности|подяки|prologue|epilogue|foreword|preface|introduction|afterword|interlude|acknowledge?ments)(?=$|[.:]|\s*[—–-]\s)/iu
+  /^(?:пролог|эпилог|епілог|введение|вступление|вступ|предисловие|передмова|послесловие|післямова|интерлюдия|інтерлюдія|от автора|від автора|благодарности|подяки|prologue|epilogue|foreword|preface|introduction|afterword|interlude|acknowledge?ments|pr[óo]logo|ep[íi]logo|introducci[óo]n|prefacio|agradecimientos|introdução|prefácio|agradecimentos|introduzione|prefazione|ringraziamenti|épilogue|avant-propos|préface|postface|remerciements|prolog|epilog|vorwort|nachwort|einleitung|zwischenspiel|danksagung|wstęp|przedmowa|posłowie|podziękowania|序章|序幕|序言|前言|楔子|尾声|尾聲|终章|終章|後記|后记|まえがき|あとがき|プロローグ|エピローグ)(?=$|[.:：\u3000]|\s*[—–-]\s)/iu
 const BARE_NUMBER = new RegExp(`^(\\d{1,3}|${ROMAN})\\.?$`)
 
 const MAX_TITLE = 120
@@ -293,7 +321,7 @@ export function chapterTree(o: Outline, depth: number, names: { before: string; 
     }
     const title = joinTitle(blockText(b).split('\n'))
     // "Глава 5" and its name as two headings of one level.
-    if (prev && prev.blocks.length === 0 && prevLevel === at && /^\S+\s+\S+$/.test(prev.title) && isChapter(prev.title) && !isChapter(title) && !SPECIAL.test(title)) {
+    if (prev && prev.blocks.length === 0 && prevLevel === at && /^(?:\S+\s+\S+|第\S+)$/.test(prev.title) && isChapter(prev.title) && !isChapter(title) && !SPECIAL.test(title)) {
       prev.title = joinTitle([prev.title, title])
       prev = null
       continue

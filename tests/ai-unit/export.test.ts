@@ -67,6 +67,13 @@ test('EPUB: the contents are nested, every part has a page', async () => {
   assert.equal(depth, 0)
   assert.deepEqual(seen, ['1 Part One', '2 Alpha', '2 Scenes', '3 Beta', '1 Epilogue'])
   assert.match(await zip.file('OEBPS/ch1.xhtml')!.async('string'), /<h1 class="part">Part One<\/h1>/)
+  // The list of EPUB 3 is the same tree.
+  const nav = await zip.file('OEBPS/nav.xhtml')!.async('string')
+  const list = nav.slice(nav.indexOf('<ol>'), nav.lastIndexOf('</ol>') + 5).replace(/\n/g, '').replace(/<a href="(\w+)\.xhtml">([^<]*)<\/a>/g, '$2')
+  assert.equal(list, '<ol><li>Part One<ol><li>Alpha</li><li>Scenes<ol><li>Beta</li></ol></li></ol></li><li>Epilogue</li></ol>')
+  const opf = await zip.file('OEBPS/content.opf')!.async('string')
+  assert.match(opf, /version="3\.0"/)
+  assert.match(opf, /<meta property="dcterms:modified">\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ<\/meta>/)
 })
 
 test('Word: headings go by depth, no made-up author', async () => {
@@ -77,6 +84,7 @@ test('Word: headings go by depth, no made-up author', async () => {
   const headings = [...xml.matchAll(/<w:pStyle w:val="Heading(\d)"\/>.*?<w:t[^>]*>([^<]*)/g)].map((m) => `${m[1]} ${m[2]}`)
   assert.deepEqual(headings, ['1 Part One', '2 Alpha', '2 Scenes', '3 Beta', '1 Epilogue'])
   assert.match(xml, /w:vertAlign w:val="superscript"/)
+  assert.match(await zip.file('word/styles.xml')!.async('string'), /<w:docDefaults>.*<w:lang w:val="\w\w-\w\w"/s)
   assert.ok(!(await zip.file('docProps/core.xml')!.async('string')).includes('Un-named'))
 })
 

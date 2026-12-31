@@ -23,7 +23,8 @@ async function shown(selector: string): Promise<void> {
  * jump of the scrollbar. See layout.css for the movement.
  */
 export function turnTo(side: keyof typeof READY, apply: () => void): void {
-  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // Older browsers, where the demo of the site runs, cannot do it.
+  if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     apply()
     return
   }

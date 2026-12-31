@@ -85,6 +85,17 @@ const none = () => undefined
 const lock = (file) => fs.chmodSync(file, 0o444)
 const unlock = (file) => fs.chmodSync(file, 0o666)
 
+/** Answers of main on this channel take longer. */
+const slow = (app, channel, ms) =>
+  app.evaluate(({ ipcMain }, [name, delay]) => {
+    const old = ipcMain._invokeHandlers.get(name)
+    if (!old) return
+    ipcMain._invokeHandlers.set(name, async (...args) => {
+      await new Promise((r) => setTimeout(r, delay))
+      return old(...args)
+    })
+  }, [channel, ms])
+
 const cases = [
   ['damaged-chapter', ({ file }) => fs.writeFileSync(file('multi'), '{"type":"do'), async ({ open, row, page, prose, text, eq }) => {
     await open('Target')
@@ -355,7 +366,7 @@ const cases = [
     // Made in the background; meta.json is written last.
     const closed = () => fs.readdirSync(path.join(other, 'backups')).map((d) => path.join(other, 'backups', d)).find((d) =>
       fs.existsSync(path.join(d, 'meta.json')) && JSON.parse(fs.readFileSync(path.join(d, 'meta.json'), 'utf8')).reason === 'close')
-    for (let i = 0; i < 40 && !closed(); i++) await wait(100)
+    for (let i = 0; i < 100 && !closed(); i++) await wait(100)
     eq(!!closed() && /In the other/.test(fs.readFileSync(path.join(closed(), 'content', 't-multi.json'), 'utf8')), true, 'the project that was left has its copy')
     await menu('Close project')
     await page.waitForSelector('.start')
@@ -382,6 +393,142 @@ const cases = [
     eq((await names()).join(), own, 'after a restart too')
     await page.locator('.start__open').click()
     await page.waitForSelector('.tree__label')
+  }],
+  ['folder-moved', none, async ({ open, type, status, page, project, eq }) => {
+    await open('Multi')
+    await type('BEFORE')
+    await wait(1200)
+    fs.renameSync(project, `${project}-moved`)
+    await type('AFTER')
+    await wait(1200)
+    eq(await status.textContent(), 'Save error, retrying…', 'the status')
+    eq(/no longer here/.test(await page.locator('.app__error').textContent()), true, 'it is told why')
+    eq(fs.existsSync(project), false, 'no new folder in the old place')
+    fs.renameSync(`${project}-moved`, project)
+    await wait(5500)
+    eq(fs.readFileSync(path.join(project, 'content', 't-multi.json'), 'utf8').includes('BEFOREAFTER'), true, 'saved once it is back')
+    eq(await page.locator('.app__error').count(), 0, 'the message goes')
+  }],
+  ['late-answer', ({ project }) => {
+    const other = path.join(path.dirname(project), 'Other.bookproj')
+    fs.cpSync(project, other, { recursive: true })
+    const file = path.join(other, 'project.json')
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), title: 'Other book' }))
+  }, async ({ app, page, project, eq }) => {
+    const other = path.join(path.dirname(project), 'Other.bookproj')
+    const read = (p) => JSON.parse(fs.readFileSync(path.join(p, 'project.json'), 'utf8'))
+    await slow(app, 'tree:create', 1200)
+    // A chapter is being made while the other project is asked for.
+    await page.locator('.tree__actions .panel__action').first().click()
+    await app.evaluate(({ BrowserWindow }, p) => BrowserWindow.getAllWindows()[0].webContents.send('app:openProject', p), other)
+    await page.locator('.toolbar__project-name', { hasText: 'Other book' }).waitFor()
+    await wait(1500)
+    eq(await page.locator('.toolbar__project-name').textContent(), 'Other book', 'the open project')
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('typewriter')
+    await page.keyboard.press('Enter')
+    await wait(700)
+    eq(read(other).title, 'Other book', 'its title in the file')
+    eq(read(other).settings.typewriterMode, true, 'the setting')
+    eq(read(project).tree.length, read(other).tree.length + 1, 'the chapter is in the first one only')
+  }],
+  ['setting-keeps-the-tree', none, async ({ page, project, eq }) => {
+    const file = path.join(project, 'project.json')
+    const now = JSON.parse(fs.readFileSync(file, 'utf8'))
+    now.tree.push({ id: 'theirs', type: 'document', title: 'Theirs', children: [] })
+    fs.writeFileSync(file, JSON.stringify(now))
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('typewriter')
+    await page.keyboard.press('Enter')
+    await page.locator('.tree__label', { hasText: 'Theirs' }).waitFor()
+    eq(fs.readFileSync(file, 'utf8').includes('"theirs"'), true, 'the chapter added by another program')
+  }],
+  ['typing-during-a-restore', undefined, async ({ app, open, page, text, prose, type, eq }) => {
+    await open('Multi')
+    await page.evaluate(() => window.api.backup.snapshot(localStorage.getItem('book-editor.lastProjectPath'), 'manual'))
+    await type(' Added later.')
+    await slow(app, 'backup:restore', 1200)
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('backups')
+    await page.keyboard.press('Enter')
+    await page.locator('.backups__item', { hasText: 'manual' }).locator('.backups__btn').first().click()
+    await page.locator('.modal__btn--primary').click()
+    await wait(200)
+    await page.keyboard.press('Escape')
+    await page.mouse.click(5, 300)
+    eq(await page.locator('.backups').count(), 1, 'the dialog stays till the end')
+    await page.keyboard.type('XYZ')
+    await page.waitForSelector('.backups', { state: 'detached' })
+    await wait(900)
+    eq(/Added later|XYZ/.test(text('multi')), false, 'the new text in the file')
+    eq(/Первый абзац/.test(await prose.innerText()) && !/Added later/.test(await prose.innerText()), true, 'the restored chapter is open again')
+  }],
+  ['refused-then-restore', undefined, async ({ open, page, file, text, type, eq }) => {
+    await open('Multi')
+    await page.evaluate(() => window.api.backup.snapshot(localStorage.getItem('book-editor.lastProjectPath'), 'manual'))
+    lock(file('multi'))
+    await type(' Not written.')
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('backups')
+    await page.keyboard.press('Enter')
+    await page.locator('.backups__btn').first().click()
+    await page.locator('.modal__btn--primary').click()
+    await page.waitForSelector('.backups__error')
+    unlock(file('multi'))
+    await page.locator('.backups__close').click()
+    await wait(5500)
+    eq(text('multi').includes('Not written.'), true, 'the text is not thrown away')
+  }],
+  ['forms-kept-on-close', none, async ({ app, page, project, closeWindow, eq }) => {
+    await page.keyboard.press('Control+Shift+KeyK')
+    await page.locator('.board__synopsis').first().click()
+    await page.keyboard.type('SYNOPSIS')
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await closeWindow().catch(() => {})
+    await closed
+    eq(fs.readFileSync(path.join(project, 'project.json'), 'utf8').includes('SYNOPSIS'), true, 'the synopsis')
+  }],
+  ['new-card-kept-on-close', none, async ({ app, page, project, closeWindow, eq }) => {
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('new character')
+    await page.keyboard.press('Enter')
+    await page.locator('.card-form__name').fill('Halfmade')
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await closeWindow().catch(() => {})
+    await closed
+    const file = path.join(project, 'cards.json')
+    eq(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('Halfmade'), true, 'the card')
+  }],
+  ['damaged-chapter-on-one-page', ({ file }) => fs.writeFileSync(file('multi'), '{"type":"do'), async ({ page, eq }) => {
+    await page.keyboard.press('Control+p')
+    await page.keyboard.type('one page')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.combined__failed')
+    eq(await page.locator('.combined__failed').count(), 1, 'the damaged one is marked')
+    eq((await page.locator('.combined__chapter').count()) > 1, true, 'the others are shown')
+  }],
+  ['close-project-then-quit', none, async ({ app, page, project, eq }) => {
+    await page.locator('.tree__label').first().click()
+    await page.keyboard.press('F2')
+    await page.locator('.tree__input').fill('Renamed')
+    await page.keyboard.press('Enter')
+    await page.locator('.toolbar__menu-btn').click()
+    await page.locator('.toolbar__menu > .toolbar__menu-item', { hasText: 'Close project' }).click()
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await app.evaluate(({ app: a }) => a.quit()).catch(() => {})
+    await closed
+    const kept = fs.readdirSync(path.join(project, 'backups')).some((id) => {
+      const meta = path.join(project, 'backups', id, 'meta.json')
+      return fs.existsSync(meta) && JSON.parse(fs.readFileSync(meta, 'utf8')).reason === 'close'
+    })
+    eq(kept, true, 'the closing copy')
+  }],
+  ['malformed-tree', ({ project }) => {
+    const file = path.join(project, 'project.json')
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), tree: [null] }))
+  }, async ({ page, eq }) => {
+    await page.waitForSelector('.app__error')
+    eq(await page.locator('.start').count(), 1, 'the start screen, not an empty window')
   }],
   ['damaged-project', ({ project }) => {
     // The copies are in the project folder; project.json is cut short.

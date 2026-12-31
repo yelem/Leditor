@@ -4,6 +4,8 @@
  * menu they are in. Its default action, closing the list, is left alone.
  */
 export function installSelectEscape(): void {
+  // Not known to every browser the demo of the site is opened in.
+  if (!CSS.supports('selector(select:open)')) return
   window.addEventListener(
     'keydown',
     (e) => {

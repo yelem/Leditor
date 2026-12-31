@@ -3,13 +3,15 @@
  *
  * Keys are encrypted with Electron safeStorage (the OS keychain) and stored
  * in userData/ai-keys.bin as an encrypted JSON object { profileId: key }.
- * Keys exist only in main and are never passed to the renderer.
+ * Where the system keeps no secrets, they are held in memory until the program
+ * is closed. Keys exist only in main and are never passed to the renderer.
  */
 
 import { app, safeStorage } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { AiProfile, AiProviderKind, AiSettings } from '@shared/ai-types'
+import { canKeepSecrets } from './secure-storage'
 import { tMain } from '../i18n'
 
 function keysFilePath(): string {
@@ -24,12 +26,15 @@ function safeProfileId(profileId: unknown): string {
   return profileId
 }
 
+/** Keys of this run, where they cannot be saved. */
+const unsaved = new Map<string, string>()
+
 /** The saved keys; null when there is a file but it cannot be read. */
 async function readAll(): Promise<Record<string, string> | null> {
   try {
     // The file first: with no keys saved the system keychain is left alone.
     const encrypted = await fs.readFile(keysFilePath())
-    if (!safeStorage.isEncryptionAvailable()) return null
+    if (!canKeepSecrets()) return null
     const json = safeStorage.decryptString(encrypted)
     const parsed: unknown = JSON.parse(json)
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : null
@@ -48,14 +53,14 @@ async function writeAll(map: Record<string, string>): Promise<void> {
   await fs.rename(tmp, target)
 }
 
-export function isKeyStorageAvailable(): boolean {
-  return safeStorage.isEncryptionAvailable()
-}
+export const isKeyStorageAvailable = canKeepSecrets
 
 export async function setKey(profileId: string, key: string): Promise<void> {
   const id = safeProfileId(profileId)
-  if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error(tMain('main.errStorageUnavailable'))
+  if (!canKeepSecrets()) {
+    if (key) unsaved.set(id, key)
+    else unsaved.delete(id)
+    return
   }
   const saved = await readAll()
   // Not written over: the other keys may be readable again later.
@@ -68,6 +73,8 @@ export async function setKey(profileId: string, key: string): Promise<void> {
 
 export async function getKey(profileId: string): Promise<string | null> {
   const id = safeProfileId(profileId)
+  const held = unsaved.get(id)
+  if (held !== undefined) return held
   const map = await readAll()
   return map && Object.hasOwn(map, id) ? map[id] : null
 }
@@ -79,6 +86,7 @@ export async function hasKey(profileId: string): Promise<boolean> {
 
 export async function deleteKey(profileId: string): Promise<void> {
   const id = safeProfileId(profileId)
+  unsaved.delete(id)
   const map = await readAll()
   if (map && Object.hasOwn(map, id)) {
     delete map[id]

@@ -29,6 +29,15 @@ export const AI_PRESETS: AiPreset[] = [
   { id: 'custom', label: '', kind: 'openai', baseUrl: '', model: '', needsKey: false }
 ]
 
+/** Where a key for the service is made; null for one that needs none or is not known. */
+export function keyPage(kind: AiProviderKind, baseUrl: string): string | null {
+  if (kind === 'anthropic') return 'https://platform.claude.com/settings/keys'
+  if (baseUrl.includes('api.openai.com')) return 'https://platform.openai.com/api-keys'
+  if (baseUrl.includes('api.deepseek.com')) return 'https://platform.deepseek.com/api_keys'
+  if (baseUrl.includes('generativelanguage.googleapis.com')) return 'https://aistudio.google.com/apikey'
+  return null
+}
+
 /** Preset label for the list (local and custom ones are localized). */
 export function presetLabel(p: AiPreset, t: Translator): string {
   if (p.id === 'custom') return t('ai.presetCustom')

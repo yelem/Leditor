@@ -1120,6 +1120,13 @@ const TYPING = {
   'dash-is-no-list': ['- a', '- A'],
   // Nothing before the first quote tells the language: set right by the second.
   'quote-before-russian': [`"Да" и "нет"`, '«Да» и «нет»'],
+  'dialogue-question': [`"Really?" she asked. "Stop!" he cried.`, '“Really?” she asked. “Stop!” he cried.'],
+  'russian-second-dash': ['- Привет, - сказал он.', '— Привет, — сказал он.'],
+  'quote-after-dash': [`Left--"Now!"`, 'Left—“Now!”'],
+  'quote-after-apostrophe': [`L'"ami" a`, 'L’“ami” a'],
+  'closing-after-dash': [`"Wait--" he`, '“Wait—” he'],
+  'scene-of-dashes': ['---', '---'],
+  'scene-of-stars': ['* * *', '* * *'],
   'address-stays-small': ['http://a. www.b', 'http://a. www.b']
 }
 
@@ -1318,7 +1325,15 @@ async function findCases(mode) {
     eq(await text(), before.replace('кот', 'котик').replace('Кот', 'котик'), 'two replaced, one after another')
     eq((await selected())[1], 'КОТ', 'and on to the third')
     await page.locator('.find__btn').nth(1).click()
-    eq(await page.locator('.find__done').textContent(), 'Replaced: 4', 'all replaced')
+    eq(await page.locator('.find__done').textContent(), 'Replaced: 4Undo (Ctrl+Z)', 'all replaced')
+    const replacedAll = await text()
+    await page.locator('.find__done .find__btn').click()
+    eq((await text()).includes('КОТ'), true, 'all of them back by the button')
+    await page.locator('.find__btn').nth(1).click()
+    eq(await text(), replacedAll, 'replaced again')
+    await field.focus()
+    await page.keyboard.press('Control+KeyZ')
+    eq((await text()).includes('КОТ'), true, 'back by the keys, from the field')
     while ((await text()) !== before && (await undo()));
     eq(await text(), before, 'undone')
     // Another chapter in the pane is searched as well.
@@ -1654,6 +1669,72 @@ async function chatActionCases(mode) {
   })
 }
 
+// --------------------------------------------------------- the keyboard --
+
+async function focusCases(mode) {
+  page.setDefaultTimeout(6000)
+  const inText = async () => (await state()).focused
+  const chosen = () => page.evaluate(() => document.activeElement?.closest('[role^="menuitem"]')?.firstChild?.textContent ?? null)
+  const items = (menu) => page.locator(`${menu} > [role="menuitem"]`)
+
+  await runCase(mode, 'focus-after-a-dialog', async () => {
+    const fails = []
+    await openByTree('Target')
+    await waitTitle('Target')
+    await page.locator('.ProseMirror').click()
+    for (const [name, key, dialog] of [['palette', 'Control+KeyP', '.palette'], ['shortcuts', 'Control+Slash', '[aria-modal="true"]']]) {
+      const before = await state()
+      await page.keyboard.press(key)
+      await page.waitForSelector(dialog)
+      await wait(150)
+      if (await inText()) fails.push(`${name}: the focus stayed in the text`)
+      await page.keyboard.press('Escape')
+      await page.waitForSelector(dialog, { state: 'detached' })
+      await wait(120)
+      const after = await state()
+      if (!after.focused) fails.push(`${name}: the cursor is not back in the text, but in ${await page.evaluate(() => document.activeElement.outerHTML.slice(0, 120))}`)
+      if (after.anchor !== before.anchor) fails.push(`${name}: the cursor moved, ${before.anchor} to ${after.anchor}`)
+    }
+    return { fails }
+  })
+
+  await runCase(mode, 'menus-by-the-keyboard', async () => {
+    const fails = []
+    const eq = (got, want, what) => got === want || fails.push(`${what}: ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`)
+    await page.locator('.toolbar__menu-btn').focus()
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.toolbar__menu')
+    await wait(80)
+    const names = (await items('.toolbar__menu').evaluateAll((all) => all.map((i) => i.firstChild.textContent)))
+    eq(await chosen(), names[0], 'the first item')
+    await page.keyboard.press('ArrowDown')
+    eq(await chosen(), names[1], 'down')
+    await page.keyboard.press('End')
+    eq(await chosen(), names[names.length - 1], 'End')
+    await page.keyboard.press('ArrowDown')
+    eq(await chosen(), names[0], 'round to the first')
+    await page.keyboard.press('Escape')
+    await wait(120)
+    eq(await page.locator('.toolbar__menu').count(), 0, 'Escape closes it')
+    eq(await page.evaluate(() => document.activeElement?.className.includes('toolbar__menu-btn')), true, 'back to its button')
+
+    // The menu of the chapter one is at, not of the empty place.
+    await openByTree('Multi')
+    await waitTitle('Multi')
+    await page.keyboard.press('Shift+F10')
+    await page.waitForSelector('.ctx')
+    await wait(80)
+    eq(await page.locator('.ctx__item', { hasText: 'Delete' }).count(), 1, 'the menu of a chapter')
+    const rename = page.locator('.ctx__item', { hasText: 'Rename' })
+    for (let i = 0; i < 12 && !(await rename.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await wait(120)
+    eq(await page.locator('.tree input').first().inputValue(), 'Multi', 'Enter chooses')
+    await page.keyboard.press('Escape')
+    return { fails }
+  })
+}
+
 // --------------------------------------------------------------- run all --
 for (const mode of MODES) {
   await launch(mode)
@@ -1665,6 +1746,7 @@ for (const mode of MODES) {
   if (mode.name === 'plain') await reviewCases(mode)
   if (mode.name === 'plain') await lookCases(mode)
   if (mode.name === 'plain') await dialogCases(mode)
+  if (mode.name === 'plain') await focusCases(mode)
   if (mode.name === 'plain') await notesCases(mode)
   if (mode.name === 'plain') await findCases(mode)
   if (mode.name === 'plain') await chatActionCases(mode)

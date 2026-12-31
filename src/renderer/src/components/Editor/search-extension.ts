@@ -2,7 +2,9 @@ import { Extension } from '@tiptap/core'
 import { type EditorState, Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { findAll } from '@shared/document-text'
+import { closeHistory } from '@tiptap/pm/history'
+import { typeset } from './typography'
+import { asWritten, findAll } from '@shared/document-text'
 
 export const searchKey = new PluginKey<SearchState>('book-search')
 
@@ -52,8 +54,8 @@ const WORD_START = /^[\p{L}\p{N}\p{M}_]/u
  * edit while a search is active, so it works per text node (one string and
  * two numbers each) rather than per character.
  */
-export function computeMatches(doc: PMNode, query: string, caseSensitive: boolean, wholeWord = false): Match[] {
-  if (!query) return []
+export function computeMatches(doc: PMNode, sought: string, caseSensitive: boolean, wholeWord = false): Match[] {
+  if (!sought) return []
   const texts: string[] = []
   const nodePos: number[] = [] // document position of each text node
   const offsets: number[] = [] // its start offset in the joined haystack
@@ -78,6 +80,7 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
   })
   if (texts.length === 0) return []
   const joined = texts.join('')
+  const query = asWritten(sought, joined)
 
   // The text node a haystack offset is in (binary search).
   const nodeAt = (offset: number): number => {
@@ -101,6 +104,12 @@ export function computeMatches(doc: PMNode, query: string, caseSensitive: boolea
     const from = nodePos[n] + (idx - offsets[n])
     return { from, to: from + query.length, at: idx - breaks[n] }
   })
+}
+
+/** What a match is replaced with, its quotes and dashes as in the text around. */
+export function typesetAt(tr: Transaction, match: Match, replacement: string): string {
+  const start = tr.doc.resolve(match.from).start()
+  return typeset(replacement, tr.doc.textBetween(Math.max(start, match.from - 300), match.from, undefined, ' '))
 }
 
 function buildDeco(doc: PMNode, matches: Match[], current: number): DecorationSet {
@@ -251,10 +260,11 @@ export const SearchHighlight = Extension.create({
           if (dispatch) {
             if (!isAt(state, st)) goTo(tr, st, firstFrom(st.matches, state.selection.from))
             else {
-              tr.insertText(replacement, m.from, m.to)
+              const text = typesetAt(tr, m, replacement)
+              closeHistory(tr).insertText(text, m.from, m.to)
               // On past what was put in: it may hold the same word.
               const matches = computeMatches(tr.doc, st.query, st.caseSensitive, st.wholeWord)
-              goTo(tr, { ...st, matches }, firstFrom(matches, m.from + replacement.length))
+              goTo(tr, { ...st, matches }, firstFrom(matches, m.from + text.length))
             }
             dispatch(tr)
           }
@@ -266,8 +276,9 @@ export const SearchHighlight = Extension.create({
           const st = searchKey.getState(state)
           if (!st || st.matches.length === 0) return false
           if (dispatch) {
+            closeHistory(tr)
             for (const m of [...st.matches].sort((a, b) => b.from - a.from)) {
-              tr.insertText(replacement, m.from, m.to)
+              tr.insertText(typesetAt(tr, m, replacement), m.from, m.to)
             }
             tr.setMeta(searchKey, { current: 0 })
             dispatch(tr)

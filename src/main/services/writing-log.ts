@@ -12,7 +12,7 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { ProjectStats } from '@shared/project-types'
 import type { DocActivity, DocDay, WritingDay, WritingLog } from '@shared/stats-types'
-import { atomicWriteJson } from './storage'
+import { writeInProject } from './storage'
 import { withLock } from './lock'
 
 const logPath = (projectPath: string): string => join(projectPath, 'stats.json')
@@ -144,6 +144,6 @@ export async function recordSave(
 
     lastMinute.set(projectPath, minute)
     lastDocMinute.set(docKey, minute)
-    await atomicWriteJson(logPath(projectPath), log)
+    await writeInProject(projectPath, logPath(projectPath), log)
   })
 }
